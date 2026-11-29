@@ -333,7 +333,7 @@ function drawRun() {
   const lang = S.lang, hint = S.opt.hint, last = r.i + 1 >= r.q.length;
   host.innerHTML = `<div class="row"><button class="btn" id="hwwQuit">← Thoát</button><span class="dim">${test ? 'Đang kiểm tra' : 'Luyện / ôn viết'} · ${labelSpan(w.level, 'Không cấp')} · ${labelSpan(w.chapter, 'Không chương')}</span></div>
     <div class="qprog"><span>Từ ${r.i + 1}/${r.q.length}</span><progress max="${r.q.length}" value="${r.i}"></progress></div>
-    ${test ? '' : '<div class="seg" id="hwwHint"><button data-h="trace">🖊 Tập nét (gợi ý từng nét)</button><button data-h="model">👁 Tô theo mẫu</button><button data-h="memo">🧠 Tự nhớ</button></div>'}
+    ${test ? '' : '<div class="seg" id="hwwHint"><button data-h="trace" title="Tập viết có gợi ý từng nét">🖊 Tập nét</button><button data-h="model">👁 Tô theo mẫu</button><button data-h="memo">🧠 Tự nhớ</button></div>'}
     <div class="qcard" id="hwwBox"></div>
     ${test ? '' : `<div class="row c"><button class="btn" id="hwwPrev" ${r.i ? '' : 'disabled'}>◀ Từ trước</button><button class="btn" id="hwwSay">🔊 Nghe đọc</button><button class="btn" id="hwwSkip">${last ? 'Xem kết quả ▶' : 'Từ sau ▶'}</button></div>`}`;
   $('#hwwQuit', host).onclick = () => {

@@ -108,7 +108,7 @@ export function html() {
     ${view === 'month' ? monthGrid(today, list) : ''}
     ${view === 'month' ? `<h3>${dayTitle}</h3>` : ''}
     <div class="cal-list">${dayList.map(e => evRow(e, sel)).join('') || '<div class="dim">Ngày này chưa có lịch.</div>'}</div>
-    <div class="row"><button class="btn" data-cal="add">＋ Thêm lịch cho ngày này</button></div>
+    <div class="row"><button class="btn" data-cal="add">＋ Thêm lịch</button></div>
     <h3>Sắp tới</h3>
     <div class="cal-list">${upcoming.join('') || '<div class="dim">30 ngày tới chưa có lịch nào.</div>'}</div>
     ${infoCard()}
@@ -120,7 +120,7 @@ export function html() {
         <li>Việc quan trọng: bấm nút dưới đây để đưa vào ứng dụng Lịch của điện thoại, lịch đó sẽ nhắc kể cả khi app đã đóng. Sửa hay xóa lịch trong app không tự cập nhật sang đó.</li>
         <li>Một số ứng dụng lịch (nhất là Google Calendar) bỏ qua giờ nhắc trong file và dùng giờ nhắc mặc định của nó: hãy kiểm tra lại sau khi nhập.</li>
       </ul>
-      <button class="btn" data-cal="icsall">📲 Xuất toàn bộ lịch (.ics)</button>
+      <button class="btn" data-cal="icsall">📲 Xuất lịch (.ics)</button>
     </details></div>`;
 }
 
@@ -156,7 +156,7 @@ function editEvent(id, day) {
       ${field('Ghi chú', `<textarea name="note" rows="3" maxlength="2000">${esc(e.note || '')}</textarea>`)}
       <div class="cal-err" role="alert" hidden></div>
       <div class="row"><button class="btn primary" type="submit">💾 Lưu</button>${old ? `${repeating ? '<button class="btn danger" type="button" data-x="delone">Xóa riêng ngày này</button>' : ''}<button class="btn danger" type="button" data-x="del">${repeating ? 'Xóa cả chuỗi' : '🗑 Xóa'}</button>` : ''}</div>
-      ${old ? '<div class="row"><button class="btn" type="button" data-x="ics">📲 Đưa vào lịch điện thoại (.ics)</button><button class="btn" type="button" data-x="gcal">Mở trong Google Calendar</button></div>' : ''}
+      ${old ? '<div class="row"><button class="btn" type="button" data-x="ics">📲 Vào lịch máy (.ics)</button><button class="btn" type="button" data-x="gcal">Google Calendar</button></div>' : ''}
     </form></div>`;
   const form = d.querySelector('form');
   form.onsubmit = ev => {

@@ -162,7 +162,7 @@ function drawShelf() {
         <div class="prog"><i style="width:${progOf(s)}%"></i></div>
         <small class="dim">${c ? `Đang ở chương ${c.n}/${s.count || 0}` : `${s.count || 0} chương`}</small></div></div>`;
   };
-  root.innerHTML = `${head()}<div class="row"><button class="btn primary" id="stAdd">＋ Thêm truyện</button><button class="btn" id="stMoveAll" title="Chọn nhiều truyện rồi chuyển sang mục ngôn ngữ khác (ví dụ VN)">🔀 Chuyển truyện sang mục khác</button></div>
+  root.innerHTML = `${head()}<div class="row"><button class="btn primary" id="stAdd">＋ Thêm truyện</button><button class="btn" id="stMoveAll" title="Chọn nhiều truyện rồi chuyển sang mục ngôn ngữ khác (ví dụ VN)">🔀 Chuyển ngôn ngữ</button></div>
     <div class="stgrid">${list.map(card).join('')}</div>`;
   bindShelf();
 }
@@ -186,10 +186,10 @@ async function moveStories(ids, to) {
 function drawMove() {
   const lang = getLang(), all = storiesOf(lang), targets = LANGS.filter(l => l.id !== lang);
   const row = s => `<label class="mvrow"><input type="checkbox" data-id="${s.id}"><span class="gt">${esc(s.emoji || '📖')} <b>${esc(s.title)}</b> · ${s.count || 0} chương</span></label>`;
-  root.innerHTML = `${head()}<div class="row"><button class="btn" id="mvBack">← Truyện của tôi</button><b>🔀 Chuyển truyện sang mục khác</b></div>
+  root.innerHTML = `${head()}<div class="row"><button class="btn" id="mvBack">← Truyện của tôi</button><b>🔀 Chuyển ngôn ngữ</b></div>
     <div class="qcard">
       <div class="dim">Đang ở mục ${esc(langInfo().name)} (${all.length} truyện). Tick các truyện muốn chuyển, chọn mục đích rồi bấm Chuyển. Mọi chương, tiến độ đọc và điểm đã lưu được giữ nguyên. Chuyển nhầm thì chuyển lại được.</div>
-      <div class="row"><button class="btn" id="mvViet" title="Tick các truyện có dấu tiếng Việt và không có chữ Hán / Hàn / Nhật">✨ Chọn truyện tiếng Việt</button><button class="btn" id="mvAll">Chọn hết</button><button class="btn" id="mvNone">Bỏ chọn</button></div>
+      <div class="row"><button class="btn" id="mvViet" title="Tick các truyện có dấu tiếng Việt và không có chữ Hán / Hàn / Nhật">✨ Chọn truyện Việt</button><button class="btn" id="mvAll">Chọn hết</button><button class="btn" id="mvNone">Bỏ chọn</button></div>
       <div class="mvlist">${all.length ? all.map(row).join('') : '<div class="empty">Mục này chưa có truyện nào.</div>'}</div>
       <div class="row"><label class="dim">Chuyển sang <select id="mvTo">${targets.map(l => `<option value="${l.id}" ${l.id === 'vi' ? 'selected' : ''}>${l.short} · ${esc(l.name)}</option>`).join('')}</select></label>
         <button class="btn primary" id="mvGo">🔀 Chuyển</button><span class="dim" id="mvCount"></span></div>
@@ -389,7 +389,7 @@ function drawDetail() {
     <div class="row">${chs.length ? `<button class="btn primary big" id="stRead">▶ ${s.maxN || s.pos ? 'Đọc tiếp' : 'Bắt đầu đọc'}${chs[cur] ? ` · chương ${chs[cur].n}` : ''}</button>` : ''}
       <button class="btn" id="stMore">＋ Thêm chương</button><button class="btn" id="stEdit">✎ Sửa thông tin</button><button class="btn" id="stMove" title="Chuyển truyện này sang mục ngôn ngữ khác (ví dụ VN)">🔀 Chuyển mục</button><button class="btn" id="stDel">🗑 Xóa truyện</button></div>
     ${selMode ? `<div class="row st-selbar"><span class="grow dim">Đã chọn ${sel.size}/${chs.length} chương</span><button class="btn" id="stSelPg">Chọn cả trang</button><button class="btn" id="stSelNone">Bỏ chọn</button><button class="btn danger" id="stSelDel" ${sel.size ? '' : 'disabled'}>🗑 Xóa đã chọn</button><button class="btn" id="stSelEnd">Xong</button></div>`
-      : chs.length > 1 ? `<div class="row"><button class="btn" id="stSelOn">☑ Chọn nhiều chương để xóa</button></div>` : ''}
+      : chs.length > 1 ? `<div class="row"><button class="btn" id="stSelOn">☑ Chọn để xóa</button></div>` : ''}
     ${chs.length > PER ? `<div class="row"><button class="btn" data-pg="-1" ${page === 0 ? 'disabled' : ''}>‹</button><span class="dim">Trang ${page + 1}/${pages}</span><button class="btn" data-pg="1" ${page >= pages - 1 ? 'disabled' : ''}>›</button>
       <label class="dim">Đến chương số <input id="stJump" type="number" min="1" max="${chs.length}" style="width:84px"></label></div>` : ''}
     <div class="stlist">${slice.map(row).join('') || '<div class="empty">Truyện chưa có chương nào.</div>'}</div>`;

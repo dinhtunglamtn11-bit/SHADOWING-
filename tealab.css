@@ -377,3 +377,7 @@ body[data-view="tealab"] #lameEdge { display: none !important; }
 .tl-gd { padding: 6px 0 6px 8px; border-left: 3px solid var(--tlc); margin: 6px 0; line-height: 1.4; overflow-wrap: anywhere; }
 .tl-gd .tl-ex { margin-top: 3px; font-style: italic; }
 .tl-icr { display: flex; gap: 10px; align-items: flex-start; padding: 4px 0; } .tl-icr > * { flex: 0 0 auto; } .tl-icr span { flex: 1 1 auto; min-width: 0; display: grid; line-height: 1.35; }
+/* báo cáo 2 hàng, nút menu đều nhau */
+.tl-rpg .chip { font-weight: 700; }
+.tl-rps { margin-top: 4px; }
+.tl-mnbtns { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin: 8px 0; }

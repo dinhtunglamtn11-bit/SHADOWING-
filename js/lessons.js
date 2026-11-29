@@ -95,7 +95,7 @@ function drawBrowse() {
   const rootPr = progressOf('', l);
   const loose = cur ? '' : looseHtml(l, row);
   box.innerHTML = `${crumbs()}
-    <div class="row">${cur ? `<button class="btn primary" id="lsNewSub">＋ Tạo thư mục con</button><button class="btn" id="lsRen">✎ Đổi tên</button><button class="btn" id="lsDel">🗑 Xóa thư mục</button>` : '<button class="btn primary" id="lsNewSub">＋ Thư mục lớn mới (ví dụ HSK1)</button>'}</div>
+    <div class="row">${cur ? `<button class="btn primary" id="lsNewSub">＋ Tạo thư mục con</button><button class="btn" id="lsRen">✎ Đổi tên</button><button class="btn" id="lsDel">🗑 Xóa thư mục</button>` : '<button class="btn primary" id="lsNewSub">＋ Thư mục lớn</button>'}</div>
     ${!cur && !subs.length ? `<div class="empty"><div class="emptyart">${pix('a_books')}</div>Chưa có thư mục bài học nào.<br>Tạo một thư mục lớn (ví dụ <b>HSK1</b>), bên trong tạo các thư mục nhỏ (<b>HSK bài 1</b>, <b>HSK bài 2</b>…), rồi thêm bài học, video, bài tập và bài kiểm tra vào từng thư mục nhỏ.</div>` : ''}
     ${!cur && subs.length ? `<div class="dim" style="margin:4px 2px">Tiến độ toàn bộ:</div>${pbar(rootPr)}` : ''}
     ${cur || subs.length ? nextBar(l) : ''}

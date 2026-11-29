@@ -273,7 +273,7 @@ function chips() {
   $$('#hwChips [data-u]', box).forEach(b => b.onclick = () => { state.u = +b.dataset.u; state.p = 0; stage(); chips(); });
 }
 
-const MODES = '<div class="seg" id="hwMode"><button data-m="free">✍️ Tự viết rồi nộp</button><button data-m="trace">🖊 Tập nét (gợi ý từng nét)</button><button data-m="watch">🎬 Xem nét</button></div>' +
+const MODES = '<div class="seg" id="hwMode"><button data-m="free">✍️ Tự viết rồi nộp</button><button data-m="trace" title="Tập viết có gợi ý từng nét">🖊 Tập nét</button><button data-m="watch">🎬 Xem nét</button></div>' +
   '<label class="dim">Độ khắt khe <select id="hwLevel"><option value="easy">Dễ</option><option value="mid">Vừa</option><option value="hard">Khó</option></select></label>';
 function bindModes() {
   $('#hwLevel', box).value = level();

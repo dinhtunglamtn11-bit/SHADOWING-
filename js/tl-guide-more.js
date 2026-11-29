@@ -61,6 +61,9 @@ export const DETAILS = [
     ['Nấu sẵn theo mẻ (từ giai đoạn 2)', 'Trân châu nấu 40 phút, trà ủ 20 phút; dư cuối buổi phải đổ.', 'Pha Chuẩn bị chọn số nấu sẵn và ngưỡng nấu thêm; đang bán bấm Nấu thêm (1 AP).', 'Đoán bán 80 ly trà sữa thì nấu quanh mức đó, không nấu gấp đôi.'],
     ['Nhân viên và trạm', 'Xếp người vào thu ngân, pha chế, đóng gói, giao hàng; trạm nghẽn nhất quyết định số ly làm được.', 'Phỏng vấn → thuê → xếp trạm → xem công suất cuối buổi.', 'Pha chế 100% còn thu ngân 50%: thêm người pha chế mới tăng được số ly.'],
   ]],
+  ['Tìm trong Báo cáo', [
+    ['Bốn nhóm báo cáo', 'Hôm nay: Ngày, Sổ cái. Tiền: Dòng tiền, Biểu đồ, Tốn tiền. Kho: Kho, Nhà cung cấp. Phân tích: Chỉ số, Dự báo, ABC–XYZ, Sổ giả thuyết, Đã lưu.', 'Bấm nhóm ở hàng trên rồi chọn mục ở hàng dưới. Mục chưa mở khóa thì chưa hiện.', 'Muốn xem khoản sắp phải trả: Tiền → Dòng tiền.'],
+  ]],
   ['Cảnh trong game', [
     ['Cảnh theo tháng, mưa và lễ', 'Chỉ để ngắm, không đổi luật chơi. Cửa hàng giữ nguyên; phố bên ngoài và bài trí bên trong đổi khi sang tháng, khi mưa và ngày lễ (Noel, năm mới, Tết, Valentine, rằm).', 'Bấm “Vào trong” / “Ra ngoài” để xem cả hai.', 'Tháng 12 có người tuyết và rừng thông; ngày mưa có vũng nước, người che ô; Tết có pháo hoa, mai đào và bánh chưng.'],
   ]],

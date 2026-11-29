@@ -332,7 +332,7 @@ function drawFeed() {
   const first = draw(PAGE);
   root.innerHTML = `${bar}
     <div class="row"><button class="btn primary" id="spFull" title="Chỉ hiện bài đọc và các nút tương tác, không có thư mục hay thanh phía trên (bấm Esc hoặc nút ← Thoát để quay lại)">📺 Đọc toàn màn hình</button><button class="btn" data-rdpick title="Đổi màu trang đọc">🎨 Màu trang</button><button class="btn ${open.topics ? 'on' : ''}" id="spTopics" title="Lọc theo chủ đề"><span>Chủ đề:</span> <b class="gt">${esc(fld === '_saved' ? '⭐ Đã lưu' : fld || 'Tất cả')}</b> <span class="ar">${open.topics ? '▲' : '▼'}</span></button><button class="btn ${open.more ? 'on' : ''}" id="spMore">＋ Thêm bài <span class="ar">${open.more ? '▲' : '▼'}</span></button></div>
-    <div class="row sp-more" ${open.more ? '' : 'hidden'}><button class="btn" id="spImport">📥 Nhập nhiều bài</button><button class="btn" id="spNew">＋ Đăng bài</button><button class="btn" id="spMove" title="Chọn nhiều bài rồi chuyển sang mục ngôn ngữ khác (ví dụ VN)">🔀 Chuyển bài sang mục khác</button></div>
+    <div class="row sp-more" ${open.more ? '' : 'hidden'}><button class="btn" id="spImport">📥 Nhập nhiều bài</button><button class="btn" id="spNew">＋ Đăng bài</button><button class="btn" id="spMove" title="Chọn nhiều bài rồi chuyển sang mục ngôn ngữ khác (ví dụ VN)">🔀 Chuyển ngôn ngữ</button></div>
     <div class="chips sp-fl" ${open.topics ? '' : 'hidden'}>${chipsHtml(all, fields, all.filter(p => p.saved).length)}</div>
     ${first.length ? `<div class="dim sp-hint">Lướt ngẫu nhiên, không giới hạn: bài nào cũng được xem một lượt rồi mới xáo lại.</div>
       <div class="sp-wrap" id="spWrap"><div class="spf-bar"><button class="btn" id="spfClose">← Thoát</button><span class="grow"></span><button class="btn" data-rdpick title="Màu trang">🎨</button><button class="btn" id="spfLookup" data-lookup title="Bật rồi chạm vào từ trong bài để tra nghĩa">📖 Tra từ</button></div>
@@ -506,7 +506,7 @@ function drawCompose() {
 function drawMove() {
   const lang = getLang(), all = postsOf(lang), targets = LANGS.filter(l => l.id !== lang);
   const row = p => `<label class="mvrow"><input type="checkbox" data-id="${p.id}"><span class="gt">${p.field ? `<b>${esc(p.field)}</b> · ` : ''}${esc(String(p.body).replace(/\s+/g, ' ').slice(0, 90))}${p.body.length > 90 ? '…' : ''}</span></label>`;
-  root.innerHTML = `<div class="row"><button class="btn" id="mvBack">← Quay lại</button><b>🔀 Chuyển bài sang mục khác</b></div>
+  root.innerHTML = `<div class="row"><button class="btn" id="mvBack">← Quay lại</button><b>🔀 Chuyển ngôn ngữ</b></div>
     <div class="qcard">
       <div class="dim">Đang ở mục ${esc(langInfo().name)} (${all.length} bài). Tick các bài muốn chuyển, chọn mục đích rồi bấm Chuyển. Bài giữ nguyên nội dung, lượt lưu ⭐ và bình luận; chuyển nhầm thì chuyển lại được.</div>
       <div class="row"><button class="btn" id="mvViet" title="Tick các bài có dấu tiếng Việt và không có chữ Hán / Hàn / Nhật">✨ Chọn bài tiếng Việt</button><button class="btn" id="mvAll">Chọn hết</button><button class="btn" id="mvNone">Bỏ chọn</button></div>

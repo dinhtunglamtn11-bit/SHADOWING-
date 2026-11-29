@@ -85,7 +85,7 @@ function achHtml(c) {
   const badges = D.BADGES.map(b => `<div class="tl-bd ${st.badges[b.id] ? 'on' : G.profile?.badges?.[b.id] ? 'rec' : ''}" title="${esc(b.desc)}">${A.ic(st.badges[b.id] || G.profile?.badges?.[b.id] ? b.ic : 'lock', 28)}<small>${esc(b.name)}</small>${!st.badges[b.id] && G.profile?.badges?.[b.id] ? '<small class="dim">đã có (hồ sơ)</small>' : ''}</div>`).join('');
   const IPI = { count: 'ipCount', survey: 'ipSurvey', supplier: 'ipSupplier', exp: 'flask', diag: 'ipDiag', shelf: 'ipShelf', forecast: 'ipForecast', abc: 'ipAbc' };
   const tools = D.IP_TOOLS.filter(t => !t.v2 || st.rules >= 2).map(t => `<div class="tl-row">${A.ic(IPI[t.id] || 'bolt', 22)}<div class="tl-nm"><b>${esc(t.name)}</b><small class="dim">${esc(t.desc)} · mở từ ngày ${t.day}</small></div>${st.tools[t.id] ? '<span class="chip on">Đã có</span>' : `<button class="btn" data-tool="${t.id}" ${st.ip < t.cost || st.day < t.day || (t.need && !st.tools[t.need]) ? 'disabled' : ''}>${t.cost} IP</button>`}</div>`).join('');
-  return `<div class="row"><button class="btn" data-m="hist">🏅 Hồ sơ và lịch sử các lượt</button></div><div class="dim tl-note">Sao và huy hiệu tính theo <b>lượt này</b>. Thành tích đạt ở lượt trước vẫn được giữ trong hồ sơ (thẻ “kỷ lục”).</div><div class="tl-sum"><span>${A.ic('star', 18)} <b>${tot}/${D.MILESTONES.length * 3}</b> sao</span><span>${A.ic('bolt', 18)} <b>${st.ip}</b> IP</span><span>${A.ic('coin', 18)} <b>${st.coins}</b> xu</span></div>
+  return `<div class="row"><button class="btn" data-m="hist">🏅 Hồ sơ lịch sử</button></div><div class="dim tl-note">Sao và huy hiệu tính theo <b>lượt này</b>. Thành tích đạt ở lượt trước vẫn được giữ trong hồ sơ (thẻ “kỷ lục”).</div><div class="tl-sum"><span>${A.ic('star', 18)} <b>${tot}/${D.MILESTONES.length * 3}</b> sao</span><span>${A.ic('bolt', 18)} <b>${st.ip}</b> IP</span><span>${A.ic('coin', 18)} <b>${st.coins}</b> xu</span></div>
     ${tot >= 10 ? (() => { const ch = E.weeklyOf(st.day), done = (st.weekly || []).filter(w => w.ok).length; return `<div class="tl-arr"><b>🎯 Thử thách tuần ${Math.ceil(st.day / 7)}: ${esc(ch.name)}</b><br>${esc(ch.desc)} Thưởng ${ch.ip} IP + ${ch.xu} xu, chấm cuối tuần (đã đạt ${done}/${(st.weekly || []).length} tuần).</div>`; })() : '<div class="dim tl-note">🔒 Thử thách tuần mở khi có 10 sao.</div>'}
     <div class="tl-unlg">${D.UNLOCKS.map(([n, name, desc, ic]) => `<div class="tl-ul ${tot >= n ? 'on' : ''}">${A.ic(tot >= n ? ic : 'lock', 22)}<span><b>${n}★ · ${esc(name)}</b><small class="dim">${esc(desc)}</small>${n === 30 ? `<span class="tl-sps">${[1, 2, 3, 4, 5].map(i => A.ic('sp' + i, 20)).join('')}</span>` : ''}<i class="tl-bar"><b style="width:${Math.min(100, Math.round(100 * tot / n))}%"></b></i></span></div>`).join('')}</div>
     ${groups}${soon}<h4>Huy hiệu</h4><div class="tl-bds">${badges}</div><h4>Công cụ mua bằng IP</h4>${tools}
@@ -94,6 +94,9 @@ function achHtml(c) {
 }
 
 // ---------- báo cáo ----------
+// 4 nhóm; thêm mục báo cáo mới thì phải xếp vào một nhóm ở đây, nếu không sẽ không hiện
+const RP_GROUPS = [['today', 'Hôm nay', ['day', 'led']], ['money', 'Tiền', ['cash', 'chart', 'loss']], ['stock', 'Kho', ['kho', 'sup']], ['an', 'Phân tích', ['kpi', 'fc', 'abc', 'note', 'sv']]];
+const rpLast = {};
 function reportHtml(c) {
   const { st, E, D, A, kfmt, G } = c, tab = G.rpTab || 'day';
   const tabs = [['day', 'Ngày'], ...(st.rules >= 4 ? [['cash', '💧 Dòng tiền']] : []), ['chart', 'Biểu đồ'], ['loss', 'Tốn tiền'], ...(st.rules >= 2 ? [['kpi', 'Chỉ số'], ['fc', 'Dự báo'], ['abc', 'ABC–XYZ']] : []), ['led', 'Sổ cái'], ['sup', 'Nhà cung cấp'], ['kho', 'Kho'], ['note', 'Sổ giả thuyết'], ['sv', 'Đã lưu']];
@@ -130,7 +133,7 @@ function reportHtml(c) {
   } else if (tab === 'sv') {
     const sl = c.slots(), sm = h => ({ n: h.length, rev: h.reduce((a, x) => a + x.rev, 0), prof: h.reduce((a, x) => a + x.profit, 0), ls: h.reduce((a, x) => a + x.ls, 0) });
     const cur = sm(st.hist);
-    body = `<div class="dim tl-note">Số liệu đã lưu từ Menu. So với lượt hiện tại: ${cur.n} ngày, lãi ${kfmt(cur.prof)}, doanh thu ${kfmt(cur.rev)}.</div>` + (sl.map(x => { const m = sm(x.hist); return `<div class="tl-row"><div class="tl-nm"><b>${esc(x.name)}</b><small class="dim">${m.n} ngày · lãi ${kfmt(m.prof)} (${m.prof >= cur.prof ? '+' : '−'}${kfmt(Math.abs(m.prof - cur.prof))} so với hiện tại) · hụt hàng ${m.ls}</small></div><button class="btn" data-svx="${x.id}">⬇ CSV</button><button class="btn" data-svd="${x.id}">🗑</button></div>`; }).join('') || '<div class="dim">Chưa có số liệu nào được lưu.</div>') + `<div class="row"><button class="btn" data-svx="cur">⬇ Xuất CSV lượt hiện tại</button></div>`;
+    body = `<div class="dim tl-note">Số liệu đã lưu từ Menu. So với lượt hiện tại: ${cur.n} ngày, lãi ${kfmt(cur.prof)}, doanh thu ${kfmt(cur.rev)}.</div>` + (sl.map(x => { const m = sm(x.hist); return `<div class="tl-row"><div class="tl-nm"><b>${esc(x.name)}</b><small class="dim">${m.n} ngày · lãi ${kfmt(m.prof)} (${m.prof >= cur.prof ? '+' : '−'}${kfmt(Math.abs(m.prof - cur.prof))} so với hiện tại) · hụt hàng ${m.ls}</small></div><button class="btn" data-svx="${x.id}">⬇ CSV</button><button class="btn" data-svd="${x.id}">🗑</button></div>`; }).join('') || '<div class="dim">Chưa có số liệu nào được lưu.</div>') + `<div class="row"><button class="btn" data-svx="cur">⬇ Xuất CSV</button></div>`;
   } else if (tab === 'note') {
     const ns = (st.notes || []).slice().reverse(), lab = { open: '❓ chưa rõ', yes: '✅ đúng', no: '❌ sai' };
     body = `<div class="dim tl-note">Ghi giả thuyết của bạn (ví dụ “hạ giá trà đào buổi chiều thì lãi tăng”), rồi đánh dấu đúng / sai sau khi kiểm chứng bằng số liệu hoặc thử nghiệm giá.</div><textarea id="tlNote" rows="2" maxlength="240" placeholder="Giả thuyết của tôi…"></textarea><div class="row"><button class="btn primary" data-nadd>＋ Thêm</button></div>` +
@@ -138,7 +141,8 @@ function reportHtml(c) {
   } else {
     body = ['A', 'B', 'C', 'D'].filter(id => D.SUPPLIERS[id].stage <= st.stage).map(id => { const log = st.supLog[id].slice(-8); return `<div class="tl-row"><div class="tl-nm"><b>${esc(D.SUPPLIERS[id].name)}</b><small class="dim">${st.tools.supplier ? (log.length ? log.map(([d, s]) => `ngày ${d}: ${s}`).join(' · ') : 'chưa có lần giao nào') : 'Mở nhật ký giao hàng bằng IP (mục Thành tích) từ ngày 4.'}</small></div></div>`; }).join('');
   }
-  return `<div class="tl-tabs">${tabs.map(([k, n]) => `<button class="chip ${k === tab ? 'on' : ''}" data-rp="${k}">${n}</button>`).join('')}</div>${body}`;
+  const have = new Map(tabs), groups = RP_GROUPS.map(([g, n, keys]) => [g, n, keys.filter(k => have.has(k))]).filter(x => x[2].length), cur = groups.find(x => x[2].includes(tab)) || groups[0];
+  return `<div class="tl-tabs tl-rpg">${groups.map(([g, n]) => `<button class="chip ${g === cur[0] ? 'on' : ''}" data-rg="${g}">${n}</button>`).join('')}</div><div class="tl-tabs tl-rps">${cur[2].map(k => `<button class="chip ${k === tab ? 'on' : ''}" data-rp="${k}">${have.get(k)}</button>`).join('')}</div>${body}`;
 }
 
 // ---------- menu ----------
@@ -146,22 +150,21 @@ function menuHtml(c) {
   const { st, D, G } = c, s = st;
   return `<div class="tl-mn">
     <div class="tl-row"><div class="tl-nm"><b>Đi ngủ</b><small class="dim">Chạy các buổi còn lại theo kế hoạch đứng rồi sang ngày mới (phí 5%).</small></div><button class="btn primary" data-m="sleep" ${s.phase === 'LIVE' ? 'disabled' : ''}>😴 Đi ngủ</button></div>
-    <div class="row"><button class="btn primary" data-m="decor">🎨 Trang trí quán</button></div>
-    <div class="row"><button class="btn primary" data-m="guide">📖 Hướng dẫn: cách chơi, ký hiệu, công thức</button><button class="btn primary" data-m="hist">🏅 Hồ sơ và lịch sử các lượt</button></div>
-    ${s.rules >= 2 ? '<div class="row"><button class="btn primary" data-m="pol">🤖 Đặt hàng tự động theo luật của bạn</button></div>' : ''}
+    <div class="tl-mnbtns"><button class="btn primary" data-m="decor">🎨 Trang trí</button><button class="btn primary" data-m="guide">📖 Hướng dẫn</button><button class="btn primary" data-m="hist">🏅 Hồ sơ lịch sử</button>
+    ${s.rules >= 2 ? '<button class="btn primary" data-m="pol">🤖 Đặt hàng tự động</button>' : ''}</div>
     <h4>Kế hoạch đứng (khi đi ngủ sớm)</h4>
     <div class="tl-step wrapx">${['S1', 'S2', 'S3', 'S4', 'S5'].map((n, k) => `<button class="btn ${s.autoPlan.open[k] ? 'on' : ''}" data-m="plan" data-k="${k}">${s.autoPlan.open[k] ? '☑' : '☐'} ${n}</button>`).join('')}</div>
     <div class="dim tl-note">Buổi đánh dấu sẽ mở cửa với giá và thực đơn hiện tại; hàng được đặt theo mức dùng 3 ngày gần nhất. Không có buổi nào miễn phí: phí 5% doanh thu và không tính điểm chất lượng.</div>
     <h4>Cài đặt</h4>
     <div class="tl-row"><div class="tl-nm"><b>Tự mở thư khẩn</b><small class="dim">Thư cần quyết định tự bật cửa sổ ở đầu buổi.</small></div><button class="btn ${G.noAutoMail ? '' : 'on'}" data-m="auto">${G.noAutoMail ? '☐ Tắt' : '☑ Bật'}</button></div>
     <div class="tl-row"><div class="tl-nm"><b>Tên món tiếng Trung</b><small class="dim">Hiện chữ Hán và pinyin cạnh tên món và nguyên liệu (không ảnh hưởng cơ chế).</small></div><button class="btn ${G.profile?.zh ? 'on' : ''}" data-m="zh">${G.profile?.zh ? '☑ Bật' : '☐ Tắt'}</button></div>
-    <div class="row"><button class="btn" data-m="savedata">💾 Lưu số liệu hiện tại</button></div>
+    <div class="row"><button class="btn" data-m="savedata">💾 Lưu số liệu</button></div>
     <div class="dim tl-note">Lưu lại sổ ngày (doanh thu, lãi, hụt hàng…) để xem lại và so sánh lượt chơi, xem ở Báo cáo → Đã lưu. Không lưu bản chơi.</div>
     <div class="dim tl-note">Nhạc riêng của game: ⚙ Cài đặt → Nhạc nền → “Nhạc TeaLab”.</div>
     <h4>Sao lưu</h4>
     <div class="row"><button class="btn" data-m="export">⬇ Xuất bản lưu</button><label class="btn">⬆ Nhập bản lưu<input type="file" accept="application/json" data-m="import" hidden></label></div>
     <h4>Chơi lại</h4>
-    <div class="row"><select id="tlDiff">${Object.entries(D.DIFFS).map(([k, n]) => `<option value="${k}" ${s.diff === k ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="btn" data-m="again">↻ Chơi lại từ 01/12/2026</button></div>
+    <div class="row"><select id="tlDiff">${Object.entries(D.DIFFS).map(([k, n]) => `<option value="${k}" ${s.diff === k ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="btn" data-m="again">↻ Chơi lại</button></div>
     <div class="dim tl-note">Nhàn: AP ×1,5, manh mối đáng tin hơn, sự kiện nhẹ hơn. Khó: AP ×0,75, sự kiện nặng hơn. Sao đã đạt và huy hiệu giữ trong hồ sơ.</div>
     <h4>Cách chơi nhanh <button class="btn" data-m="guide">Xem đầy đủ</button></h4>
     <div class="dim tl-note">1) Mỗi buổi: <b>Chuẩn bị</b> (giá, đặt hàng, dự đoán) → <b>Mở cửa</b> (đồng hồ chạy, có lệnh tốn AP) → <b>Xem lại</b> (báo cáo, chẩn đoán, đặt hàng). 2) Hàng tươi hỏng nhanh, hàng khô để lâu; thiếu MỘT nguyên liệu là cả món hết. 3) Khách vượt ngưỡng giá sẽ bỏ đi hẳn. 4) Đọc <b>Thư</b> và <b>Lịch</b> trước các ngày lễ và Tết (nhà cung cấp đóng cửa). 5) Máy tính giúp tính lãi, lượng đặt, khoảng tin cậy.</div>
@@ -265,7 +268,8 @@ export function bind(name, box, c) {
     if ((b = x.closest('[data-choice]'))) { const [id, ch] = b.dataset.choice.split(':'); const r = E.cmd(st, G.S, { t: 'CHOOSE', mail: +id, choice: ch }); if (!r.ok) c.toast(r.reason, 2200); else c.toast('Đã chọn: ' + r.label, 1600); c.save(false); c.refresh(); return; }
     if ((b = x.closest('[data-mg]'))) { /* mở / đóng nhóm */ }
     if ((b = x.closest('[data-tool]'))) { const t = c.D.IP_TOOLS.find(q => q.id === b.dataset.tool); const r = E.cmd(st, G.S, { t: 'TOOL', tool: t }); if (!r.ok) c.toast(r.reason, 2200); else c.toast('Đã mở: ' + t.name, 1600); c.save(false); c.refresh(); return; }
-    if ((b = x.closest('[data-rp]'))) { G.rpTab = b.dataset.rp; c.refresh(); return; }
+    if ((b = x.closest('[data-rg]'))) { const g = RP_GROUPS.find(r => r[0] === b.dataset.rg); G.rpTab = rpLast[g[0]] || g[2].find(k => k !== 'cash' || c.st.rules >= 4) ; if (g[0] === 'an' && c.st.rules < 2) G.rpTab = rpLast.an || 'note'; c.refresh(); return; }
+    if ((b = x.closest('[data-rp]'))) { G.rpTab = b.dataset.rp; rpLast[RP_GROUPS.find(r => r[2].includes(G.rpTab))[0]] = G.rpTab; c.refresh(); return; }
     if ((b = x.closest('[data-dtab], [data-dbuy], [data-dput], [data-dsetup]'))) { if (c.decorAct(b) !== 'closed') c.refresh(); return; }
     if (histClick(x, c)) return;
     if (opsClick(x, c)) return;

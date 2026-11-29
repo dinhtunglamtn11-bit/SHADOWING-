@@ -146,6 +146,7 @@ async function draw() {
   if (run.sub) return drawResult(cs, run);
   drawPlay(cs, run);
 }
+const openF = new Set(); // lĩnh vực đang mở (mặc định thu gọn hết)
 function drawHome(D) {
   clearInterval(timer); timer = 0;
   const done = ORDER.filter(c => DOC.best[c]).length, st = Object.values(DOC.best).reduce((n, v) => n + v, 0);
@@ -155,17 +156,21 @@ function drawHome(D) {
       <label class="scm-opt">${'Tốc độ mặc định'} <select id="scmSpeed">${Object.entries(SPEEDS).map(([k, v]) => `<option value="${k}" ${DOC.speed === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
       <label class="scm-opt"><input type="checkbox" id="scmAll" ${DOC.all ? 'checked' : ''}> ${'Mở hết case'}</label>
       <label class="scm-opt" title="Chỉ xuất hiện khi chơi chế độ Thời gian thực. Không đổi số liệu, không ảnh hưởng điểm, không có hạn trả lời."><input type="checkbox" id="scmEv" ${DOC.ev ? 'checked' : ''}> 📬 Hộp thư ngẫu nhiên</label></div>`;
+  const card = code => {
+    const cs = D[code], l = +code[1], run = DOC.runs[code], open = unlocked(code), best = DOC.best[code] || 0;
+    let state = open ? '▶ Chưa chơi' : `🔒 Cần ★ ở ${prevOf(code)}`; if (run && !run.sub) state = '⏳ Đang chơi'; else if (run && run.sub) state = `✓ Đã nộp · ${run.res.total} điểm`;
+    return `<button class="scm-card${open ? '' : ' lock'}${best ? ' done' : ''}" data-case="${code}" ${open ? '' : 'disabled'} aria-label="${esc(cs.name)}"><span class="scm-ci" data-art="${code}" data-sc="5"></span><span class="scm-cb"><span class="scm-cc">${code} · <span data-art="${LEVELS[l].ic}" data-sc="1"></span>${LEVELS[l].vi}</span><b>${esc(cs.name)}</b><small class="dim">${cs.days} ngày · ${cs.steps.length} bước</small><span class="scm-cs">${stars(best, 1)}<span class="scm-st">${state}</span></span></span></button>`;
+  };
+  const codesOf = f => [1, 2, 3].map(l => f + l).filter(c => D[c]);
+  const doing = [...FIELD_IDS].flatMap(codesOf).filter(c => DOC.runs[c] && !DOC.runs[c].sub);
+  if (doing.length) h += `<section class="scm-field scm-doing"><header><div><b>⏳ Đang làm dở</b><small class="dim">${doing.length} case</small></div></header><div class="scm-cards">${doing.map(card).join('')}</div></section>`;
   for (const f of FIELD_IDS) {
-    h += `<section class="scm-field"><header>${`<span class="scm-fi" data-art="${FIELDS[f].ic}" data-sc="4"></span>`}<div><b>${FIELDS[f].vi}</b><small class="dim">${FIELDS[f].en} · ${FIELDS[f].blurb}</small></div></header><div class="scm-cards">`;
-    for (let l = 1; l <= 3; l++) {
-      const code = f + l, cs = D[code]; if (!cs) continue; const run = DOC.runs[code], open = unlocked(code), best = DOC.best[code] || 0;
-      let state = open ? '▶ Chưa chơi' : `🔒 Cần ★ ở ${prevOf(code)}`; if (run && !run.sub) state = '⏳ Đang chơi'; else if (run && run.sub) state = `✓ Đã nộp · ${run.res.total} điểm`;
-      h += `<button class="scm-card${open ? '' : ' lock'}${best ? ' done' : ''}" data-case="${code}" ${open ? '' : 'disabled'} aria-label="${esc(cs.name)}"><span class="scm-ci" data-art="${code}" data-sc="5"></span><span class="scm-cb"><span class="scm-cc">${code} · <span data-art="${LEVELS[l].ic}" data-sc="1"></span>${LEVELS[l].vi}</span><b>${esc(cs.name)}</b><small class="dim">${cs.days} ngày · ${cs.steps.length} bước</small><span class="scm-cs">${stars(best, 1)}<span class="scm-st">${state}</span></span></span></button>`;
-    }
-    h += `</div></section>`;
+    const codes = codesOf(f), got = codes.reduce((n, c) => n + (DOC.best[c] || 0), 0), n = codes.filter(c => DOC.best[c]).length;
+    h += `<details class="scm-field scm-grp" data-f="${f}"${openF.has(f) ? ' open' : ''}><summary><span class="scm-fi" data-art="${FIELDS[f].ic}" data-sc="4"></span><div><b>${FIELDS[f].vi}</b><small class="dim">${FIELDS[f].en} · ${FIELDS[f].blurb}</small></div><span class="scm-gst">⭐ ${got}/${codes.length * 3}<br>✅ ${n}/${codes.length}</span></summary><div class="scm-cards">${codes.map(card).join('')}</div></details>`;
   }
   h += `<div class="scm-note dim">Nội dung case bằng tiếng Anh như đề thật của ngành. Đáp án lấy từ lời giải đã tính sẵn của bộ case. Số liệu và quy định là giả định để học, hãy kiểm tra luật hiện hành trước khi áp dụng vào việc thật.</div>`;
   root.innerHTML = h; paintIcons(root); banner($('#scmBanner', root));
+  $$('details.scm-grp', root).forEach(d => d.addEventListener('toggle', () => { d.open ? openF.add(d.dataset.f) : openF.delete(d.dataset.f); })); // nhớ lĩnh vực đang mở
 }
 function drawIntro(cs) {
   clearInterval(timer); timer = 0;

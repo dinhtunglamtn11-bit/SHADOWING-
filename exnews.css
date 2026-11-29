@@ -1263,3 +1263,11 @@ body.vx-on #cueList { display: none; }
 .gf-c { position: absolute; width: 22px; height: 22px; background-size: cover; image-rendering: pixelated; pointer-events: none; z-index: 1; }
 .gf-tl { left: -9px; top: -9px; } .gf-tr { right: -9px; top: -9px; } .gf-bl { left: -9px; bottom: -9px; } .gf-br { right: -9px; bottom: -9px; }
 .gf-name { font-style: normal; font-size: 12px; padding: 0 6px; background: #ffd84d; color: #2d1f47; }
+
+/* SCM: lĩnh vực thu gọn */
+.scm-grp > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; padding: 6px 0; }
+.scm-grp > summary::-webkit-details-marker { display: none; }
+.scm-grp > summary > div { flex: 1; min-width: 0; display: grid; }
+.scm-grp > summary::before { content: '▶'; } .scm-grp[open] > summary::before { content: '▼'; }
+.scm-gst { white-space: nowrap; font-size: 14px; text-align: right; }
+.scm-doing { border: 3px solid #ffd84d; padding: 8px; }

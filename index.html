@@ -353,7 +353,7 @@
     <label class="dim lkdeck">Mục thẻ<select id="lkDeck"></select></label>
     <label class="dim lkmean">Nghĩa (bạn có thể sửa trước khi thêm)<input id="lkMean" type="text"></label>
     <div class="row"><button class="btn" id="lkSay">🔊 Nghe</button><button class="btn primary" id="lkAdd">＋ Thêm vào thẻ</button></div>
-    <div class="row"><button class="btn primary" id="lkWorld" hidden title="Lưu từ kèm câu chứa nó vào danh sách từ vựng riêng của Thế giới của tôi">🌍 Lưu vào từ vựng Thế giới</button></div>
+    <div class="row"><button class="btn primary" id="lkWorld" hidden title="Lưu từ kèm câu chứa nó vào danh sách từ vựng riêng của Thế giới của tôi">🌍 Lưu vào Thế giới</button></div>
     <small class="dim" id="lkSrc">Từ điển CC-CEDICT (CC BY-SA 4.0), nghĩa tiếng Anh.</small>
   </div>
 </aside>
@@ -445,7 +445,7 @@
   <div class="hd"><span class="grow">✏️ Sửa phụ đề <small id="subCount" class="dim"></small></span><button class="btn" id="subClose">✕</button></div>
   <div class="row subtools">
     <button class="btn" id="subAdd">＋ Thêm câu</button>
-    <button class="btn" id="subBulk" title="Dán nhiều dòng phiên âm hoặc nghĩa cùng lúc">📋 Dán phiên âm / nghĩa hàng loạt</button>
+    <button class="btn" id="subBulk" title="Dán nhiều dòng phiên âm hoặc nghĩa cùng lúc">📋 Dán hàng loạt</button>
     <button class="btn" id="subExport">⬇ Xuất .srt</button>
     <span class="grow"></span>
     <button class="btn primary" id="subSave">💾 Lưu</button>
@@ -667,7 +667,7 @@
     <hr>
     <label class="chk"><input type="checkbox" id="simpOnly" checked> 🀄 Chữ Trung luôn là <b>giản thể</b></label>
     <small>Khi bật: phụ đề tiếng Trung nhập vào, phụ đề AI tự tạo, ghi chú, thẻ, bộ bài tập, danh sách chữ viết đều được đổi sang giản thể; gõ phồn thể khi làm bài vẫn tính đúng. Không ảnh hưởng tiếng Nhật.</small>
-    <div class="row"><button class="btn" id="dataSimp">🔄 Chuyển dữ liệu tiếng Trung cũ sang giản thể</button></div>
+    <div class="row"><button class="btn" id="dataSimp" title="Chuyển dữ liệu tiếng Trung cũ sang giản thể">🔄 Sang giản thể</button></div>
   </div>
 </dialog>
 
@@ -694,7 +694,7 @@
     <div class="row"><button class="btn" id="aMakeSubs">📝 Tạo phụ đề tự động</button></div>
     <hr>
     <small><b>Phụ đề 3 dòng:</b> dòng 1 tiếng gốc, dòng 2 phiên âm, dòng 3 nghĩa; cả ba sáng dần cùng nhau. Nếu phụ đề tiếng Trung của bạn chưa có dòng phiên âm, app tự tạo pinyin được:</small>
-    <div class="row"><button class="btn" id="aPinyin">🔤 Tạo phiên âm pinyin (tiếng Trung)</button></div>
+    <div class="row"><button class="btn" id="aPinyin" title="Tạo phiên âm pinyin cho tiếng Trung">🔤 Tạo pinyin</button></div>
   </div>
 </dialog>
 

@@ -266,7 +266,7 @@ function drawFeed() {
   const fsel = filter.folder && filter.folder !== '_none' ? folders.find(f => f.id === filter.folder) : null;
   root.innerHTML = `${head}
     <div class="row"><button class="btn primary big" id="nwRandom" title="Chọn ngẫu nhiên một chủ đề (thư mục) rồi mở một bài trong đó; chủ đề được phép lặp lại">🎲 Chủ đề ngẫu nhiên</button><button class="chip ${filter.unread ? 'on' : ''}" id="nwUnread">● Chưa đọc xong <small>${all.length - done}</small></button><button class="btn ${nwMore ? 'on' : ''}" id="nwMore">⋯ Thêm <span class="ar">${nwMore ? '▲' : '▼'}</span></button></div>
-    <div class="row nw-more" ${nwMore ? '' : 'hidden'}><button class="btn" id="nwAdd">＋ Viết bài</button><button class="btn" id="nwImport">📥 Nhập nhiều bài</button><button class="btn" id="nwVocab" title="Từ đã lưu khi đọc bài, kèm câu chứa từ; ôn và làm bài kiểm tra từ vựng">📖 Từ vựng (${wvocab.wordsOf(lang).length})</button><button class="btn" id="nwTest" title="Gom câu hỏi của các bài đọc thành một bài kiểm tra, theo nhóm hoặc ngẫu nhiên">📋 Tạo bài kiểm tra</button><button class="btn" id="nwMoveAll" title="Chọn nhiều bài rồi chuyển sang mục ngôn ngữ khác (ví dụ VN)">🔀 Chuyển bài sang mục khác</button></div>
+    <div class="row nw-more" ${nwMore ? '' : 'hidden'}><button class="btn" id="nwAdd">＋ Viết bài</button><button class="btn" id="nwImport">📥 Nhập nhiều bài</button><button class="btn" id="nwVocab" title="Từ đã lưu khi đọc bài, kèm câu chứa từ; ôn và làm bài kiểm tra từ vựng">📖 Từ vựng (${wvocab.wordsOf(lang).length})</button><button class="btn" id="nwTest" title="Gom câu hỏi của các bài đọc thành một bài kiểm tra, theo nhóm hoặc ngẫu nhiên">📋 Tạo bài kiểm tra</button><button class="btn" id="nwMoveAll" title="Chọn nhiều bài rồi chuyển sang mục ngôn ngữ khác (ví dụ VN)">🔀 Chuyển ngôn ngữ</button></div>
     ${folderTiles(all, folders)}
     ${fsel ? `<div class="row"><b class="gt">${esc(fsel.name)}</b><button class="btn" id="wfRen">✎ Đổi tên</button><button class="btn" id="wfDel">🗑 Xóa thư mục</button></div>` : ''}
     ${hero ? `<div class="nw-sec">⭐ Bài nổi bật hôm nay</div>${card(hero, true)}` : ''}
@@ -574,7 +574,7 @@ function drawMove() {
   tools(false);
   const lang = getLang(), all = artsOf(lang).sort((a, b) => (b.created || 0) - (a.created || 0)), targets = LANGS.filter(l => l.id !== lang);
   const row = a => `<label class="mvrow"><input type="checkbox" data-id="${a.id}"><span class="gt">${folderOf(a) ? `<b>${esc(folderOf(a).name)}</b> · ` : ''}${esc(a.title)}</span></label>`;
-  root.innerHTML = `<div class="row"><button class="btn" id="mvBack">← Quay lại</button><b>🔀 Chuyển bài sang mục khác</b></div>
+  root.innerHTML = `<div class="row"><button class="btn" id="mvBack">← Quay lại</button><b>🔀 Chuyển ngôn ngữ</b></div>
     <div class="qcard">
       <div class="dim">Đang ở mục ${esc(langInfo().name)} (${all.length} bài). Tick các bài muốn chuyển, chọn mục đích rồi bấm Chuyển. Bài giữ nguyên nội dung, câu hỏi và điểm; thư mục chủ đề được tạo theo ở mục mới. Chuyển nhầm thì chuyển lại được.</div>
       <div class="row"><button class="btn" id="mvViet" title="Tick các bài có dấu tiếng Việt và không có chữ Hán / Hàn / Nhật">✨ Chọn bài tiếng Việt</button><button class="btn" id="mvAll">Chọn hết</button><button class="btn" id="mvNone">Bỏ chọn</button></div>
@@ -630,7 +630,7 @@ function drawImport() {
         <div id="imAiHost"></div></details>
       <label class="dim">Nội dung nhập<textarea id="imText" class="mono" rows="14" spellcheck="false" placeholder="Dán kết quả của AI (hoặc tự viết theo cú pháp) vào đây…"></textarea></label>
       <div id="imCheck" class="dim"></div>
-      <div class="row"><button class="btn primary" id="imGo">📥 Nhập vào Thế giới của tôi</button><button class="btn" id="imFile">📂 Mở file .txt</button><button class="btn" id="imEx">Chèn ví dụ</button></div>
+      <div class="row"><button class="btn primary" id="imGo">📥 Nhập</button><button class="btn" id="imFile">📂 Mở file .txt</button><button class="btn" id="imEx">Chèn ví dụ</button></div>
     </div>`;
   const ta = $('#imText');
   const check = () => {

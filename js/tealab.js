@@ -283,7 +283,7 @@ function orderHtml(s) {
   const total = orderTotal(s, sup), v2 = E.isV2(s);
   const pay = v2 && E.creditOpen(s, sup) ? `<div class="tl-sups"><button class="chip ${G.pay !== 'credit' ? 'on' : ''}" data-a="pay" data-v="now">💵 Trả ngay (−${D.CREDIT.disc * 100}%)</button><button class="chip ${G.pay === 'credit' ? 'on' : ''}" data-a="pay" data-v="credit">🧾 Ghi nợ ${D.CREDIT.days} ngày</button></div>` : '';
   const brs = s.b2 ? `<div class="tl-sups"><button class="chip ${G.br !== 'B' ? 'on' : ''}" data-a="brsel" data-v="A">🏪 Chi nhánh 1</button><button class="chip ${G.br === 'B' ? 'on' : ''}" data-a="brsel" data-v="B">🏬 Chi nhánh 2</button></div>` : '';
-  return `${brs}${v2 ? capHtml(s) : '<div class="dim tl-note">Lượt này đang theo luật kho cũ. Sức chứa kho, phí giữ hàng và công nợ có từ lượt chơi mới.</div>'}${pendingHtml(s)}<div class="dim tl-note">Không biết đặt bao nhiêu? <button class="btn" data-a="guidefm">📐 Công thức EOQ, ROP, NV</button></div><div class="tl-sups">${sups.map(x => `<button class="chip ${x === sup ? 'on' : ''}" data-a="sup" data-v="${x}">${A.ic('sup' + x, 16)} ${esc(D.SUPPLIERS[x].name)}</button>`).join('')}</div>
+  return `${brs}${v2 ? capHtml(s) : '<div class="dim tl-note">Lượt này đang theo luật kho cũ. Sức chứa kho, phí giữ hàng và công nợ có từ lượt chơi mới.</div>'}${pendingHtml(s)}<div class="dim tl-note">Không biết đặt bao nhiêu? <button class="btn" data-a="guidefm">📐 Công thức</button></div><div class="tl-sups">${sups.map(x => `<button class="chip ${x === sup ? 'on' : ''}" data-a="sup" data-v="${x}">${A.ic('sup' + x, 16)} ${esc(D.SUPPLIERS[x].name)}</button>`).join('')}</div>
     <div class="dim tl-note">${esc(sd.note)}${v2 ? '' : ` Phí giao ${kfmt(sd.fee)}`}${sd.express ? ' · giao khẩn khi mở cửa' : ''}${v2 ? '' : '. ≥150 phần: giảm 10%.'}</div>
     ${v2 ? `<div class="dim tl-note tl-terms">${termsHtml(s, sup)}</div>` : ''}
     <div class="tl-arr ${arr.ok ? '' : 'bad'}">${arr.ok ? `${A.face('CO', 22)} Hàng đến: <b>${esc(arr.txt)}</b>` : `⚠ ${esc(sd.name)} đóng cửa vào ${esc(arr.txt)}: không đặt được.`}</div>
@@ -489,7 +489,7 @@ function finalHtml(s) {
     <div class="tl-parts">${Object.entries(f.parts).map(([k, v]) => `<div><small>${k}</small><div class="tl-bar"><i style="width:${Math.round(v)}%"></i></div><b>${Math.round(v)}</b></div>`).join('')}</div>
     <div class="dim tl-note">Tài sản ròng ${kfmt(f.nw)} · lãi cả mùa ${kfmt(f.profit)} · ⭐ ${E.totalStars(s)}/${D.MILESTONES.length * 3} · xu nhận ${s.coins}</div></div>
     <h4>Ba quyết định tốn tiền nhất</h4>${O.lossHtml(ctx)}
-    <div class="row tl-go"><button class="btn primary big" data-a="free">Chơi tiếp (không còn sự kiện)</button><button class="btn" data-a="again">Chơi lại từ 01/12</button></div>
+    <div class="row tl-go"><button class="btn primary big" data-a="free" title="Chơi tiếp, không còn sự kiện">Chơi tiếp</button><button class="btn" data-a="again">Chơi lại từ 01/12</button></div>
     <div class="row"><button class="btn" data-a="savefin">💾 Lưu số liệu</button><button class="btn" data-a="viewseason">📈 Xem lại mùa</button></div>`;
 }
 

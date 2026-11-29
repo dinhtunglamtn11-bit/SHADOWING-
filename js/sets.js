@@ -157,7 +157,7 @@ function moveSets(ids, lang) {
   const where = tree.setFolderOf(lang), cur = new Set(ids.map(id => where(store.get('sets', id) || {}))); // tô sáng thư mục đang chứa (kể cả theo video)
   dlg.innerHTML = `<div class="xfbox"><b>Cho ${ids.length} bộ bài tập vào thư mục nào?</b>
     ${tree.flatTree(lang).map(f => `<button type="button" class="btn ${cur.size === 1 && cur.has(f.id) ? 'primary' : ''}" data-to="${f.id}">📁 <span class="gt">${esc(f.label)}</span></button>`).join('')}
-    <button type="button" class="btn" data-to="+">＋ Thư mục mới…</button><button type="button" class="btn" data-to="">Không để trong thư mục nào</button><button type="button" class="btn" data-to="x">Hủy</button></div>`;
+    <button type="button" class="btn" data-to="+">＋ Thư mục mới…</button><button type="button" class="btn" data-to="">Không thư mục</button><button type="button" class="btn" data-to="x">Hủy</button></div>`;
   $$('[data-to]', dlg).forEach(b => b.onclick = () => {
     let to = b.dataset.to;
     if (to === 'x') { dlg.close(); return; }
@@ -191,7 +191,7 @@ function drawList() {
     ids.set(key, { ids: ss.map(s => s.id), itemId: it ? k.slice(2) : '', title: it?.title });
     const head = `<span class="gt">${it ? iconOf(it) + ' ' + esc(it.title || 'Không tên') : '📚 Chung (chưa gắn với video / tài liệu)'}</span>`;
     return details(key, head, `${ss.length} bộ · ${total(ss)} câu hỏi`, ` data-g="${esc(k.slice(2))}"`,
-      () => `<div class="row"><button class="btn primary" data-grun="${esc(key)}">▶ Làm cả nhóm</button><button class="btn" data-gmove="${esc(key)}">📁 Cho vào thư mục</button><button class="btn" data-gnew="${esc(key)}">＋ Bộ mới</button><button class="btn" data-gprompt="${esc(key)}">🤖 Prompt cho nhóm này</button></div>
+      () => `<div class="row"><button class="btn primary" data-grun="${esc(key)}">▶ Làm cả nhóm</button><button class="btn" data-gmove="${esc(key)}">📁 Cho vào thư mục</button><button class="btn" data-gnew="${esc(key)}">＋ Bộ mới</button><button class="btn" data-gprompt="${esc(key)}">🤖 Prompt</button></div>
         ${cardsOf(ss)}`);
   };
   const byItem = ss => {
@@ -209,7 +209,7 @@ function drawList() {
     const key = 'N:' + f.id;
     ids.set(key, { ids: all.map(s => s.id), own: own.map(s => s.id), folder: f.id, title: tree.pathLabel(f.id, lang) });
     const html = details(key, `📁 <span class="gt">${esc(f.name)}</span>`, `${all.length} bộ · ${total(all)} câu hỏi`, '',
-      () => `<div class="row">${all.length ? `<button class="btn primary" data-grun="${esc(key)}">▶ Làm cả thư mục</button>` : ''}${own.length ? `<button class="btn" data-gmove="${esc(key)}">📁 Chuyển sang thư mục khác</button>` : ''}<button class="btn" data-gnew="${esc(key)}">＋ Bộ mới</button><button class="btn" data-gprompt="${esc(key)}">🤖 Prompt cho thư mục này</button><button class="btn" data-fren="${f.id}">✎ Đổi tên</button><button class="btn" data-fdel="${f.id}">🗑 Xóa thư mục</button></div>
+      () => `<div class="row">${all.length ? `<button class="btn primary" data-grun="${esc(key)}">▶ Làm cả thư mục</button>` : ''}${own.length ? `<button class="btn" data-gmove="${esc(key)}">📁 Chuyển thư mục</button>` : ''}<button class="btn" data-gnew="${esc(key)}">＋ Bộ mới</button><button class="btn" data-gprompt="${esc(key)}">🤖 Prompt</button><button class="btn" data-fren="${f.id}">✎ Đổi tên</button><button class="btn" data-fdel="${f.id}">🗑 Xóa thư mục</button></div>
         ${kids.length || linked.length ? `<div class="xsubs">${kids.map(k => k.html).join('')}${linked.map(([k, g]) => sub(k, g)).join('')}</div>` : ''}${cardsOf(direct)}${all.length ? '' : '<div class="dim">Thư mục đang trống. Bấm 📁 trên một bộ bài tập để cho vào đây.</div>'}`);
     return { sets: all, html };
   };

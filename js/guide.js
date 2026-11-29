@@ -55,7 +55,7 @@ const S = [
   ['Bài tập → Kiểm tra nhanh', '20 câu trộn từ các bộ đang học.', ''],
   ['Bài tập → thư mục', 'Dùng chung thư mục với tab Bài học. Bộ gắn với video thì nằm cùng thư mục của video.', '📁 trên một bộ để chuyển; mở thư mục để “Làm cả thư mục”, đổi tên, xóa (nội dung không mất).'],
   ['Từ và chữ → Thẻ và từ → Sổ thẻ', 'Quản lý thẻ và thư mục thẻ.', '“Thêm thẻ”: mặt trước, phiên âm, nghĩa.'],
-  ['Từ và chữ → Thẻ và từ → Kho từ vựng', 'Danh sách từ đầy đủ (kể cả từ tra khi đọc ở Thế giới), có bài trắc nghiệm hoặc gõ từ.', '“Nhập từ” để dán nhiều từ một lúc; “Thêm tất cả vào sổ thẻ” để ôn theo lịch.'],
+  ['Từ và chữ → Thẻ và từ → Kho từ vựng', 'Danh sách từ đầy đủ (kể cả từ tra khi đọc ở Thế giới), có bài trắc nghiệm hoặc gõ từ.', '“Nhập từ” để dán nhiều từ một lúc; “Thêm vào sổ thẻ” để ôn theo lịch.'],
   ['Từ và chữ → Viết chữ', 'Tập viết đúng nét. Có Luyện chữ, Bộ viết (nhìn nghĩa viết chữ), Từ mới theo cấp và chương.', 'Gõ chữ cần luyện → Xem nét → Tập nét → Tự viết rồi nộp.'],
   ['Đang học', 'Một chỗ duy nhất để tick thứ đang học. Mục không tick sẽ không vào Đề hôm nay, Luyện ngẫu nhiên, Kiểm tra nhanh và Ôn thẻ.', 'Đồ mới thêm mặc định “Chưa học”. Ví dụ nhập 10 bài một lúc nhưng mới học bài 1: chỉ tick bài 1. Bấm “▶ Làm” trực tiếp vào một bộ thì vẫn làm được dù chưa tick.'],
   ['Ăn mừng khi xong', 'Học xong buổi ôn hoặc nộp xong đề, Lame ăn mừng và hiện số câu đúng. Có 6 kiểu đổi ngẫu nhiên: thẻ bay vào hộp, pháo hoa, bóng bay, bục nhận cúp, tên lửa, vườn hoa.', 'Chạm để đóng. Tắt chuyển động ở Cài đặt → Giao diện.'],
@@ -70,7 +70,8 @@ const S = [
   ['Đọc to, Tra từ, Màu trang, 📺 Toàn màn hình', 'Nghe bài, tra nghĩa, đổi màu nền đọc.', 'Từ tra được lưu vào kho từ vựng.'],
 ]],
 ['📦 SCM', 'Luyện tình huống chuỗi cung ứng: 18 case, 3 độ khó, chạy theo đồng hồ thật.', [
-  ['Làm một case', 'Đọc hồ sơ, làm từng bước trong thời hạn; bước bị khóa theo mốc giờ.', 'Tab Hồ sơ để đọc số liệu, tab Làm bài để trả lời. Case khó có cập nhật giữa chừng. Chấm 1–3 sao.'],
+  ['Danh sách case', 'Gom theo 6 lĩnh vực, mặc định thu gọn; case đang làm dở nằm trên cùng.', 'Bấm tên lĩnh vực để mở.'],
+  ['Làm một case','Đọc hồ sơ, làm từng bước trong thời hạn; bước bị khóa theo mốc giờ.', 'Tab Hồ sơ để đọc số liệu, tab Làm bài để trả lời. Case khó có cập nhật giữa chừng. Chấm 1–3 sao.'],
 ]],
 ['🎯 Nhiệm vụ', 'Theo dõi việc học, tính theo giờ Việt Nam.', [
   ['🔥 Ngọn lửa chuỗi ngày', 'Lửa lớn dần và đổi màu theo số ngày liên tiếp đạt mục tiêu. Mốc 3, 7, 21, 50, 80, 100, 130, 180 ngày mở một cảnh riêng.', 'Chạm vào ngọn lửa ở tab Hôm nay để xem lại các cảnh đã mở.'],
