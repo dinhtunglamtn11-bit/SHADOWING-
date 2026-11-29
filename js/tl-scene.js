@@ -1,5 +1,6 @@
 // TeaLab: cảnh ngoài phố, vẽ bằng chương trình trên khung 160×100. Quán TeaLab là một CỬA HÀNG có mặt tiền (biển hiệu, mái hiên sọc, cửa kính, quầy sau cửa sổ),
 // to dần theo giai đoạn: 1 cửa hàng nhỏ, 2 cửa hàng, 3 cửa hàng hai gian, 4 thêm chi nhánh bên trái.
+import { farLayer, nearLayer, roomLayer } from './tl-season.js';
 const OUT = '#2d1f47', GOLD = '#ffd84d';
 const GEO = { 1: { x0: 90, x1: 148, top: 28, bays: 1, signH: 9, winH: 16 }, 2: { x0: 80, x1: 148, top: 20, bays: 1, signH: 10, winH: 20 }, 3: { x0: 62, x1: 150, top: 16, bays: 2, signH: 10, winH: 24 }, 4: { x0: 62, x1: 150, top: 16, bays: 2, signH: 10, winH: 24 } };
 const BASE_Y = 72; // đáy mặt tiền = mép vỉa hè
@@ -225,6 +226,7 @@ export function drawRoom(g, R, o, D) {
   // cây trong chậu hai góc
   R(2, 80, 9, 8, '#c2354a'); R(2, 80, 9, 1, '#e8454d'); R(1, 66, 11, 15, '#2f9a4a'); R(3, 62, 7, 6, '#3dbb5a'); R(5, 70, 1, 1, '#ff7fb5'); R(8, 74, 1, 1, '#ffd84d');
   if (stage >= 2) { R(150, 84, 8, 8, '#c2354a'); R(149, 72, 10, 13, '#2f9a4a'); R(151, 68, 6, 5, '#3dbb5a'); }
+  roomLayer(g, R, o); // bài trí theo tháng, mưa, lễ
   if (night) { g.fillStyle = '#ffd84d3a'; g.beginPath(); g.arc(120, 28, 42, 0, 6.3); g.fill(); }
   // đêm S5: trăng ngoài cửa sổ, dây đèn nhấp nháy
   if (k === 4) { const hour = o.hour || 0, mx = 14 + hour * 11, my = 14 - hour * 2; R(mx, my, 7, 7, '#fff3b0'); R(mx + 3, my, 6, 7, '#0b1030'); for (let i = 0; i < 16; i++) R(4 + i * 10, 4 + (i % 2) * 2, 2, 2, (Math.floor(t * 2) + i) % 3 ? '#ffd84d' : '#ff9a3c'); R(0, 5, 160, 1, '#2d1f47'); }
@@ -233,7 +235,7 @@ const OUTL = '#2d1f47';
 
 export function drawTown(g, o, R, D) {
   const { stage = 1, k = 0, open = true, t = 0, decor = [] } = o, lit = k >= 3 || o.rain, G = shopGeo(stage);
-  skyline(g, R, o, D); sidewalk(g, R, o); lampPosts(g, R, o);
+  skyline(g, R, o, D); farLayer(g, R, o); sidewalk(g, R, o); lampPosts(g, R, o);
   if (stage < 4) tree(g, R, 30, o); else tree(g, R, 56, o);
   if (stage >= 4) branch(g, R, o, D, lit, open);
   const body = shopBody(g, R, o, G, D, 'TEALAB', lit, open);
@@ -245,6 +247,7 @@ export function drawTown(g, o, R, D) {
   if (stage >= 3) { parasol(R, 36, 46); bistro(R, 40, 62, true); van(R, 86 - 46, 76, t); }
   if (stage >= 3) { for (let x = G.x0 - 2; x < G.x1 + 2; x += 6) { R(x, G.awnY + 8, 1, 2, '#3b2418'); R(x, G.awnY + 10, 2, 2, [GOLD, '#fff3b0'][((x / 6 | 0) + (t | 0)) % 2]); } } // dây đèn bóng
   for (const d of decor) decorLayer(g, R, o, G, D, d);
+  nearLayer(g, R, o, G); // theo tháng, mưa
   if (k === 3) { g.fillStyle = '#ff7a4a18'; g.fillRect(0, 0, 160, 100); }
   if (k >= 3) { g.fillStyle = '#ffd84d2e'; g.beginPath(); g.arc(G.bays[0][0] + (G.bays[0][1] >> 1), G.winY + 12, 30, 0, 6.3); g.fill(); }
   return G;

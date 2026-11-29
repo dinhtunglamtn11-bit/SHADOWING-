@@ -8,6 +8,8 @@ import { $, esc, toast, vnDate, getLang, langInfo, isStudying, autoFocus } from 
 import * as store from './store.js';
 import * as tracker from './tracker.js';
 import * as cards from './cards.js';
+import * as decks from './decks.js';
+import { celebrate } from './celebrate.js';
 import { playClip, canPlay, stopClip } from './clip.js';
 import { sayable, withSpeaker } from './tts.js';
 import { zhText } from './prefs.js';
@@ -71,7 +73,7 @@ async function gather(lang, rnd) {
     const has = !!it.assetId && have.has(it.assetId);
     cuesOf(it).forEach((c, i) => { if ((c.lines[0] || '').trim().length >= 2) mats.push({ itemId: it.id, idx: i, lines: c.lines, t0: c.start, t1: c.end, has }); });
   }
-  for (const cd of cards.allCards(lang)) if (cd.type === 'manual') mats.push({ itemId: null, idx: -1, lines: [cd.front, ...(cd.back || [])], has: false });
+  for (const cd of cards.allCards(lang)) if (cd.type === 'manual' && decks.studying(cd)) mats.push({ itemId: null, idx: -1, lines: [cd.front, ...(cd.back || [])], has: false });
   return mats;
 }
 
@@ -105,7 +107,7 @@ function tokenPool(mats, lang) {
 export async function generate(lang, seed) {
   const rnd = rngOf(seed);
   const mats = await gather(lang, rnd);
-  if (mats.length < 4) return { error: 'Cần ít nhất 4 câu có phụ đề (từ video hoặc thẻ) để ra bài tập. Hãy thêm video có phụ đề cho ' + langInfo(lang).name + ', hoặc vào Thư viện và tick “Đang học” cho các video muốn ra đề.' };
+  if (mats.length < 4) return { error: 'Cần ít nhất 4 câu có phụ đề (từ video hoặc thẻ) để ra bài tập. Hãy thêm video có phụ đề cho ' + langInfo(lang).name + ', hoặc tick các video muốn ra đề ở Ôn tập → Đang học.' };
   const weak = new Set(cards.allCards(lang).filter(c => c.weak && c.itemId).map(c => c.itemId + ':' + c.idx));
   const ordered = shuffle(mats, rnd).sort((a, b) => (weak.has(b.itemId + ':' + b.idx) ? 1 : 0) - (weak.has(a.itemId + ':' + a.idx) ? 1 : 0));
 
@@ -264,6 +266,7 @@ function freeSummary() {
   box.innerHTML = `<div class="qcard"><div class="score ${pct >= 80 ? 'ok' : pct >= 50 ? 'miss' : 'bad'}">${ok}/${n} đúng · ${pct}%</div>` +
     `<div class="dim">${ok === n ? '🎉 Hoàn hảo!' : 'Các câu sai đã được thêm vào sổ thẻ để ôn lại.'}</div>` +
     `<div class="row"><button class="btn primary" id="qMore">↻ Làm lượt mới</button><button class="btn" id="qCards">📒 Ôn thẻ</button></div></div>`;
+  if (!state.celebrated) { state.celebrated = true; celebrate({ ok, total: n }); }
   $('#qMore', box).onclick = () => startFree(true);
   $('#qCards', box).onclick = () => { state = null; toCards(); };
 }
@@ -280,6 +283,7 @@ function summary() {
     `<div class="dim">${ok === qs.length ? '🎉 Hoàn hảo!' : 'Các câu sai đã được thêm vào sổ thẻ để ôn lại.'}</div>` +
     (left ? `<div class="dim">Còn ${left} câu chưa làm.</div>` : '') +
     `<div class="row">${left ? '<button class="btn primary" id="qResume">▶ Làm tiếp</button>' : ''}<button class="btn ${left ? '' : 'primary'}" id="qMore">➕ Làm thêm ${N} câu nữa</button><button class="btn" id="qCards">📒 Ôn thẻ</button></div></div>`;
+  if (!left && !state.celebrated) { state.celebrated = true; save(); celebrate({ ok, total: qs.length }); } // mỗi đề chỉ ăn mừng một lần
   $('#qResume', box)?.addEventListener('click', () => { state.ended = false; if (state.res[state.i]) state.i++; save(); draw(); });
   $('#qMore', box).onclick = () => { round = todayRounds(); state = null; start(); };
   $('#qCards', box).onclick = toCards;

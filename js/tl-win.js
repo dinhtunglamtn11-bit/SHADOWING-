@@ -4,6 +4,7 @@ import { calcEval, fmt, roundFor, FUNCS } from './tl-calc.js';
 import * as MI from './tl-mathin.js';
 import { cashHtml } from './tl-cash.js';
 import { HOWTO, GLOSSARY, FORMULAS, TIPS } from './tl-guide.js';
+import { ICONS, DETAILS } from './tl-guide-more.js';
 import { histHtml, histClick } from './tl-hist.js';
 import { polHtml, kpiHtml, fcHtml, abcHtml, lossHtml, opsClick, opsChange } from './tl-ops.js';
 import { uiLang } from './i18n.js';
@@ -182,10 +183,12 @@ function liveEx(c) {
 }
 const SHOP_ZH = [['欢迎光临', 'huānyíng guānglín', 'Chào mừng quý khách'], ['您要什么？', 'nín yào shénme', 'Quý khách dùng gì ạ?'], ['多少钱？', 'duōshao qián', 'Bao nhiêu tiền?'], ['热的', 'rè de', 'nóng'], ['冰的', 'bīng de', 'đá'], ['少糖', 'shǎo táng', 'ít đường'], ['去冰', 'qù bīng', 'không đá'], ['加珍珠', 'jiā zhēnzhū', 'thêm trân châu'], ['打包', 'dǎbāo', 'mang đi'], ['谢谢，再见', 'xièxie, zàijiàn', 'Cảm ơn, tạm biệt']];
 function guideHtml(c) {
-  const G = c.G, tab = G.gdTab || 'play', tabs = [['play', 'Cách chơi'], ['gl', 'Ký hiệu'], ['fm', 'Công thức'], ['zh', '中文'], ['tip', 'Mẹo']];
+  const G = c.G, tab = G.gdTab || 'play', tabs = [['play', 'Cách chơi'], ['dt', 'Chi tiết & ví dụ'], ['ic', 'Biểu tượng'], ['gl', 'Ký hiệu'], ['fm', 'Công thức'], ['zh', '中文'], ['tip', 'Mẹo']];
   const head = `<div class="tl-tabs">${tabs.map(([k, n]) => `<button class="chip ${tab === k ? 'on' : ''}" data-gd="${k}">${n}</button>`).join('')}</div>`;
   let body = ''; const q = fold((G.gdQ || '').trim()), hid = t => (hitQ(t, q) ? '' : 'hidden');
   if (tab === 'play') body = HOWTO.map(([h, t], i) => `<details class="tl-more" ${i < 2 ? 'open' : ''}><summary>${i + 1}. ${esc(h)}</summary><p class="tl-note">${t}</p></details>`).join('');
+  else if (tab === 'dt') body = `<div class="gt" lang="vi">` + DETAILS.map(([h, rows], i) => `<details class="tl-more" ${i ? '' : 'open'}><summary>${esc(h)}</summary>` + rows.map(([n, what, how, ex]) => `<div class="tl-gd"><b>${esc(n)}</b><div>${esc(what)}</div><div class="dim">👉 ${esc(how)}</div><div class="tl-ex">Ví dụ: ${esc(ex)}</div></div>`).join('') + `</details>`).join('') + `</div>`;
+  else if (tab === 'ic') body = `<div class="gt" lang="vi">` + ICONS.map(([h, rows]) => `<h4>${esc(h)}</h4>` + rows.map(([k, n, d]) => `<div class="tl-icr">${c.A.ic(k, 26)}<span><b>${esc(n)}</b><small class="dim">${esc(d)}</small></span></div>`).join('')).join('') + `</div>`;
   else if (tab === 'gl') body = `<input id="gdQ" class="tl-srch" type="search" placeholder="Tìm: AP, DQI, ROP…" value="${esc(G.gdQ || '')}" autocomplete="off">` + GLOSSARY.map(([k, n, d]) => `<div class="tl-gl tl-gr" ${hid(k + n + d)}><b>${esc(k)}</b><span><i>${esc(n)}</i><small class="dim">${esc(d)}</small></span></div>`).join('');
   else if (tab === 'fm') body = `<div class="dim tl-note">Nhập trong máy tính: ngăn đối số bằng dấu <b>;</b> và số thập phân bằng dấu <b>,</b> (ví dụ ROP(50;2;12;1,64)). Bấm “Chèn” hoặc “Ví dụ” để đưa vào máy tính đang mở.</div><input id="gdQ" class="tl-srch" type="search" placeholder="Tìm công thức (EOQ, tồn kho, hòa vốn…)" value="${esc(G.gdQ || '')}" autocomplete="off">` + (() => { const mine = liveEx(c); return FORMULAS.map(f => fmCard(f, true, hid(f.join(' ')), mine[f[0]] || '')).join(''); })();
   else if (tab === 'zh') {

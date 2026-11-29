@@ -168,7 +168,7 @@ function pickDeck() {
   const w = curWord(), sel = $('#lkDeck');
   if (!w) return;
   if (sel.value === '__new') {
-    const id = decks.add(w.lang, prompt('Tên mục thẻ mới (ví dụ: Truyện, Bài 1):') || '');
+    const id = decks.add(w.lang, prompt('Tên mục thẻ mới (ví dụ: Truyện, Bài 1):') || '', '', { on: true }); // đang tra từ trong bài đang học
     sel.innerHTML = decks.options(w.lang, id || '', { create: true });
   }
   try { localStorage.setItem(deckKey(w.lang), sel.value === '__new' ? '' : sel.value); } catch { /* bỏ qua */ }

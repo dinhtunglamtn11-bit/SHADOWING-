@@ -2,17 +2,18 @@
 //   d: { mã: { n: tên, l: ngôn ngữ, p: mã mục cha ('' = mục chính), del: đã xóa } }
 // Thẻ trỏ tới mục bằng trường deck. Xóa mục không xóa thẻ: thẻ trở về “Chưa phân mục”.
 import * as store from './store.js';
-import { esc, uid } from './util.js';
+import { esc, uid, tickNew } from './util.js';
+import { byOrder } from './order.js';
 
 const all = () => store.get('prefs', 'decks')?.d || {};
 const save = (id, patch) => store.put('prefs', 'decks', { d: { ...all(), [id]: { ...all()[id], ...patch } } });
-const byName = (a, b) => a.n.localeCompare(b.n, 'vi', { numeric: true });
+
 
 export const exists = id => !!(id && all()[id] && !all()[id].del);
 export function list(lang) { // theo thứ tự cây: mục chính, rồi các nhóm con ngay dưới
   const live = Object.entries(all()).map(([id, x]) => ({ id, ...x })).filter(x => !x.del && x.l === lang);
-  const top = live.filter(x => !x.p || !live.some(y => y.id === x.p)).sort(byName);
-  return top.flatMap(t => [{ ...t, depth: 0 }, ...live.filter(c => c.p === t.id).sort(byName).map(c => ({ ...c, depth: 1 }))]);
+  const top = live.filter(x => !x.p || !live.some(y => y.id === x.p)).sort(byOrder);
+  return top.flatMap(t => [{ ...t, depth: 0 }, ...live.filter(c => c.p === t.id).sort(byOrder).map(c => ({ ...c, depth: 1 }))]);
 }
 export const isTop = id => exists(id) && !exists(all()[id].p);
 export function nameOf(id) { // “Mục / Nhóm”
@@ -20,14 +21,24 @@ export function nameOf(id) { // “Mục / Nhóm”
   const x = all()[id];
   return exists(x.p) ? `${all()[x.p].n} / ${x.n}` : x.n;
 }
-export function add(lang, name, parent = '') {
+// Tick “Đang học”: mục có off = true thì thẻ trong đó không được đưa ra ôn / hỏi ngẫu nhiên. '' = Chưa phân mục (riêng mỗi ngôn ngữ).
+const tickKey = (lang, id) => (exists(id) ? id : '_none_' + lang);
+export const isOn = (lang, id) => !all()[tickKey(lang, id)]?.off;
+export const studying = card => isOn(card.lang || 'zh', card.deck);
+export function setOn(lang, id, on) { // tick mục chính thì các nhóm con đổi theo
+  const ids = [tickKey(lang, id), ...(isTop(id) ? Object.entries(all()).filter(([, x]) => x.p === id && !x.del).map(([k]) => k) : [])];
+  const d = { ...all() };
+  for (const k of ids) d[k] = { ...d[k], off: !on };
+  store.put('prefs', 'decks', { d });
+}
+export function add(lang, name, parent = '', { on } = {}) {
   const n = String(name || '').trim().slice(0, 60);
   if (!n) return '';
   const p = isTop(parent) ? parent : '';
   const same = list(lang).find(x => x.n.toLowerCase() === n.toLowerCase() && (exists(x.p) ? x.p : '') === p);
   if (same) return same.id;
   const id = 'k' + uid();
-  save(id, { n, l: lang, p, del: false });
+  save(id, { n, l: lang, p, del: false, t: Date.now(), off: !(on ?? (p ? isOn(lang, p) : tickNew())) }); // nhóm con theo mục cha
   return id;
 }
 export const rename = (id, name) => { const n = String(name || '').trim().slice(0, 60); if (n && exists(id)) save(id, { n }); };
@@ -45,9 +56,9 @@ export function matches(card, filter) {
 }
 export const fixFilter = f => (f === '*' || f === '' || exists(f) ? f : '*');
 // <option> cho ô chọn; tên mục là chữ của người dùng nên mang lớp không dịch
-export function options(lang, selected, { all: withAll = false, none = 'Chưa phân mục', create = false } = {}) {
-  return (withAll ? `<option value="*" ${selected === '*' ? 'selected' : ''}>Tất cả mục</option>` : '') +
+export function options(lang, selected, { all: withAll = false, none = 'Chưa xếp thư mục', create = false } = {}) {
+  return (withAll ? `<option value="*" ${selected === '*' ? 'selected' : ''}>Tất cả thư mục</option>` : '') +
     `<option value="" ${selected === '' ? 'selected' : ''}>${none}</option>` +
     list(lang).map(d => `<option class="cal-u" value="${d.id}" ${selected === d.id ? 'selected' : ''}>${d.depth ? '　└ ' : ''}${esc(d.n)}</option>`).join('') +
-    (create ? '<option value="__new">＋ Tạo mục mới…</option>' : '');
+    (create ? '<option value="__new">＋ Tạo thư mục mới…</option>' : '');
 }

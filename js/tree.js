@@ -1,14 +1,14 @@
 // Thư mục lồng nhau (bài học): HSK1 › HSK bài 1 › … Mỗi thư mục là một tài liệu trong “folders” có thêm trường parent.
 // Video / tài liệu / ghi chú dùng trường folder của chính chúng; bài tập (sets) và bài kiểm tra (tests) cũng có trường folder.
 import * as store from './store.js';
+import { byOrder } from './order.js';
 
 const lg = f => f.lang || 'zh';
-const cmp = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true });
 export const allFolders = l => store.list('folders').filter(f => lg(f) === l);
 const mapOf = l => new Map(allFolders(l).map(f => [f.id, f]));
 const parentOf = (f, m) => (f.parent && m.has(f.parent) && f.parent !== f.id ? f.parent : '');
 
-export function childrenOf(parent, l) {
+export function childrenOf(parent, l, cmp = byOrder) {
   const m = mapOf(l);
   return [...m.values()].filter(f => parentOf(f, m) === (parent || '')).sort(cmp);
 }
@@ -23,7 +23,7 @@ export const pathLabel = (id, l) => pathNames(id, l).join(' › ');
 export function flatTree(l) {
   const m = mapOf(l), out = [];
   const walk = (parent, depth, prefix) => {
-    [...m.values()].filter(f => parentOf(f, m) === parent).sort(cmp).forEach(f => {
+    [...m.values()].filter(f => parentOf(f, m) === parent).sort(byOrder).forEach(f => {
       const label = prefix ? prefix + ' › ' + f.name : f.name;
       out.push({ id: f.id, name: f.name, depth, label });
       if (depth < 20) walk(f.id, depth + 1, label);
@@ -39,16 +39,23 @@ export function subtreeIds(id, l) {
 }
 
 // <option> cho ô chọn thư mục (hiện cả đường dẫn)
-export function options(l, selected, noneLabel = 'Chưa phân mục') {
+export function options(l, selected, noneLabel = 'Chưa xếp thư mục') {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   return `<option value="">${esc(noneLabel)}</option>` + flatTree(l).map(f => `<option value="${f.id}" ${f.id === selected ? 'selected' : ''}>${esc(f.label)}</option>`).join('');
+}
+
+// Thư mục “thực” của một bộ bài tập: thư mục riêng của nó, không có thì theo video / tài liệu nó gắn vào. Mọi màn gom theo hàm này.
+export function setFolderOf(l) {
+  const ok = new Set(allFolders(l).map(f => f.id)), via = new Map(store.list('items').map(i => [i.id, i.folder]));
+  return s => (ok.has(s.folder) ? s.folder : ok.has(via.get(s.itemId)) ? via.get(s.itemId) : '');
 }
 
 // Thống kê nội dung của một thư mục (kể cả thư mục con)
 export function statsOf(id, l) {
   const ids = new Set(subtreeIds(id, l)), s = { folders: ids.size - 1, video: 0, note: 0, doc: 0, sets: 0, tests: 0, q: 0 };
   for (const i of store.list('items')) if (lg(i) === l && ids.has(i.folder)) s[i.type === 'video' ? 'video' : i.type === 'note' ? 'note' : 'doc']++;
-  for (const x of store.list('sets')) if (lg(x) === l && ids.has(x.folder)) s.sets++;
+  const at = setFolderOf(l);
+  for (const x of store.list('sets')) if (lg(x) === l && ids.has(at(x))) s.sets++;
   for (const x of store.list('tests')) if (lg(x) === l && ids.has(x.folder)) s.tests++;
   return s;
 }

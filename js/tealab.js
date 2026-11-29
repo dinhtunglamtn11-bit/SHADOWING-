@@ -670,7 +670,7 @@ function drawNow(fdt = 0) {
   const open = S ? S.open : !(card.defaultClosed.includes(s.k) && !s.flags['open' + s.day + s.k]);
   const tired = s.staff.map(m => (m.energy ?? 100) < 35);
   const hour = s.k === 4 ? (s.phase === 'LIVE' && S && S.len ? Math.min(2, Math.floor(3 * S.tick / S.len)) : s.phase === 'REVIEW' ? 2 : 0) : 0; // S5: 22h, 23h, 24h
-  if (G.view === 'in') { A.drawInterior(g, { hour, decor: A.decorOf(s.day).concat(s.unl && s.unl[30] ? ['spring'] : []), tired, stage: s.stage, k: s.k, staffN: s.staff.length, guests: Math.min(6, G.vis.filter(c => c.st === 'in').length + (s.phase === 'LIVE' ? 1 : 0)), t: G.t, open }); }
+  if (G.view === 'in') { A.drawInterior(g, { hour, day: s.day, rain: E.rainAt(w, s.day, s.k), decor: A.decorOf(s.day).concat(s.unl && s.unl[30] ? ['spring'] : []), tired, stage: s.stage, k: s.k, staffN: s.staff.length, guests: Math.min(6, G.vis.filter(c => c.st === 'in').length + (s.phase === 'LIVE' ? 1 : 0)), t: G.t, open }); }
   else
   A.drawScene(g, { hour, tired, stage: s.stage, k: s.k, sky: w.sky, rain: E.rainAt(w, s.day, s.k), open, t: G.t, decor: A.decorOf(s.day).concat(s.unl && s.unl[30] ? ['spring'] : []), staffN: s.stage >= 2 ? s.staff.length : 0, day: s.day, promo: !!(S && S.promo), dusk: false });
   drawDecorLayer(g, s);

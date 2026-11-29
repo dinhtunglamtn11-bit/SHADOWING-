@@ -210,13 +210,12 @@
         <button data-t="video" class="on">🎬 Video</button>
         <button data-t="pdf">📄 Tài liệu</button>
         <button data-t="note">📝 Ghi chú</button>
-        <button type="button" id="libCompose" title="Soạn văn bản, gắn video / âm thanh vào chữ">✍️ Soạn</button>
         <button data-t="pron" id="libPron" title="Luyện nghe, phân biệt và nói pinyin (Tiếng Trung): 1000 mục tập trung vào k·h, z·c·s, zh·ch·sh·r, j·q·x">🔊 Luyện âm</button>
       </div>
       <div id="lessonBox" hidden></div>
       <div id="pronBox" hidden></div>
       <div id="libMain">
-      <div class="row"><button class="btn primary" id="libAdd">＋ Thêm video</button><button class="btn" id="libLink">🔗 Thêm bằng link</button><button class="btn" id="newFolder" title="Tạo một mục (thư mục) mới để gom video, tài liệu hoặc ghi chú">📁 Mục mới</button><button class="btn" id="libFind" title="Tìm một từ hay một câu trong mọi phụ đề, ghi chú và thẻ">🔎 Tìm câu</button><input id="libSearch" type="search" placeholder="🔍 Tìm theo tên…" style="flex:1;min-width:120px;max-width:260px"></div>
+      <div class="row"><button class="btn primary" id="libAdd">＋ Thêm video</button><button class="btn" id="libLink">🔗 Thêm bằng link</button><button class="btn" id="newFolder" title="Tạo một mục (thư mục) mới để gom video, tài liệu hoặc ghi chú" hidden>📁 Mục mới</button><button type="button" class="btn" id="libCompose" title="Soạn văn bản, gắn video / âm thanh vào chữ" hidden>✍️ Mở trình soạn</button><button class="btn" id="libFind" title="Tìm một từ hay một câu trong mọi phụ đề, ghi chú và thẻ">🔎 Tìm câu</button><input id="libSearch" type="search" placeholder="🔍 Tìm theo tên…" style="flex:1;min-width:120px;max-width:260px"></div>
       <div id="libItems" class="lbs"></div>
       </div>
     </div>
@@ -226,16 +225,24 @@
   <section id="vReview" class="view">
     <div class="wrap">
       <div id="rvCont" class="pp-cont" hidden></div>
-      <div class="seg" id="rvTabs">
-        <button data-t="cards" class="on">📒 Ôn thẻ</button>
-        <button data-t="quiz">🧩 Bài tập hôm nay</button>
-        <button data-t="free" title="Câu hỏi ngẫu nhiên không giới hạn từ các tài liệu bạn đã tick “Đang học”">🎲 Luyện ngẫu nhiên</button>
-        <button data-t="vocab" title="Kho từ vựng (nhập đầy đủ) và bài tập từ vựng: trắc nghiệm 4 ý hoặc gõ từ">🔠 Từ vựng</button>
-        <button data-t="write">🖊 Viết chữ</button>
-        <button data-t="mine">📋 Bài tập của tôi</button>
-        <button data-t="mistakes">📕 Sổ lỗi</button>
-        <button data-t="deck">🗂 Sổ thẻ</button>
+      <div class="seg" id="rvGroups">
+        <button data-gr="on" class="on">📒 Ôn</button>
+        <button data-gr="mine">📋 Bài tập</button>
+        <button data-gr="words">🔠 Từ và chữ</button>
+        <button data-gr="study" title="Chọn video, bài tập và thẻ đang học">📖 Đang học</button>
       </div>
+      <div class="seg" id="rvTabs">
+        <button data-t="cards" data-g="on" class="on">📒 Ôn thẻ</button>
+        <button data-t="free" data-g="on" data-alias="quiz" hidden>🎲 Luyện ngẫu nhiên</button>
+        <button data-t="quiz" data-g="on">🧩 Câu hỏi</button>
+        <button data-t="mistakes" data-g="on">📕 Sổ lỗi</button>
+        <button data-t="mine" data-g="mine">📋 Bài tập của tôi</button>
+        <button data-t="vocab" data-g="words" data-alias="deck" hidden>🔠 Kho từ vựng</button>
+        <button data-t="deck" data-g="words">🗂 Thẻ và từ</button>
+        <button data-t="write" data-g="words">🖊 Viết chữ</button>
+        <button data-t="study" data-g="study">📖 Đang học</button>
+      </div>
+      <div class="seg" id="rvMode" hidden></div>
       <label class="dim ttsrate">🔊 Tốc độ đọc <select id="ttsRate"><option value="0.7">Chậm</option><option value="0.9" selected>Vừa</option><option value="1.1">Nhanh</option></select></label>
       <div id="rvBody"></div>
     </div>
@@ -489,6 +496,7 @@
   <div class="hd"><span class="grow">⚙ Cài đặt</span><button class="btn" id="uiClose">✕</button></div>
   <div class="bd">
     <div class="uirow uitop"><span>🌐 Ngôn ngữ giao diện</span><div class="seg uiseg" data-k="lang"><button data-v="vi">Tiếng Việt</button><button data-v="en">English</button><button data-v="zh">中文</button></div></div>
+    <details class="uigrp" id="guideGrp"><summary>📖 Hướng dẫn sử dụng</summary><div class="uigb"><small class="dim" id="guideNote" hidden>Hướng dẫn hiện chỉ có tiếng Việt.</small><div id="guideBody" class="gt" lang="vi"></div></div></details>
     <details class="uigrp"><summary>🎨 Giao diện</summary><div class="uigb"><h4>Màu sắc</h4>
     <div class="uirow"><span>Chủ đề</span><div class="seg uiseg" data-k="theme"><button data-v="day">Ngày</button><button data-v="night">Đêm</button><button data-v="auto">Theo máy</button></div></div>
     <div class="uirow"><span>Bảng màu</span><div class="seg uiseg" data-k="pal"><button data-v="candy">Kẹo</button><button data-v="pastel">Pastel</button><button data-v="forest">Rừng</button><button data-v="sunset">Hoàng hôn</button></div></div>
@@ -527,6 +535,7 @@
     <div class="uipv" lang="zh-CN"><div class="main"><span class="w">你好，</span><span class="w on">今天</span><span class="w">天气很好</span></div><div class="sub l2">nǐ hǎo jīn tiān tiān qì hěn hǎo</div><div class="sub l3">Xin chào, hôm nay thời tiết rất đẹp</div></div>
     </div></details>
     <details class="uigrp"><summary>📚 Học tập</summary><div class="uigb">
+    <div class="uirow"><span>Sắp xếp thư mục và bài</span><select id="uiSort"><option value="name">Theo bảng chữ cái</option><option value="new">Mới thêm đứng trước</option><option value="old">Thêm trước đứng trước</option></select></div>
     <div class="uirow"><span>Mục tiêu mỗi ngày (phút)</span><input id="uiGoal" type="number" min="1" max="600"></div>
     <div class="uirow"><span>Thẻ mới mỗi ngày</span><input id="uiNew" type="number" min="1" max="200"></div>
     <div class="uirow"><span>Thuật toán ôn thẻ</span><div class="seg uiseg" data-k="srs"><button data-v="fsrs">FSRS (khuyên dùng)</button><button data-v="sm2">Cổ điển</button></div></div>

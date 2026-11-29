@@ -9,6 +9,8 @@ import * as quiz from './quiz.js';
 import * as sets from './sets.js';
 import * as writing from './writing.js';
 import * as mistakeui from './mistakeui.js';
+import * as study from './study.js';
+import { celebrate } from './celebrate.js';
 import * as vocab from './vocabbank.js';
 import { sayable } from './tts.js';
 
@@ -16,12 +18,29 @@ let tab = 'cards';
 let session = null; // { queue: [id], total, done, flipped, listen }
 const body = () => $('#rvBody');
 
-function dueCount() { return cards.dueList(getLang(), prefs.newPerDay || 10).length; }
+function dueCount() { return cards.dueList(getLang(), prefs.newPerDay || 10, decks.studying).length; }
 function updateBadge() { $('#rvDue').textContent = dueCount() || ''; }
+
+const MODES = { quiz: [['quiz', '🧩 Đề hôm nay'], ['free', '🎲 Luyện ngẫu nhiên']], deck: [['deck', '🗂 Sổ thẻ'], ['vocab', '🔠 Kho từ vựng']] };
+const lastInGroup = {};
+function paintTabs() {
+  const btns = $$('#rvTabs button'), cur = btns.find(b => b.dataset.t === tab) || btns[0], group = cur.dataset.g;
+  const shown = cur.dataset.alias || tab; // nút nhìn thấy đại diện cho cặp
+  lastInGroup[group] = tab;
+  for (const b of btns) {
+    b.classList.toggle('on', b.dataset.t === tab || b.dataset.t === shown);
+    b.hidden = !!b.dataset.alias || b.dataset.g !== group;
+  }
+  $('#rvTabs').hidden = btns.filter(b => b.dataset.g === group && !b.dataset.alias).length < 2;
+  $$('#rvGroups button').forEach(b => b.classList.toggle('on', b.dataset.gr === group));
+  const m = MODES[shown];
+  $('#rvMode').hidden = !m;
+  $('#rvMode').innerHTML = m ? m.map(([k, n]) => `<button data-md="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('') : '';
+}
 
 function setTab(t) {
   tab = t;
-  $$('#rvTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  paintTabs();
   render();
 }
 
@@ -31,6 +50,7 @@ function render() {
   if (tab === 'free') { quiz.renderFree(body()); return; }
   if (tab === 'quiz') { quiz.render(body()); return; }
   if (tab === 'mine') { sets.render(body()); return; }
+  if (tab === 'study') { study.render(body()); return; }
   if (tab === 'write') { writing.render(body()); return; }
   if (tab === 'vocab') { vocab.render(body()); return; }
   if (tab === 'mistakes') { mistakeui.render(body()); return; }
@@ -44,14 +64,18 @@ const filterKey = () => 'deckF:' + getLang();
 function deckFilter() { let f = '*'; try { f = localStorage.getItem(filterKey()) ?? '*'; } catch { /* bỏ qua */ } return decks.fixFilter(f); }
 function setDeckFilter(v) { try { localStorage.setItem(filterKey(), v); } catch { /* bỏ qua */ } }
 const inFilter = () => { const f = deckFilter(); return f === '*' ? null : c => decks.matches(c, f); };
+// thẻ được đưa ra ôn: “Tất cả mục” chỉ lấy mục đang tick; chọn đích danh một mục thì ôn mục đó
+const dueFilter = () => inFilter() || decks.studying;
 
 function renderHome() {
-  const lang = getLang(), only = inFilter(), n = cards.dueList(lang, prefs.newPerDay || 10, only).length, all = only ? cards.allCards(lang).filter(only) : cards.allCards(lang);
-  const picker = decks.list(lang).length ? `<label class="dim deckpick">Ôn mục<select id="rvDeck">${decks.options(lang, deckFilter(), { all: true })}</select></label>` : '';
+  const lang = getLang(), only = inFilter(), n = cards.dueList(lang, prefs.newPerDay || 10, dueFilter()).length, all = only ? cards.allCards(lang).filter(only) : cards.allCards(lang);
+  const picker = decks.list(lang).length ? `<label class="dim deckpick">Ôn thư mục<select id="rvDeck">${decks.options(lang, deckFilter(), { all: true })}</select></label>` : '';
   const fresh = all.filter(c => !c.last).length, weak = all.filter(c => c.weak).length;
+  const off = only ? 0 : all.filter(c => !decks.studying(c)).length;
   body().innerHTML = `<div class="qcard">${picker}
     <div class="rvbig">${n ? `📒 ${n} thẻ cần ôn hôm nay` : '🎉 Hôm nay không còn thẻ nào cần ôn'}</div>
     <div class="dim">${all.length} thẻ ${esc(langInfo().name)} trong sổ · ${fresh} thẻ mới · ${weak} câu yếu</div>
+    ${off ? `<div class="dim">${off} thẻ thuộc thư mục chưa tick “Đang học” nên không đưa ra ôn (tick ở mục Đang học).</div>` : ''}
     ${n ? `<label class="dim"><input type="checkbox" id="rvListen" ${prefs.cardListen ? 'checked' : ''}> Chế độ nghe: ẩn chữ ở mặt trước, nghe câu rồi nhớ lại (cần video có file trong máy)</label>
     <div class="row"><button class="btn primary big" id="rvStart">▶ Bắt đầu ôn</button></div>` :
     `<div class="dim">Muốn thêm thẻ: ở màn 🎧 Học bấm <b>📒 Lưu câu</b>, hoặc thêm tay ở mục <b>Sổ thẻ</b>. Câu bạn chép hoặc nói sai nhiều cũng tự vào đây.</div>`}
@@ -62,7 +86,7 @@ function renderHome() {
 }
 
 function start() {
-  const q = cards.dueList(getLang(), prefs.newPerDay || 10, inFilter()).map(c => c.id);
+  const q = cards.dueList(getLang(), prefs.newPerDay || 10, dueFilter()).map(c => c.id);
   if (!q.length) return renderHome();
   session = { queue: q, total: q.length, done: 0, flipped: false, listen: !!prefs.cardListen };
   renderSession();
@@ -74,8 +98,9 @@ function endSession() {
   session = null; stopClip();
   const left = new Set(s.queue).size;
   if (left && !s.graded) return render();
-  body().innerHTML = `<div class="qcard"><div class="rvbig">🎉 Xong! Bạn đã ôn ${s.done} lượt</div>${left ? `<div class="dim">Còn ${left} thẻ chưa ôn xong.</div>` : ''}<div class="row"><button class="btn primary" id="rvHome">Về trang ôn thẻ</button><button class="btn" id="rvQuiz">🧩 Làm bài tập hôm nay</button></div></div>`;
+  body().innerHTML = `<div class="qcard"><div class="rvbig">🎉 Xong! Bạn đã ôn ${s.done} lượt</div>${left ? `<div class="dim">Còn ${left} thẻ chưa ôn xong.</div>` : ''}<div class="row"><button class="btn primary" id="rvHome">Về trang ôn thẻ</button><button class="btn" id="rvQuiz">🧩 Làm đề hôm nay</button></div></div>`;
   $('#rvHome').onclick = render; $('#rvQuiz').onclick = () => setTab('quiz');
+  if (!left) celebrate({ cards: s.done });
   updateBadge();
 }
 
@@ -132,19 +157,19 @@ function renderDeck() {
   const chosen = f !== '*' && f !== '';
   const when = c => (!c.last ? 'thẻ mới' : c.due <= now ? 'đến hạn' : 'ôn sau ' + Math.max(1, Math.ceil((c.due - now) / 864e5)) + ' ngày');
   body().innerHTML = `<div class="qcard deckbar">
-      <label class="dim deckpick">Mục thẻ<select id="dkFilter">${decks.options(lang, f, { all: true })}</select></label>
-      <div class="row"><button class="btn" id="dkNew">＋ Mục mới</button>${chosen && decks.isTop(f) ? '<button class="btn" id="dkSub">＋ Nhóm con</button>' : ''}${chosen ? '<button class="btn" id="dkRen">✎ Đổi tên</button><button class="btn" id="dkDrop">🗑 Xóa mục</button>' : ''}</div>
+      <label class="dim deckpick">Thư mục thẻ<select id="dkFilter">${decks.options(lang, f, { all: true })}</select></label>
+      <div class="row"><button class="btn" id="dkNew">＋ Thư mục mới</button>${chosen && decks.isTop(f) ? '<button class="btn" id="dkSub">＋ Nhóm con</button>' : ''}${chosen ? '<button class="btn" id="dkRen">✎ Đổi tên</button><button class="btn" id="dkDrop">🗑 Xóa thư mục</button>' : ''}</div>
     </div>
     <div class="row"><button class="btn primary" id="dkAdd">＋ Thêm thẻ</button><span class="grow"></span><span class="dim">${all.length} thẻ ${esc(langInfo().name)}</span></div>
     <div id="dkForm" class="qcard" hidden>
-      <label class="dim">Cho vào mục<select id="dkDeck">${decks.options(lang, chosen ? f : '')}</select></label>
+      <label class="dim">Cho vào thư mục<select id="dkDeck">${decks.options(lang, chosen ? f : '')}</select></label>
       <label class="dim">Mặt trước (từ/câu)<input id="dkFront" type="text" lang="${langInfo().bcp}"></label>
       <label class="dim">Phiên âm (không bắt buộc)<input id="dkPron" type="text"></label>
       <label class="dim">Nghĩa<input id="dkMean" type="text"></label>
       <div class="row"><button class="btn primary" id="dkSave">Lưu thẻ</button><button class="btn" id="dkCancel">Hủy</button></div>
     </div>
     <div class="cards">${list.length ? list.map(c => `<div class="card" style="cursor:default"><div class="ci"><b lang="${langInfo(c.lang).bcp}" style="white-space:normal">${sayable(c.front, c.lang)}</b><span class="dim">${esc((c.back || []).join(' · '))}</span><span class="dim">${c.weak ? '<span class="bad">câu yếu</span> · ' : ''}${when(c)}${c.title ? ' · ' + esc(c.title) : ''}</span>${decks.list(lang).length ? `<select class="dkmove" data-move="${c.id}" title="Chuyển sang mục khác">${decks.options(lang, decks.exists(c.deck) ? c.deck : '')}</select>` : ''}</div><button class="btn" data-del="${c.id}" title="Xóa thẻ">🗑</button></div>`).join('')
-      : `<div class="empty">${f === '*' ? 'Chưa có thẻ nào. Bấm “＋ Thêm thẻ”, hoặc ở màn 🎧 Học bấm “📒 Lưu câu”.' : 'Mục này chưa có thẻ nào.'}</div>`}</div>
+      : `<div class="empty">${f === '*' ? 'Chưa có thẻ nào. Bấm “＋ Thêm thẻ”, hoặc ở màn 🎧 Học bấm “📒 Lưu câu”.' : 'Thư mục này chưa có thẻ nào.'}</div>`}</div>
     ${all.length > list.length ? `<div class="row c"><button class="btn" id="dkMore">▼ Hiện thêm ${Math.min(60, all.length - list.length)} thẻ (còn ${all.length - list.length})</button></div>` : ''}`;
   $('#dkMore')?.addEventListener('click', () => { deckN += 60; const y = scrollY; renderDeck(); scrollTo(0, y); });
   const choose = v => { setDeckFilter(v); deckN = 60; renderDeck(); };
@@ -152,8 +177,8 @@ function renderDeck() {
   $('#dkNew').onclick = () => { const id = decks.add(lang, prompt('Tên mục thẻ mới (ví dụ: Truyện, Bài 1):') || ''); if (id) choose(id); };
   $('#dkSub')?.addEventListener('click', () => { const id = decks.add(lang, prompt('Tên nhóm con trong mục này:') || '', f); if (id) choose(id); });
   $('#dkRen')?.addEventListener('click', () => { const n = prompt('Tên mới:', decks.list(lang).find(d => d.id === f)?.n || ''); if (n) { decks.rename(f, n); renderDeck(); } });
-  $('#dkDrop')?.addEventListener('click', () => { if (confirm('Xóa mục này? Thẻ bên trong không bị xóa, chỉ trở về “Chưa phân mục”.')) { decks.remove(f); choose('*'); } });
-  $$('[data-move]', body()).forEach(s => s.onchange = () => { store.put('cards', s.dataset.move, { deck: s.value }); renderDeck(); toast('Đã chuyển mục'); });
+  $('#dkDrop')?.addEventListener('click', () => { if (confirm('Xóa thư mục này? Thẻ bên trong không bị xóa, chỉ trở về “Chưa xếp thư mục”.')) { decks.remove(f); choose('*'); } });
+  $$('[data-move]', body()).forEach(s => s.onchange = () => { store.put('cards', s.dataset.move, { deck: s.value }); renderDeck(); toast('Đã chuyển thư mục'); });
   $('#dkAdd').onclick = () => { $('#dkForm').hidden = false; $('#dkFront').focus(); };
   $('#dkCancel').onclick = () => { $('#dkForm').hidden = true; };
   $('#dkSave').onclick = () => {
@@ -168,12 +193,18 @@ function renderDeck() {
 export function init() {
   writing.init();
   $('#rvTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.t); });
+  $('#rvMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.md); });
+  $('#rvGroups').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    setTab(lastInGroup[b.dataset.gr] || $$('#rvTabs button').find(x => x.dataset.g === b.dataset.gr && !x.dataset.alias).dataset.t);
+  });
+  paintTabs();
   document.addEventListener('review-tab', e => setTab(e.detail));
   $('#ttsRate').value = String(prefs.ttsRate || 0.9);
   $('#ttsRate').onchange = e => { prefs.ttsRate = parseFloat(e.target.value) || 0.9; savePrefs(); };
-  bus.on('prefs', () => { $('#ttsRate').value = String(prefs.ttsRate || 0.9); });
+  bus.on('prefs', () => { $('#ttsRate').value = String(prefs.ttsRate || 0.9); if (document.body.dataset.view === 'review' && (tab === 'deck' || tab === 'study' || tab === 'mine')) render(); });
   bus.on('show', v => { deckN = 60; if (v === 'review') { render(); quiz.warm(); } else updateBadge(); });
   bus.on('lang', () => { session = null; mistakeui.reset(); vocab.reset(); if (document.body.dataset.view === 'review') render(); updateBadge(); });
-  bus.on('store', c => { if (c === 'cards' || c === 'items' || c === '*') { updateBadge(); if (document.body.dataset.view === 'review' && tab === 'deck') renderDeck(); } });
+  bus.on('store', c => { if (c === 'cards' || c === 'items' || c === 'prefs' || c === '*') { updateBadge(); if (document.body.dataset.view === 'review' && tab === 'deck') renderDeck(); } });
   updateBadge();
 }

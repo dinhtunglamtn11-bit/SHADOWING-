@@ -174,8 +174,10 @@ export function parseSubs(text, words = false) {
 
 // Video “đang học” hay “chưa học”: bài tập hằng ngày chỉ ra đề từ video đang học (mặc định mọi video đều đang học; video mới thêm có thể đặt là chưa học)
 export const isStudying = it => it.study !== false;
-export const studyNew = () => { try { return localStorage.getItem('studyNew') !== 'off'; } catch { return true; } };
-export const setStudyNew = on => { try { localStorage.setItem('studyNew', on ? 'on' : 'off'); } catch {} };
+// video, bộ bài tập và thư mục thẻ mới thêm: mặc định “Chưa học” (đổi ở Ôn tập → Đang học)
+export const tickNew = () => { try { return localStorage.getItem('tickNew') === 'on'; } catch { return false; } };
+export const setTickNew = on => { try { localStorage.setItem('tickNew', on ? 'on' : 'off'); } catch {} };
+export const studyNew = tickNew;
 
 // Tự đưa con trỏ vào ô gõ chỉ khi dùng chuột (máy tính). Trên điện thoại / máy tính bảng việc này làm bàn phím ảo bật lên
 // dù người học chưa chạm vào ô trả lời, nên ở đó chỉ focus khi người học tự chạm vào ô.

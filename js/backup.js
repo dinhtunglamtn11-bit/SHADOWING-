@@ -69,7 +69,7 @@ export function getBk() {
 export function setBk(patch) { try { localStorage.setItem('bk', JSON.stringify({ ...getBk(), ...patch })); } catch { /* bỏ qua */ } }
 
 // Cài đặt riêng của máy (chỉ nằm trong trình duyệt, không có trong kho đồng bộ): đi kèm file sao lưu, khi khôi phục chỉ điền vào chỗ còn trống
-const LOCAL_KEYS = ['ui', 'lang', 'studyNew', 'voices', 'muteAll', 'lookup', 'hw:list:zh', 'readvi', 'tapread', 'achSeen'];
+const LOCAL_KEYS = ['ui', 'lang', 'studyNew', 'tickNew', 'voices', 'muteAll', 'lookup', 'hw:list:zh', 'readvi', 'tapread', 'achSeen'];
 // Bản "tiến độ" nhẹ: chỉ lịch sử học, xu / thẻ Passport / thói quen / Luyện âm (nằm trong prefs), thẻ ôn và câu sai. Không có phụ đề, ghi chú, bộ bài tập.
 const LIGHT = ['days', 'prefs', 'cards', 'mistakes'];
 // Ba tài liệu tiến độ này tự gộp theo từng phần (thẻ đã mua lấy hợp, xu và mức hoàn thành lấy số lớn hơn…), nên khi khôi phục luôn nhận bản trong file.

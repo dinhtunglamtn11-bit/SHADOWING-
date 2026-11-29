@@ -1,6 +1,7 @@
 // Làm bài MỘT TRANG: mọi câu hỏi nằm trên cùng một trang, làm xong hết rồi bấm “Hoàn thành” để chấm điểm.
 // Dùng cho bài kiểm tra (lessons.js) và phần câu hỏi dưới bài đọc của “Thế giới của tôi” (world.js).
 import { $, $$, esc, toast, langInfo } from './util.js';
+import { celebrate } from './celebrate.js';
 import * as tracker from './tracker.js';
 import * as cards from './cards.js';
 import { sayable, withSpeaker, say } from './tts.js';
@@ -233,6 +234,7 @@ export function runSheet(box, o) {
     $('#shTop', box).scrollIntoView({ block: 'start', behavior: 'smooth' });
     setTimeout(() => sfx.play(pct >= 60 ? 'ok' : 'bad'), 160); // sau tiếng bấm nút nộp bài
     o.onDone?.({ ok, total: qs.length, pct, wrong, by: kt.by, used });
+    celebrate({ ok, total: qs.length });
   }
 
   draw();

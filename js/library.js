@@ -1,5 +1,5 @@
 // Thư viện: chia theo ngôn ngữ, theo loại (video / tài liệu / ghi chú) và theo mục tự tạo.
-import { $, $$, esc, fmtMB, fmtS, toast, bus, uid, pickFile, getLang, langInfo, LANGS, classifySrc, hostOf, isStudying, studyNew, setStudyNew } from './util.js';
+import { $, $$, esc, fmtMB, fmtS, toast, bus, uid, pickFile, getLang, langInfo, LANGS, classifySrc, hostOf } from './util.js';
 import * as store from './store.js';
 import * as tracker from './tracker.js';
 import { pickAndAdd, openItem, addByLink } from './player.js';
@@ -19,16 +19,16 @@ function openLab(l) {
 }
 import { plain } from './richtext.js';
 import * as tree from './tree.js';
+import { byOrder } from './order.js';
 import * as lessons from './lessons.js';
 
-let tab = 'video', editId = null, linkFolder = null, showEmpty = false;
+let tab = 'video', editId = null, linkFolder = null;
 const SHOW = 3;                // mỗi thanh chỉ hiện 3 mục mới nhất, bấm vào thanh mới hiện thêm mục cũ hơn
-let stOpen = false;            // khung “Đang học” đang mở rộng (mặc định thu gọn)
 const OPEN = new Set();        // các thanh đang mở rộng (tab + id thư mục)
 const COLORS = ['#ff8f3a', '#5fd068', '#ff8fc0', '#7ec3ff', '#a98bff', '#ffd84d', '#ff7b88', '#4fd1c5'];
 const colorOf = n => COLORS[[...String(n || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % COLORS.length];
 const lang = it => it.lang || 'zh';
-const byRecent = (a, b) => (b.u || 0) - (a.u || 0);
+
 
 function itemsOf(t) {
   return store.list('items').filter(i =>
@@ -57,31 +57,25 @@ function render() {
   const q = ($('#libSearch').value || '').trim().toLowerCase();
   const home = i => (folders.some(f => f.id === i.folder) ? i.folder : ''); // mục không còn thư mục thì về “Chưa phân mục”
   const group = list => { const m = new Map(); for (const i of list) { const k = home(i); (m.get(k) || m.set(k, []).get(k)).push(i); } return m; };
-  const byAll = group(all);
-  const hit = group(all.filter(i => !q || (i.title || '').toLowerCase().includes(q) || (i.body || '').toLowerCase().includes(q)).sort(byRecent));
-  const order = [['', 'Chưa phân mục'], ...folders.map(f => [f.id, f.name])];
-  const bars = order.filter(([id]) => hit.has(id)), empty = q ? [] : order.filter(([id]) => id && !byAll.has(id));
+  const hit = group(all.filter(i => !q || (i.title || '').toLowerCase().includes(q) || (i.body || '').toLowerCase().includes(q)).sort(byOrder));
+  const order = [...folders.map(f => [f.id, f.name]), ['', 'Chưa xếp thư mục']]; // thứ chưa xếp luôn ở cuối
+  const bars = order.filter(([id]) => hit.has(id)); // thư mục chưa có gì ở tab này thì không hiện (quản lý ở tab Bài học)
 
   const addLabel = { video: '＋ Thêm video', pdf: '＋ Thêm tài liệu (PDF, TXT)', note: '＋ Ghi chú mới' }[tab];
   $('#libAdd').textContent = addLabel;
   $('#libLink').hidden = tab !== 'video';
+  $('#libCompose').hidden = tab !== 'note';
   // Thanh thư mục thu gọn: mặc định chỉ một dòng (mũi tên + tên + số mục); bấm vào dòng mới xổ ra các nút và danh sách bên trong
   const bar = ([id, name]) => {
     const list = hit.get(id), open = !!q || OPEN.has(tab + id);
-    const vs = tab === 'video' ? (byAll.get(id) || []) : [], von = vs.filter(isStudying).length;
-    const tools = (tab === 'video' ? `<button class="btn stall ${von === vs.length ? 'on' : von ? 'part' : ''}" data-stall="${esc(id)}" title="Tick / bỏ tick “Đang học” cho cả mục này">${von === vs.length ? '☑' : von ? '◩' : '☐'} 📖 ${von}/${vs.length}</button>` : '') +
-      `<button class="btn" data-add="${id}" title="Thêm vào mục này">＋ Thêm</button>${tab === 'video' ? `<button class="btn" data-lnk="${id}" title="Thêm bằng link vào mục này">🔗 Link</button>` : ''}` +
-      (id ? `<button class="btn" data-ren="${id}" title="Đổi tên mục">✎ Đổi tên</button><button class="btn" data-del="${id}" title="Xóa mục (nội dung bên trong không bị xóa)">🗑 Xóa mục</button>` : '');
+    const tools = `<button class="btn" data-add="${id}" title="Thêm vào thư mục này">＋ Thêm</button>${tab === 'video' ? `<button class="btn" data-lnk="${id}" title="Thêm bằng link vào thư mục này">🔗 Link</button>` : ''}` +
+      (id ? `<button class="btn" data-ren="${id}" title="Đổi tên thư mục">✎ Đổi tên</button><button class="btn" data-del="${id}" title="Xóa thư mục (nội dung bên trong không bị xóa)">🗑 Xóa thư mục</button>` : '');
     return `<section class="lb ${open ? 'open' : ''}" data-lb="${esc(id)}" style="--cc:${colorOf(name)}">
       <div class="lbh" data-tg="${esc(id)}" role="button" tabindex="0" aria-expanded="${open}"><span class="lbx">${open ? '▼' : '▶'}</span><span class="lba">${id ? '📁' : '📂'}</span><b class="lbn ${id ? 'gt' : ''}">${esc(name)}</b><small class="lbc">${list.length}</small></div>
       ${open ? `<div class="lbt">${tools}</div><div class="cards">${list.map(card).join('')}</div>` : ''}</section>`;
   };
-  const rows = empty.map(([id, name]) => `<div class="lbr"><span class="gt grow">${esc(name)}</span><button class="btn" data-add="${id}">＋ Thêm</button>${tab === 'video' ? `<button class="btn" data-lnk="${id}">🔗</button>` : ''}<button class="btn" data-ren="${id}">✎</button><button class="btn" data-del="${id}">🗑</button></div>`).join('');
-  const studyBar = tab === 'video' && all.length
-    ? `<div class="stbar ${stOpen ? 'open' : ''}"><div class="sth" data-sttoggle="1" role="button" tabindex="0" title="Bấm để mở / thu gọn"><b>📖 Đang học ${all.filter(isStudying).length}/${all.length} video</b><span class="grow"></span><span class="ar">${stOpen ? '▲' : '▼'}</span></div>${stOpen ? `<div class="stbody"><small class="dim">Bài tập hằng ngày chỉ ra đề từ các video được tick “Đang học”. Video chưa tới lượt thì bỏ tick để không bị hỏi sớm.</small><div class="row"><button class="btn" data-stsel="1">☑ Chọn tất cả</button><button class="btn" data-stsel="0">☐ Bỏ chọn tất cả</button><button class="btn ${studyNew() ? 'on' : ''}" data-stnew="1" title="Quyết định video mới thêm vào sẽ được tick “Đang học” sẵn hay để “Chưa học”">Video mới thêm: ${studyNew() ? 'Đang học' : 'Chưa học'}</button></div></div>` : ''}</div>` : '';
-  $('#libItems').innerHTML = studyBar + (bars.length ? bars.map(bar).join('') :
-    `<div class="empty">${q ? 'Không tìm thấy mục nào.' : `Chưa có mục nào cho ${esc(langInfo().name)}.<br>Bấm nút “${addLabel}” ở trên.`}</div>`) +
-    (empty.length ? `<details class="lbe" ${showEmpty ? 'open' : ''}><summary>Mục trống (${empty.length})</summary>${rows}</details>` : '');
+  $('#libItems').innerHTML = (bars.length ? bars.map(bar).join('') :
+    `<div class="empty">${q ? 'Không tìm thấy mục nào.' : `Chưa có mục nào cho ${esc(langInfo().name)}.<br>Bấm nút “${addLabel}” ở trên.`}</div>`);
   // trạng thái: có file trong máy / phát từ link / cần chọn lại file
   $$('#libItems .card[data-asset]').forEach(el => {
     const a = el.dataset.asset, hasSrc = el.dataset.src === '1', b = $('[data-loc]', el);
@@ -103,7 +97,6 @@ function card(i) {
   return `<div class="card" data-id="${i.id}" data-type="${i.type}" ${hasAsset ? `data-asset="${i.assetId || ''}" data-src="${i.src ? 1 : 0}"` : ''}>
     <div class="thumb ${i.frame === 'portrait' ? 'p' : ''}">${icon}</div>
     <div class="ci"><b>${esc(i.title)}</b><span class="dim">${esc(meta)}</span>${hasAsset ? '<span class="badge" data-loc></span>' : ''}</div>
-    ${i.type === 'video' ? `<button class="btn stb ${isStudying(i) ? 'on' : ''}" data-study="${i.id}" title="Tick = đang học: bài tập hằng ngày sẽ ra đề từ video này. Bỏ tick = chưa tới lượt học.">${isStudying(i) ? '☑' : '☐'}</button>` : ''}
     <button class="btn more" data-edit="${i.id}" title="Sửa">⋯</button></div>`;
 }
 
@@ -200,14 +193,7 @@ export function openEdit(id) {
 
 export function init() {
   $('#eExercises').onclick = () => { const id = editId; $('#editDlg').close(); bus.emit('nav', 'review'); document.dispatchEvent(new CustomEvent('exercises-for', { detail: id })); };
-  $('#libTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.id === 'libCompose') { bus.emit('nav', 'notes'); return; } if (b) { tab = b.dataset.t; showEmpty = false; render(); } });
-  $('#newFolder').onclick = () => {
-    const name = (prompt('Tên mục mới (ví dụ: HSK 3, Phim, TikTok):') || '').trim();
-    if (!name) return;
-    store.put('folders', uid(), { name, lang: getLang() });
-    showEmpty = true; render(); // mục mới còn trống nên nằm trong “Mục trống”: mở sẵn để thêm nội dung vào
-    toast(`Đã tạo mục “${name}”`);
-  };
+  $('#libTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; render(); } });
   // thanh thư mục: bấm vào thanh để mở / thu gọn; nút ＋ 🔗 ✎ 🗑 ở đầu mỗi thanh
   const addInto = (id, link) => {
     if (link) openLinkDialog(id);
@@ -216,18 +202,6 @@ export function init() {
     else notes.newNote(id);
   };
   $('#libItems').addEventListener('click', e => {
-    const st = e.target.closest('[data-study],[data-stall],[data-stsel],[data-stnew],[data-sttoggle]');
-    if (st) { // tick “Đang học” cho một video, cả mục, hoặc tất cả
-      e.stopImmediatePropagation(); e.stopPropagation();
-      const d = st.dataset, vids = itemsOf('video');
-      const set = (list, on) => list.forEach(i => { if (isStudying(i) !== on) store.put('items', i.id, { study: on }); });
-      if (d.study) { const i = store.get('items', d.study); store.put('items', d.study, { study: !isStudying(i) }); }
-      else if (d.stall !== undefined) { const list = vids.filter(i => (store.list('folders').some(f => f.id === i.folder) ? i.folder : '') === d.stall); set(list, !list.every(isStudying)); }
-      else if (d.sttoggle) stOpen = !stOpen;
-      else if (d.stsel) set(vids, d.stsel === '1');
-      else setStudyNew(!studyNew());
-      renderSoon(); return;
-    }
     const b = e.target.closest('[data-add],[data-lnk],[data-ren],[data-del]');
     if (b) {
       e.stopPropagation();
@@ -235,7 +209,7 @@ export function init() {
       if (d.add !== undefined) addInto(id, false);
       else if (d.lnk !== undefined) addInto(id, true);
       else if (d.ren !== undefined) { const name = (prompt('Tên mới:', f?.name) || '').trim(); if (name) { store.put('folders', id, { name }); render(); } }
-      else if (confirm(`Xóa mục "${f?.name}"? Các mục con sẽ chuyển về “Chưa phân mục” (thư mục con, nếu có, được giữ lại).`)) { tree.removeFolder(id, getLang(), false); render(); }
+      else if (confirm(`Xóa thư mục "${f?.name}"? Nội dung bên trong sẽ chuyển về “Chưa xếp thư mục” (thư mục con, nếu có, được giữ lại).`)) { tree.removeFolder(id, getLang(), false); render(); }
       return;
     }
     const t = e.target.closest('[data-tg]');
@@ -251,6 +225,8 @@ export function init() {
     else notes.newNote('');
   };
   $('#libSearch').addEventListener('input', render);
+  $('#libCompose').onclick = () => bus.emit('nav', 'notes');
+  bus.on('prefs', () => { if (document.body.dataset.view === 'library') renderSoon(); }); // đổi thứ tự sắp xếp trong Cài đặt
   $('#libLink').onclick = () => openLinkDialog(null);
   $('#lSave').onclick = async () => {
     const url = $('#lUrl').value.trim();
@@ -297,7 +273,7 @@ export function init() {
   };
   $('#docBack').onclick = () => bus.emit('nav', 'library');
   bus.on('store', c => { if (document.body.dataset.view === 'library' && (c === 'items' || c === 'folders' || c === 'sets' || c === 'tests' || c === '*')) renderSoon(); });
-  bus.on('lang', () => { OPEN.clear(); showEmpty = false; render(); });
+  bus.on('lang', () => { OPEN.clear(); render(); });
   bus.on('show', v => { if (v === 'library') render(); });
   render();
 }

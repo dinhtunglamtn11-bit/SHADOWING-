@@ -1,6 +1,7 @@
 // Chạy một lượt làm bài: trắc nghiệm, đúng/sai, gõ đáp án, điền từ, sắp xếp câu, kéo thả điền khuyết, nghe rồi chọn / gõ.
 // Dùng cho “Bài tập của tôi” (sets.js): làm từng câu, có đáp án ngay. Bài làm một trang (kiểm tra, bài đọc) nằm ở exsheet.js.
 import { $, $$, esc, toast, langInfo, autoFocus } from './util.js';
+import { celebrate } from './celebrate.js';
 import * as tracker from './tracker.js';
 import * as cards from './cards.js';
 import { sayable, withSpeaker, say } from './tts.js';
@@ -241,7 +242,7 @@ export function runQuiz(box0, o) {
   function summary() {
     const { qs, res } = S, ok = res.filter(r => r && r.ok).length, pct = Math.round(100 * ok / qs.length);
     const wrong = qs.filter((_, k) => !(res[k] && res[k].ok));
-    if (!S.done) { S.done = true; o.onDone?.({ ok, total: qs.length, pct, qs, res }); }
+    if (!S.done) { S.done = true; o.onDone?.({ ok, total: qs.length, pct, qs, res }); celebrate({ ok, total: qs.length }); }
     box.innerHTML = `<div class="qcard"><div class="score ${pct >= 80 ? 'ok' : pct >= 50 ? 'miss' : 'bad'}">${ok}/${qs.length} đúng · ${pct}%</div>
       <div class="qlist">${qs.map((q, k) => `<div class="${res[k]?.ok ? 'ok' : 'bad'}">${res[k]?.ok ? '✓' : '✗'} ${esc(summaryText(q, L))}</div>`).join('')}</div>
       <div class="dim">${wrong.length ? `${wrong.length} câu chưa đúng.` : '🎉 Hoàn hảo!'}</div>

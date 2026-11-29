@@ -1,5 +1,6 @@
 // Nhiệm vụ: hôm nay / tuần / tháng, bảng thành tựu (huy hiệu) và thống kê thói quen học (giờ Việt Nam).
 import { $, esc, bus, toast, vnDate, vnHour, addDays, LANGS } from './util.js';
+import { mountFlame, openGallery, checkMilestone } from './streakfx.js';
 import * as tracker from './tracker.js';
 import { prefs, savePrefs } from './prefs.js';
 import { pix, badge } from './pixicons.js';
@@ -25,6 +26,14 @@ function streak(m) {
   if (!ok(d)) d = addDays(d, -1);
   while (ok(d)) { n++; d = addDays(d, -1); }
   return n;
+}
+
+// chuỗi dài nhất từng đạt (để mở lại cảnh các mốc cũ)
+function longest(m) {
+  const goal = (prefs.goalMin || 15) * 60;
+  let best = 0, run = 0, prev = '';
+  for (const d of [...m.keys()].sort()) { if ((m.get(d)?.sec || 0) < goal) continue; run = prev && addDays(prev, 1) === d ? run + 1 : 1; prev = d; if (run > best) best = run; }
+  return best;
 }
 
 // ghi nhận nhiệm vụ thêm vừa xong và báo số xu
@@ -116,7 +125,7 @@ function todayTab(m, today) {
   const langs = LANGS.map(l => [l, Math.ceil((t.l[l.id] || 0) / 60)]).filter(x => x[1] > 0).map(([l, mn]) => `<span class="chip">${l.short} ${mn}′</span>`).join('') || '<span class="dim">Chưa học hôm nay</span>';
   return `<div class="qhead">
       <div><div class="dim">Giờ Việt Nam (UTC+7)</div><h2>Hôm nay ${today.slice(8)}/${today.slice(5, 7)} · ${String(vnHour()).padStart(2, '0')}h</h2></div>
-      <div class="streak">🔥 <b>${streak(m)}</b><span class="sl">ngày liên tiếp<br><span class="dim">đạt mục tiêu thời gian</span></span></div>
+      <button type="button" class="streak stk-btn" id="stkBtn" title="Xem ngọn lửa và các mốc chuỗi ngày"><canvas id="stkFlame" width="28" height="36" aria-hidden="true"></canvas> <b>${streak(m)}</b><span class="sl">ngày liên tiếp<br><span class="dim">đạt mục tiêu thời gian</span></span></button>
     </div>
     <div class="dim" style="margin:2px">Mỗi ngày có bộ nhiệm vụ khác nhau (nhiệm vụ thời gian luôn có). Bấm vào từng nhóm để xem.</div>
     ${calendar.todayHtml()}
@@ -269,7 +278,16 @@ function openJournal(today) {
   notes.openNote(j.id);
 }
 
-const TABS = [['today', '🌅 Hôm nay'], ['cal', '📆 Lịch'], ['week', '📅 Tuần'], ['month', '🗓 Tháng'], ['review', '🔍 Nhìn lại'], ['journal', '📓 Nhật ký'], ['ach', '🏅 Thành tựu'], ['stats', '📈 Thống kê']];
+const TABS = [['today', '🌅 Hôm nay'], ['cal', '📆 Lịch'], ['sum', '📈 Tổng kết'], ['journal', '📓 Nhật ký'], ['ach', '🏅 Thành tựu']];
+const SUM = [['week', '📅 Tuần'], ['month', '🗓 Tháng'], ['review', '🔍 Nhìn lại'], ['stats', '📊 Thống kê']]; // gom trong “Tổng kết”
+let sumLast = 'week';
+function tabBar() {
+  const inSum = SUM.some(([k]) => k === tab);
+  if (inSum) sumLast = tab;
+  const btn = ([k, n]) => (k === 'sum' ? `<button data-qsum class="${inSum ? 'on' : ''}">${n}</button>` : `<button data-qt="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`);
+  // hàng con đứng TRƯỚC trong mã (để nút Back nhận đúng tab đang mở) nhưng hiện ở DƯỚI nhờ CSS
+  return `<div id="qTabs"><div class="seg qtabs qsub"${inSum ? '' : ' hidden'}>${SUM.map(btn).join('')}</div><div class="seg qtabs">${TABS.map(btn).join('')}</div></div>`;
+}
 
 function render() {
   const m = tracker.byDate(), today = vnDate();
@@ -288,8 +306,10 @@ function render() {
         <div class="hmeta"><span>${xp - lv.base}/${lv.next - lv.base} XP</span><span class="grow"></span><span class="hearts" title="${weekDays}/7 ngày có học trong tuần">${hearts}</span></div>
       </div>
     </div>
-    <div class="seg qtabs" id="qTabs">${TABS.map(([k, n]) => `<button data-qt="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+    ${tabBar()}
     ${body}`;
+  const fl = $('#stkFlame');
+  if (fl) { const days = streak(m); mountFlame(fl, days); $('#stkBtn').onclick = () => openGallery(days, longest(m)); if (active) setTimeout(() => checkMilestone(days), 300); }
   updateBadge();
 }
 
@@ -297,6 +317,7 @@ export function init() {
   $('#questBody').addEventListener('click', e => {
     const b = e.target.closest('[data-r]');
     if (b) { range = +b.dataset.r; render(); return; }
+    if (e.target.closest('[data-qsum]')) { if (!SUM.some(([k]) => k === tab)) { tab = sumLast; render(); } return; }
     const t = e.target.closest('[data-qt]');
     if (t) { tab = t.dataset.qt; render(); return; }
     const wk = e.target.closest('[data-wk]');

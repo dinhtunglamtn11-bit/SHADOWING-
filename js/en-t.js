@@ -169,4 +169,6 @@ export default {
   "Dự báo: gió mùa Đông Bắc về, nhiệt độ tụt khoảng 6°C trong 24 giờ.": "Forecast: northeast monsoon, about 6°C colder within 24 hours.", "Cơ cấu món lệch nhanh sang món nóng.": "Demand shifts quickly to hot drinks.", "Đặt khẩn món nóng": "Order hot ingredients now", "Gừng, mật ong, hoa cúc.": "Ginger, honey, chrysanthemum.",
   "Ngân hàng chào vay": "Bank loan offer", "Thư ngân hàng: chào vay 5.000K lãi nhẹ để mở rộng sớm.": "Bank letter: a 5.000K low-interest loan to expand early.", "Khoản vay 5.000K, lãi 0,05% mỗi ngày.": "A 5.000K loan at 0.05% interest per day.", "Vay 5.000K": "Borrow 5.000K",
   "Thiết bị giảm giá": "Equipment sale", "Tin nhắn: nhà cung cấp thiết bị giảm 20% trong 3 ngày.": "Message: the equipment supplier has 20% off for 3 days.", "Tủ mát giảm 20% (4.800K) nếu bạn chưa có.": "Fridge 20% off (4.800K) if you don't have one.", "Mua tủ mát giảm giá (−4.800K)": "Buy the discounted fridge (−4.800K)",
+  "Chi tiết & ví dụ": "Details & examples",
+  "Biểu tượng": "Icons",
 };

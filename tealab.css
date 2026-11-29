@@ -373,3 +373,7 @@ body[data-view="tealab"] #lameEdge { display: none !important; }
 #tlSetup .tl-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 4px; padding-bottom: 4px; } #tlSetup .tl-tabs .chip { flex: none; min-height: 40px; white-space: nowrap; }
 @media (max-width: 899px) { .tl-main { grid-template-columns: minmax(0, 1fr); } }
 .tl-left, #tlSetup { min-width: 0; max-width: 100%; }
+/* hướng dẫn chi tiết và bảng biểu tượng */
+.tl-gd { padding: 6px 0 6px 8px; border-left: 3px solid var(--tlc); margin: 6px 0; line-height: 1.4; overflow-wrap: anywhere; }
+.tl-gd .tl-ex { margin-top: 3px; font-style: italic; }
+.tl-icr { display: flex; gap: 10px; align-items: flex-start; padding: 4px 0; } .tl-icr > * { flex: 0 0 auto; } .tl-icr span { flex: 1 1 auto; min-width: 0; display: grid; line-height: 1.35; }

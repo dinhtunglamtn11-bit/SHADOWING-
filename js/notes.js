@@ -52,7 +52,7 @@ function fill() {
   if (!n) return;
   $('#nTitle').value = n.title;
   $('#nBody').value = n.body || '';
-  $('#nFolder').innerHTML = '<option value="">Chưa phân mục</option>' +
+  $('#nFolder').innerHTML = '<option value="">Chưa xếp thư mục</option>' +
     store.list('folders').filter(f => (f.lang || 'zh') === (n.lang || 'zh')).map(f => `<option value="${f.id}" ${f.id === n.folder ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
   $('#nBody').lang = $('#nHL').lang = $('#nPreview').lang = langInfo(n.lang || 'zh').bcp;
   $('#nSaved').textContent = '';

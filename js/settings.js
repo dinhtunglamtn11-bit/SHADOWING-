@@ -33,6 +33,7 @@ function markSegs(u) {
   const cur = { ...u, mute: sfx.muted() ? '1' : '0', sfx: prefs.sfx ? '1' : '0', sfxKind: prefs.sfxKind || 'soft', ttsRate: String(prefs.ttsRate || 0.9), lang: uiLang, bk: String(bk.days), srs: prefs.srs || 'fsrs', retention: String(prefs.retention || 0.9), rate: String(prefs.rate || 1) };
   $('#bkLast').textContent = bk.last ? 'Lần sao lưu gần nhất: ' + new Date(bk.last).toLocaleDateString('vi-VN') : 'Chưa sao lưu lần nào trên máy này.';
   $$('#uiDlg .uiseg').forEach(sg => $$('button', sg).forEach(b => b.classList.toggle('on', String(cur[sg.dataset.k]) === b.dataset.v)));
+  $('#uiSort').value = prefs.sortBy || 'name';
   $('#uiGoal').value = prefs.goalMin || 15;
   $('#uiNew').value = prefs.newPerDay || 10;
   $('#sfxVol').value = Math.round((prefs.sfxVol ?? 0.6) * 100);
@@ -76,6 +77,12 @@ export function init() {
   $('#sfxVol').oninput = e => { prefs.sfxVol = (+e.target.value || 0) / 100; };
   $('#sfxVol').onchange = () => { savePrefs(); bus.emit('prefs'); sfx.play('tap', true); };
   $('#sfxTest').onclick = () => { sfx.play('tap', true); setTimeout(() => sfx.play('ok', true), 220); };
+  $('#uiSort').onchange = e => { prefs.sortBy = e.target.value; savePrefs(); bus.emit('prefs'); };
+  $('#guideGrp').addEventListener('toggle', async () => { // hướng dẫn: chỉ nạp khi mở
+    if (!$('#guideGrp').open || $('#guideBody').childElementCount) return;
+    $('#guideBody').innerHTML = (await import('./guide.js')).guideHtml();
+    $('#guideNote').hidden = document.documentElement.lang === 'vi';
+  });
   $('#uiGoal').onchange = e => { prefs.goalMin = Math.max(1, Math.min(600, +e.target.value || 15)); savePrefs(); bus.emit('prefs'); };
   $('#uiNew').onchange = e => { prefs.newPerDay = Math.max(1, Math.min(200, +e.target.value || 10)); savePrefs(); bus.emit('prefs'); };
   $('#uiReset').onclick = () => {

@@ -2,6 +2,8 @@
 // mua đủ một mục nhỏ / mục lớn thì mở câu chuyện của mục đó. Xu = tổng xu kiếm được từ số liệu học (tài liệu "days", nên tự đồng bộ) trừ giá các thẻ đã mua.
 // Văn bản giao diện ở đây chọn theo ngôn ngữ app bằng t(việt, anh); tiếng Trung hiện bản tiếng Anh. Thẻ chỉ có tiếng Việt / tiếng Anh, không kèm tiếng của nước đó.
 import { $, $$, esc, toast, bus, vnDate, addDays } from './util.js';
+import { flipCard } from './celebrate.js';
+import { corners, motifName } from './pass-motif.js';
 import * as store from './store.js';
 import * as tracker from './tracker.js';
 import * as A from './achieve.js';
@@ -260,7 +262,7 @@ const gName = g => t(GROUP[g][0], GROUP[g][1]);
 const own = id => (isTitle(id) ? !!P.tt?.[id] : P.own.includes(id)), name = it => t(it.vi, it.en);
 const subsOf = g => [...new Set(mine().filter(i => i.gr === g).map(i => i.sub))];
 const stat = list => ({ n: list.filter(i => own(i.id)).length, t: list.length });
-const lastVideo = () => store.list('items').filter(i => i.type !== 'note' && (+i.position || 0) > 0 && i.study !== false).sort((a, b) => (b.u || 0) - (a.u || 0))[0] || null;
+const lastVideo = () => store.list('items').filter(i => i.type !== 'note' && (+i.position || 0) > 0).sort((a, b) => (b.u || 0) - (a.u || 0))[0] || null;
 
 // biểu tượng châu: hình bóng lãnh thổ riêng của từng châu, vẽ kiểu pixel (lưới 32×24, phóng gấp đôi), mỗi châu một màu
 const SHAPES = {
@@ -421,7 +423,7 @@ function draw() {
   h.push(`<div class="pp-how" id="ppHowBox" ${openHow ? '' : 'hidden'}><b>${t(`Hôm nay đã kiếm được ${todayTot} xu`, `Earned today: ${todayTot} coins`)}</b>${today.map(([k, n]) => `<div class="ppr"><span>${esc(t(k, EARN[k] || k))}</span><b>+${n}</b></div>`).join('')}
     <div class="dim">${t('Đạt danh hiệu (Cửa hàng trang trí › Danh hiệu) được thưởng thêm xu, mỗi danh hiệu một lần.', 'Earning a title (Decor shop › Titles) gives a one-time coin reward.')}</div>
     <div class="dim">${t('Xu tính từ việc học thật: phút học, thẻ ôn, câu trả lời đúng, nhiệm vụ ngày (+8 mỗi nhiệm vụ, +20 khi xong hết), đạt mục tiêu ngày (+15), nhiệm vụ tuần (+30), nhiệm vụ tháng (+100), nhiệm vụ thêm ở mục Nhiệm vụ (mỗi thẻ ghi rõ số xu) và thói quen do bạn tự đặt. Không có mức tối đa. Học liên tiếp nhiều ngày được thưởng thêm 10% xu mỗi ngày liên tiếp (tối đa +50%), và thẻ cuối còn lại của một mục nhỏ được giảm nửa giá. Đọc bài ở Thế giới: +15 xu mỗi bài đọc xong lần đầu, +10 xu khi làm bài đạt từ 80% lần đầu, và thời gian đọc được tính như thời gian học. Thêm xu từ rương mỗi ngày, đố vui văn hóa, thử thách tuần, tem hộ chiếu và dấu hạng của từng nước (Đồng 25% +15, Bạc 50% +30, Vàng 75% +50, Kim cương 100% +100).', 'Coins come from real study: study minutes, card reviews, correct answers, daily quests (+8 each, +20 when all are done), reaching the daily goal (+15), weekly quests (+30), monthly quests (+100), the bonus quests in Quests (each card shows its coins) and your own habits. There is no cap. Studying on consecutive days adds 10% per day in a row (up to +50%), and the last remaining card of a sub-section is half price. Reading in World: +15 coins per article finished for the first time, +10 when you score 80%+ for the first time, and reading time counts as study time. More coins come from the daily chest, culture quiz, weekly challenge, passport stamps and the rank stamps of each country (Bronze 25% +15, Silver 50% +30, Gold 75% +50, Diamond 100% +100).')}</div></div>`);
-  const ctryBtn = c => { const a = { n: cown(c), t: ctot(c) }; return `<button class="pp-ctry${c === S.cc ? ' on' : ''}" data-cc="${c}"><canvas class="ppFlag" data-cc="${c}" width="64" height="48"></canvas><span><b>${CC[c][uiLang === 'vi' ? 0 : 1]}</b><span class="dim">${a.n}/${a.t}${a.n === a.t ? ' ⭐' : ''}</span></span>${stampHtml(c, true)}</button>`; };
+  const ctryBtn = c => { const a = { n: cown(c), t: ctot(c) }; return `<button class="pp-ctry${c === S.cc ? ' on' : ''}${full(c) ? ' gf' : ''}" data-cc="${c}">${full(c) ? corners(c) : ''}<canvas class="ppFlag" data-cc="${c}" width="64" height="48"></canvas><span><b>${CC[c][uiLang === 'vi' ? 0 : 1]}</b><span class="dim">${a.n}/${a.t}${a.n === a.t ? ' ⭐' : ''}</span></span>${stampHtml(c, true)}</button>`; };
   const contStat = k => { let n = 0, tt = 0; for (const c of Object.keys(CC)) if (CC_CONT[c] === k) { n += cown(c); tt += ctot(c); } return { n, t: tt }; };
   const regStat = rg => { let n = 0, tt = 0; for (const e of rg.c) { const code = e.split('|')[2]; if (code) { n += cown(code); tt += ctot(code); } } return { n, t: tt }; };
   const curCont = WORLD.find(x => x.k === S.cont) || WORLD[0], curReg = curCont.regions.find(r => r.k === S.reg) || null;
@@ -564,7 +566,8 @@ function buy(id) {
   const sub = it.shop || it.flag ? [] : K.items.filter(i => i.cc === it.cc && i.sub === it.sub), grp = it.shop || it.flag ? [] : K.items.filter(i => i.cc === it.cc && i.gr === it.gr && !i.flag);
   const done = it.shop || it.flag ? [] : [sub.every(i => own(i.id)) && kk(it.cc, 's:' + it.sub), grp.every(i => own(i.id)) && kk(it.cc, 'g' + it.gr)].filter(Boolean).filter(k => !P.seen.includes(k));
   draw();
-  if (it.flag) openCard(id); // mua cờ xong mở luôn phần giải thích
+  const flip = flipCard(root.querySelector(`.pp-card[data-id="${id}"]`)); // thẻ lật từ đen trắng sang màu
+  if (it.flag) setTimeout(() => openCard(id), flip); // mua cờ xong mở luôn phần giải thích
   if (done.length) { P.seen.push(...done); save(); const key = done[done.length - 1]; setTimeout(() => { sfx.play('reward'); toast(t('📜 Mở khóa câu chuyện mới!', '📜 New story unlocked!'), 2600); openStory(key); }, 900); }
 }
 function openStory(key0) {
@@ -602,10 +605,12 @@ function checkRanks() {
   toast(got.length === 1 ? t(`${r.ic} Dấu ${rname(r)}: ${cn}! +${total} xu`, `${r.ic} ${rname(r)} stamp: ${cn}! +${total} coins`) : t(`🛂 ${got.length} dấu hạng mới! +${total} xu`, `🛂 ${got.length} new rank stamps! +${total} coins`), 4500);
   bus.emit('lamefx', { k: 'rank', arg: r.k });
 }
+// đủ mọi thẻ của một nước: khung vàng với họa tiết riêng
+const full = c => ctot(c) > 0 && cown(c) >= ctot(c);
 const stampHtml = (c, sm) => { const k = tierOf(c); if (!k) return ''; const r = RANKS[k - 1]; return `<span class="pp-stamp t${k}${sm ? ' sm' : ''}" title="${esc(rname(r))}">${r.ic}</span>`; };
 function rankBar(c) {
   const k = tierOf(c), nx = RANKS[k], pct = pctOf(c), tt = ctot(c), need = nx ? Math.max(1, Math.ceil(nx.pct * tt / 100) - cown(c)) : 0;
-  return `<div class="pp-rank">${k ? stampHtml(c) : '<span class="pp-stamp t0">🛂</span>'}<div class="grow"><b>${k ? t(`Dấu ${rname(RANKS[k - 1])}`, `${rname(RANKS[k - 1])} stamp`) : t('Chưa có dấu hạng', 'No rank stamp yet')}</b> <small class="dim">${pct}%</small>
+  return `<div class="pp-rank${full(c) ? ' gf' : ''}">${full(c) ? corners(c) : ''}${k ? stampHtml(c) : '<span class="pp-stamp t0">🛂</span>'}<div class="grow"><b>${k ? t(`Dấu ${rname(RANKS[k - 1])}`, `${rname(RANKS[k - 1])} stamp`) : t('Chưa có dấu hạng', 'No rank stamp yet')}</b> <small class="dim">${pct}%</small>
     <small class="dim">${nx ? t(`Còn ${need} thẻ nữa tới dấu ${rname(nx)} (+${nx.coins} xu)`, `${need} more cards for the ${rname(nx)} stamp (+${nx.coins} coins)`) : t('Đã đủ thẻ: dấu cao nhất 💎', 'Complete: the top stamp 💎')}</small><i class="pp-rb"><b style="width:${pct}%"></b></i></div></div>`;
 }
 const mapTiers = () => Object.keys(CC).map(tierOf);
@@ -627,7 +632,7 @@ function openCountry(cc) { if (!CC[cc]) return; S.cc = cc; S.cont = CC_CONT[cc];
 function passHtml() {
   const ccs = Object.keys(CC), have = ccs.reduce((n, c) => n + tierOf(c), 0);
   return `<div class="pp-mapsum"><b>🛂 ${t('Hộ chiếu của bạn', 'Your passport')}: ${have}/${ccs.length * 4} ${t('dấu', 'stamps')}</b><small class="dim">${t(`Đã nhận ${rankCoins()} xu từ dấu hạng. Mỗi nước có 4 dấu: Đồng 25%, Bạc 50%, Vàng 75%, Kim cương 100%.`, `${rankCoins()} coins earned from rank stamps. Each country has 4 stamps: Bronze 25%, Silver 50%, Gold 75%, Diamond 100%.`)}</small></div>
-    <div class="pp-pg">${ccs.map(c => { const k = tierOf(c); return `<button class="pp-pc t${k}" data-cc="${c}"><canvas class="ppFlag" data-cc="${c}" width="64" height="48"></canvas><b>${esc(CC[c][uiLang === 'vi' ? 0 : 1])}</b><span class="pp-lad">${RANKS.map((r, i) => `<i class="${k > i ? 'on t' + (i + 1) : ''}">${r.ic}</i>`).join('')}</span><small class="dim">${cown(c)}/${ctot(c)} · ${pctOf(c)}%</small></button>`; }).join('')}</div>`;
+    <div class="pp-pg">${ccs.map(c => { const k = tierOf(c); return `<button class="pp-pc t${k}${full(c) ? ' gf' : ''}" data-cc="${c}">${full(c) ? corners(c) + `<em class="gf-name">${esc(motifName(c))}</em>` : ''}<canvas class="ppFlag" data-cc="${c}" width="64" height="48"></canvas><b>${esc(CC[c][uiLang === 'vi' ? 0 : 1])}</b><span class="pp-lad">${RANKS.map((r, i) => `<i class="${k > i ? 'on t' + (i + 1) : ''}">${r.ic}</i>`).join('')}</span><small class="dim">${cown(c)}/${ctot(c)} · ${pctOf(c)}%</small></button>`; }).join('')}</div>`;
 }
 // ---------- khởi tạo ----------
 const LOADED = new Set(), LOADING = new Map();
