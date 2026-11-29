@@ -48,7 +48,8 @@ hr { border-top: 3px dotted var(--line); }
 
 /* ---------- biểu tượng pixel ---------- */
 .pix { --z: 2; display: inline-block; width: calc(var(--w) * var(--z) * 1px); height: calc(var(--h) * var(--z) * 1px); vertical-align: middle; flex: none; }
-.pxe { display: inline-flex; align-items: center; vertical-align: middle; }
+/* position: relative: giữ chữ ẩn .pxr (absolute) nằm trong biểu tượng. Thiếu nó thì chữ ẩn thoát khỏi vùng cuộn, làm CẢ TRANG cuộn được và đẩy lệch thanh đáy trên tablet */
+.pxe { position: relative; display: inline-flex; align-items: center; vertical-align: middle; }
 .pxr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .btn .pix, .chip .pix { margin-bottom: 1px; }
 .btn.big .pix, .qi .pix, .thumb .pix { --z: 3; }

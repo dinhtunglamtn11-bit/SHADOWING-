@@ -381,3 +381,8 @@ body[data-view="tealab"] #lameEdge { display: none !important; }
 .tl-rpg .chip { font-weight: 700; }
 .tl-rps { margin-top: 4px; }
 .tl-mnbtns { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin: 8px 0; }
+
+/* hàng nút dưới ghim vào đáy MÀN HÌNH (position: fixed). Trước đây dùng sticky nên trên tablet vuốt quá cuối trang thì bị kéo theo nội dung */
+.tl-tools { position: fixed; left: 0; right: 0; bottom: 0; max-width: 1100px; margin: 0 auto; box-sizing: border-box; padding: 4px 10px calc(4px + env(safe-area-inset-bottom, 0px)); background: var(--bg); }
+.tl { padding-bottom: calc(var(--tltools, 64px) + 10px); }
+#vTealab { overscroll-behavior: none; }
