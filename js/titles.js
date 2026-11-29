@@ -1,6 +1,7 @@
 // Danh hiệu Passport: không bán, phải đạt điều kiện mới có; đạt xong nhận xu thưởng một lần (pay = 6 lần giá bán cũ).
 // Phần này chỉ định nghĩa điều kiện và tính số liệu từ nhật ký học; passport.js lo trao thưởng, lưu và hiển thị.
-import { addDays } from './util.js';
+import { addDays, vnDate } from './util.js';
+import * as freeze from './freeze.js';
 
 const t = (id, vi, en, pay, key, goal, needVi, needEn) => [id, { vi, en, pay, key, goal, need: [needVi, needEn] }];
 
@@ -62,13 +63,14 @@ export const isTitle = id => id in TITLES;
 export function studyStats(m, goal) {
   const s = { hours: 0, reads: 0, q: 0, c: 0, w: 0, t: 0, tp: 0, streak: 0, night: 0, late: 0, comeback: 0 };
   let sec = 0, run = 0, prevGoal = '', prev = '', back = 0, afterBreak = false;
+  const rest = freeze.calc(m, goal, vnDate()).frozen; // ngày đã dùng vé nghỉ không làm đứt chuỗi
   const hrs = (x, list) => list.reduce((n, h) => n + (x.h?.[h] || 0), 0);
   for (const d of [...m.keys()].sort()) {
     const x = m.get(d);
     sec += x.sec || 0; s.reads += (x.r || 0) + (x.n || 0) + (x.st || 0);
     for (const k of ['q', 'c', 'w', 't', 'tp']) s[k] += x[k] || 0;
-    if ((x.sec || 0) >= goal) {
-      run = prevGoal === addDays(d, -1) ? run + 1 : 1; prevGoal = d; s.streak = Math.max(s.streak, run);
+    if (freeze.reached(x, goal)) {
+      run = freeze.follows(prevGoal, d, rest) ? run + 1 : 1; prevGoal = d; s.streak = Math.max(s.streak, run);
       if (!hrs(x, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9])) s.late++;
     }
     if (hrs(x, [22, 23]) >= 600) s.night++;

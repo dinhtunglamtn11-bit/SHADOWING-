@@ -1,6 +1,8 @@
 // Passport: sưu tầm thẻ văn hóa các nước bằng xu kiếm được từ việc học. Chưa mua = hình đen trắng; mua rồi hiện màu và đọc được nguồn gốc;
 // mua đủ một mục nhỏ / mục lớn thì mở câu chuyện của mục đó. Xu = tổng xu kiếm được từ số liệu học (tài liệu "days", nên tự đồng bộ) trừ giá các thẻ đã mua.
 // Văn bản giao diện ở đây chọn theo ngôn ngữ app bằng t(việt, anh); tiếng Trung hiện bản tiếng Anh. Thẻ chỉ có tiếng Việt / tiếng Anh, không kèm tiếng của nước đó.
+import * as freeze from './freeze.js';
+import * as combo from './combo.js';
 import { $, $$, esc, toast, bus, vnDate, addDays } from './util.js';
 import { flipCard } from './celebrate.js';
 import { corners, motifName } from './pass-motif.js';
@@ -112,9 +114,12 @@ function mergeTea(a, b) { // đã mua và bí mật: lấy hợp; cách bày: b�
 }
 // thưởng chuỗi ngày học: mỗi ngày học liên tiếp trước đó +10% xu của ngày, tối đa +50%
 const studied = d => !!d && (d.sec || 0) >= 60;
-function streakDays(m, date) { let n = 0; for (let d = addDays(date, -1); n < 5; d = addDays(d, -1)) { if (studied(m.get(d))) n++; else break; } return n; }
+const restCache = new WeakMap(); // ngày đã dùng vé nghỉ (freeze.js), tính một lần cho mỗi bảng số liệu
+const restDays = m => { let s = restCache.get(m); if (!s) restCache.set(m, s = freeze.calc(m, (prefs.goalMin || 15) * 60, vnDate()).frozen); return s; };
+const kept = (m, d) => studied(m.get(d)) || freeze.reached(m.get(d), (prefs.goalMin || 15) * 60); // ngày chỉ làm bài tập cũng được tính
+function streakDays(m, date) { let n = 0; for (let d = addDays(date, -1); n < 5; d = addDays(d, -1)) { if (kept(m, d)) n++; else if (!restDays(m).has(d)) break; } return n; }
 const streakPct = (m, date) => 10 * streakDays(m, date);
-const streakBonus = (m, date, base) => (studied(m.get(date)) ? Math.floor(base * streakPct(m, date) / 100) : 0);
+const streakBonus = (m, date, base) => (kept(m, date) ? Math.floor(base * streakPct(m, date) / 100) : 0);
 // giảm giá: thẻ cuối còn lại của một mục nhỏ được giảm một nửa
 function curPrice(it) {
   const base = priceOf(it), sub = K ? K.items.filter(i => i.cc === it.cc && i.sub === it.sub) : [];
@@ -213,7 +218,7 @@ function startQuiz() {
   const qs = buildQuiz(); if (!qs) { toast(t('Cần mua ít nhất 3 thẻ để chơi đố vui.', 'Buy at least 3 cards to play the quiz.')); return; }
   S.quiz = { qs, i: 0, right: 0, pick: null }; draw();
 }
-function quizAnswer(k) { const z = S.quiz; if (!z || z.pick !== null) return; z.pick = k; const good = z.qs[z.i].opts[k] === z.qs[z.i].ans; if (good) { z.right++; sfx.play('unlock'); } bus.emit('lamefx', good ? 'ok' : 'bad'); draw(); }
+function quizAnswer(k) { const z = S.quiz; if (!z || z.pick !== null) return; z.pick = k; const good = z.qs[z.i].opts[k] === z.qs[z.i].ans; if (good) { z.right++; sfx.play('unlock'); } bus.emit('lamefx', good ? 'ok' : 'bad'); combo.hit(good); draw(); }
 function quizNext() {
   const z = S.quiz; if (!z || z.pick === null) return; z.pick = null; z.i++;
   if (z.i >= z.qs.length) { z.done = true; z.coins = z.right * 5 + (z.right === z.qs.length ? 10 : 0); P.qz = { d: vnDate(), n: quizToday() + 1 }; if (z.coins) { P.extra = (P.extra || 0) + z.coins; sfx.play('reward'); } save(); }

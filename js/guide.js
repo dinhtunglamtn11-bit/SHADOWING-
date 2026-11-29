@@ -15,7 +15,7 @@ const S = [
   ['🍵 TeaLab', 'Game quản lý tiệm trà. Cách chơi nằm trong Menu của game.', ''],
   ['🔊 Âm thanh, 🌙 Ngày / đêm, ⚙ Cài đặt', 'Tắt bật tiếng, đổi giao diện, mở cài đặt.', ''],
   ['Đăng nhập', 'Đồng bộ chữ và tiến độ giữa các máy. File video, PDF, ảnh, ghi âm KHÔNG đồng bộ, mỗi máy phải thêm file riêng.', 'Đăng nhập cùng một tài khoản trên máy tính và điện thoại.'],
-  ['Lame', 'Nhân vật đứng ở mép màn hình, mặc đồ bạn mua ở Passport. Chạm vào để nghe câu thoại.', 'Chỉnh ở Cài đặt → Nhân vật Lame.'],
+  ['Lame', 'Nhân vật đứng ở mép màn hình, mặc đồ bạn mua ở Passport. Chạm vào Lame để nghe câu thoại và xem nhào lộn; chạm đúng thú đi cùng hoặc đồ đang cầm thì món đó diễn riêng.', 'Chỉnh ở Cài đặt → Nhân vật Lame.'],
 ]],
 ['📚 Thư viện', 'Nơi chứa tài liệu học. Các tab: Bài học, Video, Tài liệu, Ghi chú, Luyện âm.', [
   ['🎓 Bài học', 'Cây thư mục để xếp lộ trình (ví dụ HSK1 › Bài 1). Một thư mục chứa video, tài liệu, ghi chú, bài tập và bài kiểm tra, có thanh tiến độ.', 'Tạo “Thư mục lớn”, vào trong tạo thư mục con. Nút “Bài tiếp theo” mở việc đầu tiên chưa xong. Việc được tính là xong khi: video xem từ 85%, bài học đã đánh dấu, bộ bài tập đã làm ít nhất một lần, bài kiểm tra đạt từ 80%.'],
@@ -59,6 +59,7 @@ const S = [
   ['Từ và chữ → Viết chữ', 'Tập viết đúng nét. Có Luyện chữ, Bộ viết (nhìn nghĩa viết chữ), Từ mới theo cấp và chương.', 'Gõ chữ cần luyện → Xem nét → Tập nét → Tự viết rồi nộp.'],
   ['Đang học', 'Một chỗ duy nhất để tick thứ đang học. Mục không tick sẽ không vào Đề hôm nay, Luyện ngẫu nhiên, Kiểm tra nhanh và Ôn thẻ.', 'Đồ mới thêm mặc định “Chưa học”. Ví dụ nhập 10 bài một lúc nhưng mới học bài 1: chỉ tick bài 1. Bấm “▶ Làm” trực tiếp vào một bộ thì vẫn làm được dù chưa tick.'],
   ['Ăn mừng khi xong', 'Học xong buổi ôn hoặc nộp xong đề, Lame ăn mừng và hiện số câu đúng. Có 6 kiểu đổi ngẫu nhiên: thẻ bay vào hộp, pháo hoa, bóng bay, bục nhận cúp, tên lửa, vườn hoa.', 'Chạm để đóng. Tắt chuyển động ở Cài đặt → Giao diện.'],
+  ['🔥 Combo đúng liên tiếp', 'Từ 3 câu đúng liền có huy hiệu lửa. Mốc 5, 10, 20, 30, 50 câu có cảnh riêng. Sai một câu hoặc nghỉ quá 10 phút thì đếm lại.', 'Tính ở ôn thẻ, đề ngẫu nhiên, bài làm từng câu, kho từ vựng, Luyện âm và đố vui. Bài nộp cả tờ không tính.'],
   ['Tốc độ đọc', 'Chỉnh giọng máy chậm / vừa / nhanh.', ''],
 ]],
 ['🌍 Thế giới của tôi', 'Góc đọc. Nội dung do bạn tự viết hoặc nhập (có prompt nhờ AI).', [
@@ -74,7 +75,9 @@ const S = [
   ['Làm một case','Đọc hồ sơ, làm từng bước trong thời hạn; bước bị khóa theo mốc giờ.', 'Tab Hồ sơ để đọc số liệu, tab Làm bài để trả lời. Case khó có cập nhật giữa chừng. Chấm 1–3 sao.'],
 ]],
 ['🎯 Nhiệm vụ', 'Theo dõi việc học, tính theo giờ Việt Nam.', [
-  ['🔥 Ngọn lửa chuỗi ngày', 'Lửa lớn dần và đổi màu theo số ngày liên tiếp đạt mục tiêu. Mốc 3, 7, 21, 50, 80, 100, 130, 180 ngày mở một cảnh riêng.', 'Chạm vào ngọn lửa ở tab Hôm nay để xem lại các cảnh đã mở.'],
+  ['🔥 Ngọn lửa chuỗi ngày', 'Lửa lớn dần và đổi màu theo số ngày liên tiếp giữ được chuỗi. Mốc 3, 7, 21, 50, 80, 100, 130, 180 ngày mở một cảnh riêng.', 'Chạm vào ngọn lửa ở tab Hôm nay để xem lại các cảnh đã mở.'],
+  ['✅ Giữ chuỗi', 'Mỗi ngày đủ MỘT trong hai: số phút mục tiêu (video, ghi âm, đọc ở Thế giới), hoặc đủ số câu bài tập cộng thẻ ôn (mặc định 20).', 'Ví dụ ôn 12 thẻ và làm 8 câu là đủ. Đủ thì khung được đóng dấu ARRIVED (chạm vào dấu để đóng lại). Xem tiến độ ở khung “STREAK”; đổi mức ở cuối tab Hôm nay, đặt 0 để chỉ tính phút.'],
+  ['🎟 Vé nghỉ', 'Lỡ một ngày thì vé tự dùng, chuỗi vẫn giữ (ngày nghỉ không được cộng). Có sẵn 1 vé; chuỗi đủ 7 ngày được thêm 1 vé, giữ tối đa 2.', 'Có 2 vé thì nghỉ liền 2 ngày vẫn giữ chuỗi. Nghỉ lâu hơn số vé thì chuỗi về 0, vé vẫn còn.'],
   ['🌅 Hôm nay', 'Nhiệm vụ trong ngày, chuỗi ngày liên tiếp, thói quen tự đặt.', 'Ví dụ “Ôn 10 thẻ”, “Shadow 20 câu”. Làm xong tự được tính và cộng xu.'],
   ['📆 Lịch', 'Lịch cá nhân và nhắc việc.', 'App chỉ nhắc được khi đang mở. Muốn nhắc cả khi đã đóng app: xuất file .ics vào lịch điện thoại.'],
   ['📈 Tổng kết', 'Nhiệm vụ tuần, tháng, nhìn lại, thống kê thời gian học.', ''],

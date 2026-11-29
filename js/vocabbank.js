@@ -4,6 +4,7 @@
 //   từ | phiên âm | nghĩa | câu ví dụ | ghi chú          (chỉ cần “từ | nghĩa” cũng được, ba cột đầu là phổ biến nhất)
 //   # Tên nhóm   hoặc   @nhóm: Tên nhóm                  (các từ phía dưới thuộc nhóm đó)
 //   Dòng “T: từ | phiên âm | nghĩa” của bài tập cũ cũng nhập được.
+import * as combo from './combo.js';
 import { $, $$, esc, toast, pickFile, getLang, langInfo } from './util.js';
 import * as store from './store.js';
 import * as cards from './cards.js';
@@ -285,11 +286,11 @@ function drawQ() {
 function feedback(q, ok, extra) {
   const w = q.w, ans = q.dir === 'w2m' ? w.meaning : w.word;
   $('#vqFb').innerHTML = `<div class="vq-fb ${ok ? 'good' : 'bad'}"><b>${ok ? '✓ Đúng' + (extra ? ` (${extra})` : '') : '✗ Chưa đúng'}</b><div>Đáp án: <b class="${q.dir === 'm2w' ? 'gt' : ''}">${esc(ans)}</b>${w.pron ? ` <span class="dim">${esc(w.pron)}</span>` : ''}</div>${q.dir === 'm2w' ? '' : `<div class="dim">${esc(w.word)}</div>`}${w.sentence ? `<div class="dim gt">${esc(w.sentence)}</div>` : ''}${w.note ? `<div class="dim">📝 ${esc(w.note)}</div>` : ''}</div>${!ok && q.form === 'type' ? '<div class="row c"><button class="btn" id="vqForce" title="Đáp án của bạn đúng nghĩa nhưng app chưa nhận ra (ví dụ từ đồng nghĩa)">Tính là đúng</button></div>' : ''}`;
-  $('#vqForce')?.addEventListener('click', () => { const x = run.res[run.res.length - 1]; if (x && !x.ok) { x.ok = true; x.forced = true; feedback(q, true, 'bạn tự xác nhận'); updateTop(); } });
+  $('#vqForce')?.addEventListener('click', () => { const x = run.res[run.res.length - 1]; if (x && !x.ok) { x.ok = true; x.forced = true; combo.undoMiss(); feedback(q, true, 'bạn tự xác nhận'); updateTop(); } });
 }
 function updateTop() { const r = run; const s = $('.vq-top .dim', root); if (s) s.textContent = `Câu ${r.i + 1}/${r.qs.length} · ✓ ${r.res.filter(x => x.ok).length}`; }
 function finishAnswer(q, ok, given, extra) {
-  const r = run; r.answered = true; r.res.push({ w: q.w, q, ok, given, forced: false });
+  const r = run; r.answered = true; r.res.push({ w: q.w, q, ok, given, forced: false }); combo.hit(ok);
   feedback(q, ok, extra); const nx = $('#vqNext'); nx.hidden = false; nx.textContent = r.i + 1 >= r.qs.length ? 'Xem kết quả →' : 'Tiếp →'; updateTop();
 }
 function answerMc(k) {

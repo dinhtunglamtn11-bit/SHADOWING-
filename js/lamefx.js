@@ -5,6 +5,7 @@
 import { bus, vnDate, vnHour } from './util.js';
 import { byDate } from './tracker.js';
 import * as store from './store.js';
+import * as lametap from './lametap.js';
 
 // ---------- câu thoại do người dùng tự thêm (Cài đặt → Nhân vật Lame), đồng bộ qua prefs ----------
 export const sayList = () => store.get('prefs', 'lamesay')?.list || [];
@@ -18,6 +19,7 @@ const iconOr = (when, icons) => { const own = mine(when); return own.length && M
 import { getUi } from './settings.js';
 
 let o = null; // { edge, repaint, eq, items }
+const gone = { pet: false, hold: false }; // món đang tách ra diễn riêng thì không vẽ trên khung
 let expr = 'normal', pose = { pet: 0, hold: 0 }, animT = 0, exprT = 0, lastOk = 0, sleeping = false, lastAct = Date.now(), tick = 0;
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const motionOk = () => getUi().motion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.hidden;
@@ -42,7 +44,7 @@ function applyExpr(g, px, ex) {
 }
 // ghép hình Lame kèm nét mặt và dáng nhún (dùng ở lame.js thay cho gọi lameGrid trực tiếp)
 export function compose(Lm, eq, items) {
-  const g = Lm.lameGrid(eq, items, pose);
+  const g = Lm.lameGrid(eq, items, { pet: gone.pet ? 99 : pose.pet, hold: gone.hold ? 99 : pose.hold });
   if (expr !== 'normal' && !eq.face) applyExpr(g, eq.pet ? 10 : 0, expr);
   return g;
 }
@@ -125,10 +127,22 @@ const TAPS = [
   { expr: 'wow', anim: 'fx-shake', ms: 800 }, { expr: 'happy', anim: 'fx-cheer', ms: 1400, jump: 1 }, { expr: 'wink', anim: 'fx-spin', ms: 1500 },
 ];
 let lastTap = -1;
-export function tap() {
+// e: sự kiện bấm. Chạm đúng thú đi cùng / vật cầm thì chỉ món đó diễn; chạm vào Lame thì chào như trước, thỉnh thoảng nhào lộn
+export function tap(e) {
   if (!o || !o.edge || o.edge.hidden) return;
+  const Lm = o.lib?.(), eq = o.eq(), items = o.items();
+  if (e && e.clientX != null && Lm && items) {
+    const r = o.edge.getBoundingClientRect(), grid = Lm.lameGrid(eq, items);
+    const part = lametap.partAt((e.clientX - r.left) / r.width * grid[0].length, (e.clientY - r.top) / r.height * grid.length, grid.length, eq);
+    if (part !== 'lame') {
+      const hide = p => { gone[p] = true; o.repaint(); }, show = p => { gone[p] = false; o.repaint(); };
+      if (lametap.partMove(part, { edge: o.edge, Lm, eq, items, hide, show, moving: motionOk() })) { wake(true); setExpr(pick(['happy', 'love', 'wow']), 1300); return; }
+    }
+  }
   let i = Math.floor(Math.random() * TAPS.length); if (i === lastTap) i = (i + 1) % TAPS.length; lastTap = i;
-  const f = TAPS[i]; wake(true); setExpr(f.expr, f.ms); anim(f.anim, f.ms); if (f.jump) jump(); bubble(tapSay());
+  const f = TAPS[i]; wake(true); setExpr(f.expr, f.ms); if (f.jump) jump();
+  if (motionOk() && Math.random() < 0.55) lametap.bodyMove(o.edge); else anim(f.anim, f.ms);
+  bubble(tapSay());
 }
 
 // ---------- đời sống lúc rảnh: chớp mắt, nhún nhảy, ngủ gật ----------

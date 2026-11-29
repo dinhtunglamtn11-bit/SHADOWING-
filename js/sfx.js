@@ -26,6 +26,7 @@ const NOTES = {
   ok: [{ f: 523, d: 0.08 }, { f: 659, d: 0.08, at: 0.07 }, { f: 784, d: 0.16, at: 0.14 }],
   bad: [{ f: 262, d: 0.12 }, { f: 196, d: 0.2, at: 0.1 }],
   reward: [{ f: 523, d: 0.08 }, { f: 659, d: 0.08, at: 0.07 }, { f: 784, d: 0.1, at: 0.14 }, { f: 1047, d: 0.3, at: 0.22 }],
+  stamp: [{ f: 190, to: 90, d: 0.14, v: 0.7 }],                              // đóng dấu: một tiếng “cộp” trầm
   unlock: [{ f: 170, to: 85, d: 0.15 }, { f: 392, d: 0.5, at: 0.28 }, { f: 587, d: 0.5, at: 0.34 }, { f: 784, d: 0.6, at: 0.4 }],
 };
 
@@ -144,5 +145,8 @@ function glassPlay(kind) {
     gtick({ t: 0.11, d: 0.03, f: 2000, v: 0.28 }, out, 1.24); gv({ f: 230, to: 125, t: 0.11, d: 0.11, v: 0.4, p: [[1, 1, 'sine'], [2, 0.2, 'triangle']] }, out, 1.24);
     [392, 587.33, 783.99, 987.77].forEach((f, i) => gv({ f, t: 0.3 + i * 0.055, a: 0.05, d: 1.15, v: 0.22, p: [[1, 1, 'triangle'], [2, 0.2, 'sine']] }, out, 1.24));
     gv({ f: 1175, to: 1568, t: 0.55, a: 0.08, d: 0.5, v: 0.06 }, out, 1.24);
+  } else if (kind === 'stamp') { // “cộp” nhẹ: thân trầm tắt nhanh, thêm chút tiếng giấy
+    gv({ f: 150, to: 82, d: 0.17, v: 0.5, a: 0.006, p: [[1, 1, 'sine'], [2, 0.12, 'sine']] }, out, 1.2);
+    gtick({ t: 0, d: 0.03, f: 520, v: 0.16 }, out, 1.2);
   } else click(kind === 'back' ? 0.85 : kind === 'del' ? 0.7 : kind === 'toggle' ? 1.2 : 1);
 }

@@ -1,0 +1,129 @@
+// Combo: đếm số câu trả lời đúng liên tiếp. Từ 3 câu có huy hiệu lửa nhỏ; mốc 5, 10, 20, 30, 50 có cảnh riêng.
+// Chỉ là lớp hình đè lên (không chặn bấm), vẽ bằng mã. Tắt "Hiệu ứng chuyển động" thì chỉ còn huy hiệu đứng yên.
+// Không lưu gì: sai một câu, hoặc nghỉ quá 10 phút, thì đếm lại từ đầu.
+import * as sfx from './sfx.js';
+
+const IDLE = 10 * 60000;
+export const TIERS = [5, 10, 20, 30, 50];
+const NAMES = { 5: 'Nóng máy!', 10: 'Bùng lửa!', 20: 'Cháy rực!', 30: 'Pháo hoa!', 50: 'Huyền thoại!' };
+let n = 0, before = 0, last = 0;
+let badge = null, layer = null, raf = 0, hideT = 0;
+
+const off = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const host = () => document.querySelector('dialog[open]') || document.body;
+export const count = () => n;
+// mốc cảnh ứng với số câu: 5, 10, 20, 30, 50; sau 50 thì cứ thêm 50 câu lại diễn cảnh lớn nhất
+export const tierAt = k => (TIERS.includes(k) ? k : k > 50 && k % 50 === 0 ? 50 : 0);
+
+export function hit(ok) {
+  const now = Date.now();
+  if (now - last > IDLE) n = 0;
+  last = now;
+  if (!ok) { before = n; n = 0; drop(); return; }
+  before = 0; n++;
+  if (n < 3) return;
+  show();
+  const tier = tierAt(n);
+  if (tier) play(tier);
+}
+// "Tính là đúng": câu vừa bị chấm sai được công nhận, nối lại chuỗi cũ
+export function undoMiss() { const k = before; before = 0; n = k; hit(true); }
+
+function show() {
+  clearTimeout(hideT);
+  if (!badge) { badge = document.createElement('div'); badge.className = 'combo-badge'; badge.setAttribute('role', 'status'); }
+  const lv = n >= 50 ? 5 : n >= 30 ? 4 : n >= 20 ? 3 : n >= 10 ? 2 : n >= 5 ? 1 : 0;
+  badge.dataset.lv = lv;
+  badge.innerHTML = `<span class="gt">🔥 ${n}</span><small>combo</small>`;
+  host().appendChild(badge);
+  badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump');
+  hideT = setTimeout(() => badge?.remove(), 6000);
+}
+function drop() {
+  cancelAnimationFrame(raf); layer?.remove(); layer = null;
+  if (!badge?.isConnected) return;
+  clearTimeout(hideT); badge.dataset.lv = 'x'; badge.innerHTML = '<span class="gt">💨</span>';
+  hideT = setTimeout(() => badge?.remove(), 900);
+}
+
+// ---------- cảnh theo mốc ----------
+const rnd = (a, b) => a + Math.random() * (b - a);
+const HOT = ['#fff3b0', '#ffd84d', '#ff8f3a', '#e8454d'];
+const RAIN = ['#ff5a5f', '#ff9f43', '#ffd84d', '#5fd068', '#5ab4ff', '#a98bff', '#ff8fc0'];
+const star = (g, x, y, s, c) => { g.fillStyle = c; g.fillRect(x - s / 2, y - s * 1.5, s, s * 3); g.fillRect(x - s * 1.5, y - s / 2, s * 3, s); };
+// ngọn lửa pixel: các hàng ô vuông thu dần lên trên, ngọn lắc lư
+function flame(g, x, y, w, h, t, cols) {
+  const s = Math.max(3, Math.round(w / 8));
+  for (let r = 0; r * s < h; r++) {
+    const p = r * s / h, ww = w * (1 - p) * (0.8 + 0.2 * Math.sin(t * 14 + r + x)), cx = x + Math.sin(t * 9 + r * 0.7 + x) * s * p * 2;
+    g.fillStyle = cols[3]; g.fillRect(cx - ww / 2, y - r * s, ww, s);
+    if (ww > s * 2) { g.fillStyle = cols[2]; g.fillRect(cx - ww * 0.34, y - r * s, ww * 0.68, s); }
+    if (p < 0.6) { g.fillStyle = cols[1]; g.fillRect(cx - ww * 0.2, y - r * s, ww * 0.4, s); }
+    if (p < 0.3) { g.fillStyle = cols[0]; g.fillRect(cx - ww * 0.1, y - r * s, ww * 0.2, s); }
+  }
+}
+function burst(g, x, y, p, R, col) {
+  if (p <= 0 || p >= 1) return;
+  g.globalAlpha = 1 - p * p;
+  for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283, r = R * (0.15 + p * (i % 2 ? 0.7 : 1)); g.fillStyle = col; g.fillRect(x + Math.cos(a) * r, y + Math.sin(a) * r + p * p * 40, 6, 6); }
+  g.globalAlpha = 1;
+}
+
+// mỗi cảnh: (g, W, H, t) với t tính bằng giây; ms = thời lượng
+const SCENES = {
+  5: { ms: 1400, draw(g, W, H, t) { // tia lửa bắn ra quanh chữ
+    for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283, r = t * (150 + (i % 5) * 35); star(g, W / 2 + Math.cos(a) * r, H * 0.38 + Math.sin(a) * r, 5, HOT[i % 4]); }
+  } },
+  10: { ms: 1900, draw(g, W, H, t) { // hai cột lửa bùng ở hai góc
+    const k = Math.min(1, t * 3);
+    flame(g, W * 0.1, H, Math.min(110, W * 0.2), H * 0.34 * k, t, HOT); flame(g, W * 0.9, H, Math.min(110, W * 0.2), H * 0.34 * k, t + 1, HOT);
+    for (let i = 0; i < 26; i++) { const p = (t * 0.9 + i * 0.137) % 1, side = i % 2 ? 0.1 : 0.9; star(g, W * side + Math.sin(i * 7) * 50, H - p * H * 0.6, 4, HOT[i % 3]); }
+  } },
+  20: { ms: 2300, draw(g, W, H, t) { // tường lửa cuộn lên từ đáy màn hình
+    const k = Math.min(1, t * 2.2), n20 = Math.ceil(W / 54);
+    for (let i = 0; i <= n20; i++) flame(g, i * W / n20, H, 76, H * (0.16 + 0.12 * Math.abs(Math.sin(i * 2.7 + t * 3))) * k, t + i, HOT);
+    for (let i = 0; i < 40; i++) { const p = (t * 0.7 + i * 0.083) % 1; star(g, (i * 97) % W + Math.sin(t * 4 + i) * 12, H * (1 - p), 3, HOT[i % 3]); }
+  } },
+  30: { ms: 2600, draw(g, W, H, t) { // lửa xanh tím và pháo hoa
+    const cold = ['#ffffff', '#9be7ff', '#5a8cff', '#7a4dd8'], m = Math.ceil(W / 80);
+    for (let i = 0; i <= m; i++) flame(g, i * W / m, H, 70, H * 0.14 * Math.min(1, t * 2.2), t + i, cold);
+    for (let i = 0; i < 7; i++) burst(g, W * (0.12 + ((i * 0.37) % 0.78)), H * (0.14 + ((i * 0.23) % 0.34)), (t - i * 0.24) / 0.9, Math.min(120, W * 0.22), RAIN[i % 7]);
+  } },
+  50: { ms: 3600, draw(g, W, H, t) { // phượng hoàng cầu vồng bay ngang, sao rơi, pháo hoa
+    for (let i = 0; i < 60; i++) { const y = (rain50[i].y + t * rain50[i].v) % H; star(g, rain50[i].x * W, y, 3, RAIN[i % 7]); }
+    for (let i = 0; i < 8; i++) burst(g, W * (0.1 + ((i * 0.41) % 0.82)), H * (0.1 + ((i * 0.29) % 0.5)), (t - 0.2 - i * 0.3) / 1, Math.min(150, W * 0.28), RAIN[(i * 3) % 7]);
+    const p = Math.min(1.1, t / 2.8), x = -140 + p * (W + 280), y = H * 0.62 - Math.sin(p * Math.PI) * H * 0.22, flap = Math.sin(t * 13);
+    for (let i = 0; i < 7; i++) { g.fillStyle = RAIN[i]; for (let k = 0; k < 14; k++) g.fillRect(x - 30 - k * 14, y - 24 + i * 8 + Math.sin(t * 8 + k * 0.6) * k * 1.4, 14, 8); } // đuôi 7 màu
+    for (let k = 0; k < 6; k++) { g.fillStyle = HOT[k % 4]; g.fillRect(x - 18 - k * 9, y - 16 - k * 11 * flap - k * 4, 26, 11); g.fillRect(x - 18 - k * 9, y + 6 + k * 11 * flap + k * 4, 26, 11); } // hai cánh
+    g.fillStyle = '#ff8f3a'; g.fillRect(x - 34, y - 12, 58, 26); g.fillStyle = '#ffd84d'; g.fillRect(x + 14, y - 26, 30, 28); g.fillRect(x - 14, y - 4, 34, 12);
+    g.fillStyle = '#2d1f47'; g.fillRect(x + 30, y - 18, 6, 6); g.fillStyle = '#e8454d'; g.fillRect(x + 44, y - 12, 14, 8); g.fillRect(x + 16, y - 38, 8, 12); g.fillRect(x + 28, y - 34, 8, 8);
+  } },
+};
+const rain50 = Array.from({ length: 60 }, () => ({ x: Math.random(), y: rnd(0, 900), v: rnd(120, 320) }));
+
+export function play(tier) {
+  const sc = SCENES[tier];
+  if (!sc || document.hidden) return;
+  sfx.play('reward');
+  cancelAnimationFrame(raf); layer?.remove();
+  layer = document.createElement('div');
+  layer.className = 'combo-fx'; layer.dataset.tier = tier;
+  layer.innerHTML = `<canvas aria-hidden="true"></canvas><div class="combo-word"><b class="gt">×${n || tier}</b><span>${NAMES[tier]}</span></div>`;
+  host().appendChild(layer);
+  const el = layer, still = off(), cv = el.querySelector('canvas');
+  const W = cv.width = innerWidth, H = cv.height = innerHeight, g = cv.getContext('2d');
+  const end = () => { el.remove(); if (layer === el) layer = null; };
+  if (still) { cv.remove(); setTimeout(end, 1500); return; }
+  const t0 = performance.now();
+  const frame = now => {
+    if (layer !== el) return;
+    const ms = now - t0;
+    if (ms >= sc.ms) { end(); return; }
+    g.clearRect(0, 0, W, H);
+    el.style.opacity = ms > sc.ms - 350 ? String((sc.ms - ms) / 350) : '1';
+    sc.draw(g, W, H, ms / 1000);
+    raf = requestAnimationFrame(frame);
+  };
+  raf = requestAnimationFrame(frame);
+  setTimeout(end, sc.ms + 500); // phòng khi khung hình bị tạm dừng
+}

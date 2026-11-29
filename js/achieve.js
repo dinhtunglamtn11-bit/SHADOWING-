@@ -1,5 +1,6 @@
 // Nhiệm vụ theo ngày / tuần / tháng và thành tựu (huy hiệu) dài hạn. Mọi thứ được tính lại từ nhật ký học (tracker.byDate),
 // nên không cần lưu thêm gì và đồng bộ giữa các máy tự động. Giờ Việt Nam.
+import * as freeze from './freeze.js';
 import { addDays, vnDate } from './util.js';
 import { rngOf, shuffle } from './quiz.js';
 import { prefs } from './prefs.js';
@@ -113,7 +114,7 @@ export const ACHIEVEMENTS = [
   A('long', 'time', 'Ngày marathon', 'Số ngày học từ 60 phút trở lên', 'ngày', [1, 5, 20, 60, 150], t => t.longDays, true),
   A('time', 'time', 'Người bền bỉ', 'Tổng thời gian học', 'phút', [60, 600, 3000, 12000, 36000], t => t.sec / 60),
   A('days', 'cal', 'Chuyên cần', 'Số ngày có học', 'ngày', [7, 30, 100, 365, 1000], t => t.days),
-  A('streak', 'flame', 'Lửa không tắt', 'Chuỗi ngày liên tiếp đạt mục tiêu thời gian', 'ngày', [3, 7, 30, 100, 365], t => t.streak),
+  A('streak', 'flame', 'Lửa không tắt', 'Chuỗi ngày liên tiếp đạt mục tiêu ngày', 'ngày', [3, 7, 30, 100, 365], t => t.streak),
   A('shadow', 'mic', 'Người bóng', 'Số câu shadowing', 'câu', [100, 500, 2000, 10000, 50000], t => t.s),
   A('cards', 'card', 'Thẻ nhớ', 'Số lượt ôn thẻ', 'lượt', [100, 500, 2000, 10000, 50000], t => t.c),
   A('quiz', 'pencil', 'Người làm bài', 'Số câu bài tập đã làm', 'câu', [100, 500, 2000, 10000, 50000], t => t.q),
@@ -136,6 +137,7 @@ export function computeAchievements(m) {
   const t = { ...blankDay(''), days: 0, streak: 0, cups: 0, level: 1, xp: 0, kinds: 0, longDays: 0, wq: 0, mq: 0 };
   const when = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, TIERS.map(() => null)]));
   let run = 0, prevGoal = '', xp = 0;
+  const rest = freeze.calc(m, goal, vnDate()).frozen; // ngày đã dùng vé nghỉ không làm đứt chuỗi
   const used = new Set();
   for (const [i, d] of dates.entries()) {
     const x = m.get(d), nd = dates[i + 1];
@@ -145,7 +147,7 @@ export function computeAchievements(m) {
     if (!nd || monthStart(nd) !== monthStart(d)) { const s = monthStart(d), a = aggregate(m, s, monthEnd(s)); t.mq += monthlyFor(s).filter(q => isDone(q, a)).length; }
     KEYS.forEach(k => { t[k] += x[k] || 0; });
     if (x.sec > 0) t.days++;
-    if (x.sec >= goal) { run = prevGoal === addDays(d, -1) ? run + 1 : 1; prevGoal = d; t.streak = Math.max(t.streak, run); }
+    if (freeze.reached(x, goal)) { run = freeze.follows(prevGoal, d, rest) ? run + 1 : 1; prevGoal = d; t.streak = Math.max(t.streak, run); }
     if (dailyFor(d).every(def => isDone(def, x))) t.cups++;
     xp += xpOf(x); t.xp = xp; t.level = levelOf(xp).L;
     for (const a of ACHIEVEMENTS) { const v = a.stat(t); a.tiers.forEach((th, i) => { if (when[a.id][i] == null && v >= th) when[a.id][i] = d; }); }

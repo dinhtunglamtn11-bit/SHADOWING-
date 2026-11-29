@@ -1,5 +1,7 @@
 // Nhiệm vụ: hôm nay / tuần / tháng, bảng thành tựu (huy hiệu) và thống kê thói quen học (giờ Việt Nam).
 import { $, esc, bus, toast, vnDate, vnHour, addDays, LANGS } from './util.js';
+import * as freeze from './freeze.js';
+import * as stamp from './stamp.js';
 import { mountFlame, openGallery, checkMilestone } from './streakfx.js';
 import * as tracker from './tracker.js';
 import { prefs, savePrefs } from './prefs.js';
@@ -19,21 +21,17 @@ const xu = () => tr('xu'); // chữ không dấu nên bộ dịch tự động b
 let active = false;
 export const levelOf = A.levelOf;
 
-function streak(m) {
-  const goal = (prefs.goalMin || 15) * 60;
-  const ok = d => (m.get(d)?.sec || 0) >= goal;
-  let d = vnDate(), n = 0;
-  if (!ok(d)) d = addDays(d, -1);
-  while (ok(d)) { n++; d = addDays(d, -1); }
-  return n;
-}
+// chuỗi hiện tại và chuỗi dài nhất, có tính vé nghỉ (xem freeze.js)
+const fz = m => freeze.calc(m, (prefs.goalMin || 15) * 60, vnDate());
+const streak = m => fz(m).days;
 
 // chuỗi dài nhất từng đạt (để mở lại cảnh các mốc cũ)
-function longest(m) {
-  const goal = (prefs.goalMin || 15) * 60;
-  let best = 0, run = 0, prev = '';
-  for (const d of [...m.keys()].sort()) { if ((m.get(d)?.sec || 0) < goal) continue; run = prev && addDays(prev, 1) === d ? run + 1 : 1; prev = d; if (run > best) best = run; }
-  return best;
+const longest = m => fz(m).best;
+
+// dòng giải thích vé nghỉ (bấm vào ô vé)
+function ticketInfo(f) {
+  return `🎟 Vé nghỉ: ${f.tickets}/${freeze.MAX}. Nghỉ ngày nào vé tự dùng, chuỗi vẫn giữ. ` +
+    (f.tickets >= freeze.MAX ? 'Đã đủ vé.' : `Đạt mục tiêu thêm ${f.toNext} ngày liên tiếp để được 1 vé.`);
 }
 
 // ghi nhận nhiệm vụ thêm vừa xong và báo số xu
@@ -50,6 +48,9 @@ export function updateBadge() {
   const ds = A.dailyFor(today), done = ds.filter(q => A.isDone(q, t)).length;
   $('#qBadge').textContent = `${done}/${ds.length}`;
   $('#qBadge').classList.toggle('full', done === ds.length);
+  try { // báo một lần khi vé vừa cứu chuỗi
+    if (fz(m).usedYesterday && localStorage.getItem('fzSeen') !== today) { localStorage.setItem('fzSeen', today); toast('🎟 Hôm qua đã dùng 1 vé nghỉ, chuỗi ngày vẫn giữ', 4500); }
+  } catch { /* bỏ qua */ }
   const fresh = A.newlyUnlocked(A.computeAchievements(m));
   fresh.slice(0, 3).forEach((u, i) => setTimeout(() => toast(`🏅 Thành tựu mới: ${u.def.name} (${A.TIER_NAME[u.tier]})`, 4200), i * 600));
 }
@@ -119,14 +120,32 @@ function extraGroup(m, kind, date) {
     defs.map(d => questCard(d, ctx, `+${d.coins} ${xu()}`, has(d.id))).join('') + allRow(done === defs.length, all));
 }
 
+// ---------- khung “Giữ chuỗi hôm nay”: đủ một trong hai là được ----------
+function keepBox(t, goalMin) {
+  const ok = freeze.reached(t, goalMin * 60), qg = freeze.qGoal();
+  const line = (icon, label, v, goal, go, btn) => `<div class="keep-row"><span class="keep-l">${icon} <span>${label}</span> <b class="gt">${Math.min(v, goal)}/${goal}</b></span>
+      <span class="prog"><i style="width:${Math.min(100, Math.round(100 * v / goal))}%"></i></span><button type="button" class="btn" data-keep="${go}">${btn}</button></div>`;
+  return `<div class="keep ${ok ? 'done' : ''}"><div class="keep-head"><b>🔥 <span class="gt">STREAK</span></b>${!ok && qg ? '<span class="dim">đủ 1 trong 2</span>' : ''}</div>${stamp.html(ok, t.date)}
+    ${line('⏱', 'Phút học', Math.floor((t.sec || 0) / 60), goalMin, 'video', '▶ Video')}
+    ${qg ? line('🧩', 'Câu và thẻ', freeze.qDone(t), qg, 'quiz', '🧩 Làm bài') : ''}</div>`;
+}
+const stampNow = () => stamp.once(document.querySelector('#questBody .keep'), vnDate());
+function keepGo(kind) {
+  bus.emit('nav', kind === 'video' ? 'library' : 'review');
+  setTimeout(() => document.querySelector(kind === 'video' ? '#libTabs button[data-t="video"]' : '#rvTabs button[data-t="quiz"]')?.click(), 60);
+}
+
 // ---------- từng tab ----------
 function todayTab(m, today) {
   const t = m.get(today) || A.blankDay(today), ds = A.dailyFor(today), done = ds.filter(q => A.isDone(q, t)).length, goalMin = prefs.goalMin || 15;
   const langs = LANGS.map(l => [l, Math.ceil((t.l[l.id] || 0) / 60)]).filter(x => x[1] > 0).map(([l, mn]) => `<span class="chip">${l.short} ${mn}′</span>`).join('') || '<span class="dim">Chưa học hôm nay</span>';
   return `<div class="qhead">
       <div><div class="dim">Giờ Việt Nam (UTC+7)</div><h2>Hôm nay ${today.slice(8)}/${today.slice(5, 7)} · ${String(vnHour()).padStart(2, '0')}h</h2></div>
-      <button type="button" class="streak stk-btn" id="stkBtn" title="Xem ngọn lửa và các mốc chuỗi ngày"><canvas id="stkFlame" width="28" height="36" aria-hidden="true"></canvas> <b>${streak(m)}</b><span class="sl">ngày liên tiếp<br><span class="dim">đạt mục tiêu thời gian</span></span></button>
+      <button type="button" class="streak stk-btn" id="stkBtn" title="Xem ngọn lửa và các mốc chuỗi ngày"><canvas id="stkFlame" width="28" height="36" aria-hidden="true"></canvas> <b>${streak(m)}</b><span class="sl">ngày liên tiếp<br><span class="dim">đạt mục tiêu ngày</span></span></button>
+      <button type="button" class="btn fz-btn" id="fzBtn" title="Vé nghỉ giữ chuỗi ngày">🎟 <b class="gt">${fz(m).tickets}/${freeze.MAX}</b> <span>vé nghỉ</span></button>
     </div>
+    ${fz(m).usedYesterday ? '<div class="fz-used">🎟 Hôm qua đã dùng 1 vé nghỉ, chuỗi ngày vẫn giữ.</div>' : ''}
+    ${keepBox(t, goalMin)}
     <div class="dim" style="margin:2px">Mỗi ngày có bộ nhiệm vụ khác nhau (nhiệm vụ thời gian luôn có). Bấm vào từng nhóm để xem.</div>
     ${calendar.todayHtml()}
     ${group('day-main', '📋 Nhiệm vụ chính', done, ds.length, done * 8 + (done === ds.length ? 20 : 0), ds.length * 8 + 20, ds.map(q => questCard(q, t, `+8 ${xu()}`)).join('') + allRow(done === ds.length, 20))}
@@ -134,7 +153,8 @@ function todayTab(m, today) {
     ${habitHtml()}
     ${done === ds.length ? '<div class="allDone">🎉 Hoàn thành hết nhiệm vụ hôm nay!</div>' : `<div class="dim" style="margin:6px 2px">Còn ${ds.length - done} nhiệm vụ nữa.</div>`}
     <div class="row" style="margin:10px 0"><span class="dim">Hôm nay theo ngôn ngữ:</span>${langs}</div>
-    <div class="row"><label class="dim">Mục tiêu mỗi ngày <input id="goalMin" type="number" min="1" max="600" value="${goalMin}" style="width:64px"> phút</label></div>`;
+    <div class="row"><label class="dim">Mục tiêu mỗi ngày <input id="goalMin" type="number" min="1" max="600" value="${goalMin}" style="width:64px"> phút</label>
+      <label class="dim">hoặc làm đủ <input id="goalQ" type="number" min="0" max="999" value="${freeze.qGoal()}" style="width:64px" title="Số câu bài tập cộng thẻ ôn. 0 = chỉ tính phút"> câu và thẻ</label></div>`;
 }
 
 function periodTab(m, today, kind) {
@@ -309,7 +329,7 @@ function render() {
     ${tabBar()}
     ${body}`;
   const fl = $('#stkFlame');
-  if (fl) { const days = streak(m); mountFlame(fl, days); $('#stkBtn').onclick = () => openGallery(days, longest(m)); if (active) setTimeout(() => checkMilestone(days), 300); }
+  if (fl) { const days = streak(m); mountFlame(fl, days); $('#stkBtn').onclick = () => openGallery(days, longest(m)); $('#fzBtn').onclick = () => toast(ticketInfo(fz(m)), 6500); if (active) setTimeout(() => checkMilestone(days), 300); if (active) stampNow(); }
   updateBadge();
 }
 
@@ -339,8 +359,10 @@ export function init() {
     if (e.target.matches?.('.jqs')) jqOpen = e.target.open;
     if (e.target.matches?.('.qgroup')) openG[e.target.open ? 'add' : 'delete'](e.target.dataset.qg);
   }, true);
+  $('#questBody').addEventListener('click', e => { const b = e.target.closest('[data-keep]'); if (b) keepGo(b.dataset.keep); const st = e.target.closest('[data-stamp]'); if (st) stamp.press(st.closest('.keep')); });
   $('#questBody').addEventListener('change', e => {
     if (e.target.matches('.jq')) { const qs = [...jqs()]; qs[+e.target.dataset.jq] = e.target.value.trim(); prefs.journalQs = qs.filter(Boolean).length ? qs.filter(Boolean) : [...DEFAULT_JQ]; savePrefs(); render(); return; }
+    if (e.target.id === 'goalQ') { prefs.goalQ = Math.max(0, Math.min(999, Math.round(+e.target.value || 0))); savePrefs(); render(); return; }
     if (e.target.id === 'goalMin') { prefs.goalMin = Math.max(1, Math.min(600, +e.target.value || 15)); savePrefs(); render(); }
   });
   bus.on('show', v => { active = v === 'quest'; if (active) render(); });

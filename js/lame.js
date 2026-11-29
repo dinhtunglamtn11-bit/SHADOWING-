@@ -85,9 +85,9 @@ async function redrawAll() { await Promise.all([refresh(), drawPreview().catch((
 
 export function init() {
   edge = document.createElement('canvas'); edge.id = 'lameEdge'; edge.hidden = true; edge.setAttribute('role', 'button'); edge.setAttribute('aria-label', 'Lame');
-  edge.addEventListener('click', () => fx.tap()); // chạm vào chỉ có biểu cảm, động tác và câu thoại (vào Passport bằng thanh điều hướng)
+  edge.addEventListener('click', e => fx.tap(e)); // chạm vào chỉ có biểu cảm, động tác và câu thoại (vào Passport bằng thanh điều hướng)
   document.body.append(edge);
-  fx.init({ edge, repaint: paintNow, eq: () => passport.getEq(), items: () => items });
+  fx.init({ edge, repaint: paintNow, eq: () => passport.getEq(), items: () => items, lib: () => L });
   bus.on('show', () => refresh());
   bus.on('lame', () => redrawAll());
   bus.on('settingsOpen', () => { drawPreview().catch(() => {}); drawSlots().catch(() => {}); drawSay(); });
