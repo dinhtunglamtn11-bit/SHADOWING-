@@ -1955,4 +1955,8 @@ export default {
   "6 tháng": "6 months",
   "1 năm": "1 year",
   "Bạn": "You",
+  "Động viên": "Encouragement",
+  "Lời chúc": "Wishes",
+  "Suy ngẫm": "Reflection",
+  "Thơ": "Poem",
 }

@@ -1961,4 +1961,8 @@ export default {
   "6 months": "6个月",
   "1 year": "1年",
   "You": "你",
+  "Encouragement": "鼓励",
+  "Wishes": "祝福",
+  "Reflection": "思考",
+  "Poem": "诗",
 }

@@ -4,10 +4,16 @@
 import { esc, uid, vnDate, addDays, toast } from './util.js';
 import * as store from './store.js';
 import * as sfx from './sfx.js';
-import { STARTERS, CATS, LETTER_PROMPT, NEWS_PROMPT } from './mail-data.js';
+import { STARTERS, CATS, LETTER_TYPES, LETTER_PROMPT, NEWS_PROMPT } from './mail-data.js';
+import { drawArt } from './mail-art.js';
 
 const off = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
-const TYPE = { story: ['📖', 'Câu chuyện'], msg: ['💌', 'Lời nhắn'], proverb: ['🪷', 'Châm ngôn'], self: ['⏳', 'Thư mình gửi'] };
+// bộ giấy của lá thư: thư tự hẹn dùng giấy riêng, loại lạ thì coi như lời nhắn
+const styleOf = x => LETTER_TYPES[x.kind === 'self' ? 'self' : x.type] || LETTER_TYPES.msg;
+function dress(el, st) { // gắn màu và họa tiết cho tờ thư hoặc phong bì
+  const v = { paper: st.paper, ink: st.ink, band: st.band, line: st.line, tile: st.tile, 'env-back': st.env[0], 'env-front': st.env[1], 'env-flap': st.env[2], seal: st.seal[0], 'seal-d': st.seal[1] };
+  for (const k in v) el.style.setProperty('--' + k, v[k]);
+}
 const dmy = d => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 const longDate = d => `${['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'][new Date(d + 'T00:00:00Z').getUTCDay()]}, ngày ${+d.slice(8)} tháng ${+d.slice(5, 7)} năm ${d.slice(0, 4)}`;
 const hash = t => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
@@ -45,10 +51,14 @@ export function deliver() {
 }
 
 // ---------- đọc cú pháp nhập ----------
-const TYPE_OF = t => (/truyện|chuyện|story/i.test(t) ? 'story' : /ngôn|ngữ|proverb|quote/i.test(t) ? 'proverb' : 'msg');
+const KINDS = [[/chúc|wish/i, 'wish'], [/động viên|cổ vũ|encourag/i, 'cheer'], [/bài học|mẹo|lesson|tip/i, 'lesson'], [/suy ngẫm|suy nghĩ|câu hỏi|reflect/i, 'think'], [/thơ|poem/i, 'poem'], [/truyện|chuyện|story/i, 'story'], [/ngôn|ngữ|proverb|quote/i, 'proverb']];
+const TYPE_OF = t => (KINDS.find(([re]) => re.test(t)) || [0, 'msg'])[1];
 export function parseLetters(text) {
-  return String(text).normalize('NFC').replace(/\r/g, '').split(/^\s*={2,}\s*THƯ\s*={2,}\s*$/im).slice(1).map(block => {
-    const b = block.split(/^\s*={2,}\s*HẾT\s*={2,}\s*$/im)[0], at = b.search(/^\s*Nội dung\s*:/im);
+  const chunks = String(text).normalize('NFC').replace(/\r/g, '').replace(/^\s*```.*$/gm, '')
+    .split(/^\s*={2,}\s*(?:THƯ|HẾT)\s*={2,}\s*$/im)
+    .flatMap(c => ((c.match(/^\s*Nội dung\s*:/gim) || []).length > 1 ? c.split(/(?=^[ \t]*Loại\s*:)/im) : [c]));
+  return chunks.map(b => {
+    const at = b.search(/^\s*Nội dung\s*:/im);
     if (at < 0) return null;
     const head = b.slice(0, at), body = b.slice(at).replace(/^\s*Nội dung\s*:[ \t]*\n?/i, '').trim();
     const field = n => (head.match(new RegExp('^\\s*' + n + '\\s*:\\s*(.+)$', 'im')) || [])[1]?.trim() || '';
@@ -70,6 +80,9 @@ export function parseNews(text) {
   }).filter(Boolean);
 }
 
+// mỗi lần thêm là đúng một tờ báo mới: dán nhiều khối thì gộp các mục vào một tờ
+export const oneNews = list => (list.length ? [{ ...list[0], sections: list.flatMap(x => x.sections) }] : []);
+
 // ---------- hình ----------
 // hộp thư pixel: có thư mới thì cờ đỏ dựng lên
 export function boxSvg(up) {
@@ -81,32 +94,6 @@ export function boxSvg(up) {
     ${r(10, 16, 12, 2, '#2d1f47')}${up ? r(11, 18, 10, 5, '#fff6dc') + r(11, 18, 2, 2, '#d9c9a0') + r(19, 18, 2, 2, '#d9c9a0') + r(15, 20, 2, 2, '#e8454d') : ''}
     <g class="mflag">${flag}</g></svg>`;
 }
-const INK = '#3a2f22';
-function drawArt(cv, kind) { // tranh khắc đơn sắc kiểu báo in cho từng chuyên mục
-  const g = cv.getContext('2d'), R = (x, y, w, h, c = INK) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, MID = '#8a7a62', L = '#cbbd9d';
-  const circle = (cx, cy, r, c) => { for (let y = -r; y <= r; y++) { const h = Math.floor(Math.sqrt(r * r - y * y)); R(cx - h, cy + y, h * 2 + 1, 1, c); } };
-  g.clearRect(0, 0, 96, 56);
-  for (let y = 0; y < 56; y += 3) for (let x = (y % 2) * 2; x < 96; x += 4) R(x, y, 1, 1, L); // nền chấm in
-  R(2, 50, 92, 2);
-  if (kind === 'city') { [[8, 30], [22, 18], [38, 36], [52, 24], [68, 12], [82, 32]].forEach(([x, y], i) => { R(x, y, 11, 50 - y, i % 2 ? MID : INK); for (let k = y + 3; k < 46; k += 5) { R(x + 2, k, 2, 2, L); R(x + 7, k, 2, 2, L); } }); }
-  else if (kind === 'globe') { circle(48, 26, 22, INK); circle(48, 26, 20, L); R(34, 14, 14, 9, MID); R(46, 28, 16, 11, MID); R(28, 30, 8, 6, MID); for (const y of [16, 26, 36]) R(28, y, 40, 1); R(48, 6, 1, 40); }
-  else if (kind === 'chart') { [[14, 36], [30, 28], [46, 32], [62, 18], [78, 8]].forEach(([x, y]) => R(x, y, 10, 50 - y, MID)); for (let i = 0; i < 70; i++) R(14 + i, 40 - Math.round(i * 0.5) + (i % 14 < 7 ? 0 : 3), 2, 2); R(82, 6, 8, 2); R(88, 6, 2, 8); }
-  else if (kind === 'flask') { R(40, 6, 16, 4); R(44, 10, 8, 14); for (let i = 0; i < 22; i++) R(44 - i, 24 + i, 8 + i * 2, 1, i > 9 ? MID : L); R(22, 46, 52, 4); for (const [x, y] of [[46, 34], [54, 40], [38, 42], [50, 16]]) R(x, y, 3, 3); }
-  else if (kind === 'screen') { R(20, 8, 56, 32); R(24, 12, 48, 24, L); for (let i = 0; i < 4; i++) R(28, 15 + i * 5, 14 + (i * 11) % 22, 2, MID); R(44, 40, 8, 6); R(32, 46, 32, 3); }
-  else if (kind === 'temple') { for (let i = 0; i < 3; i++) { const y = 8 + i * 12; R(30 - i * 6, y + 4, 36 + i * 12, 3); R(34 - i * 6, y + 1, 28 + i * 12, 3, MID); R(36 - i * 4, y + 7, 24 + i * 8, 6, L); R(40 - i * 4, y + 7, 3, 6); R(53 + i * 4, y + 7, 3, 6); } R(46, 4, 4, 5); }
-  else if (kind === 'ball') { circle(48, 28, 20, INK); circle(48, 28, 18, L); R(43, 23, 11, 10); R(46, 10, 5, 6); R(30, 24, 6, 7); R(60, 24, 6, 7); R(38, 40, 6, 5); R(55, 40, 6, 5); }
-  else if (kind === 'book') { R(16, 14, 31, 34); R(49, 14, 31, 34); R(19, 17, 26, 28, L); R(51, 17, 26, 28, L); for (let i = 0; i < 5; i++) { R(22, 21 + i * 5, 20, 1); R(54, 21 + i * 5, 20, 1); } R(47, 12, 2, 38, MID); }
-  else if (kind === 'heart') { circle(38, 22, 11, INK); circle(58, 22, 11, INK); for (let i = 0; i < 20; i++) R(28 + i, 26 + i, 41 - i * 2, 1); R(26, 28, 14, 2, L); R(40, 22, 3, 14, L); R(43, 30, 3, 10, L); R(46, 28, 24, 2, L); }
-  else if (kind === 'plane') { // thân ngang, cánh và đuôi xuôi về sau
-    R(18, 27, 56, 7); R(74, 28, 5, 5); R(79, 29, 3, 3); for (let x = 62; x < 72; x += 4) R(x, 29, 2, 2, L);
-    for (let i = 0; i < 18; i++) { R(48 - i, 26 - i, 13 - Math.floor(i / 3), 1, MID); R(48 - i, 34 + Math.min(i, 14), 13 - Math.floor(i / 3), 1, MID); }
-    for (let i = 0; i < 11; i++) R(24 - i, 27 - i, 7, 1); for (let i = 0; i < 4; i++) R(3 + i * 4, 30, 2, 2);
-  }
-  else if (kind === 'music') { R(28, 12, 4, 30); R(62, 6, 4, 30); R(32, 10, 30, 5, MID); circle(24, 42, 7, INK); circle(58, 36, 7, INK); for (const [x, y] of [[78, 14], [12, 18], [82, 36]]) { R(x, y - 3, 1, 7); R(x - 3, y, 7, 1); } }
-  else if (kind === 'tree') { R(45, 30, 7, 20); circle(48, 20, 15, INK); circle(36, 26, 9, MID); circle(60, 26, 9, MID); for (const [x, y] of [[44, 14], [54, 22], [36, 24], [60, 28]]) R(x, y, 3, 3, L); R(20, 46, 4, 4, MID); R(70, 44, 3, 6, MID); }
-  else if (kind === 'house') { for (let i = 0; i < 18; i++) R(48 - i * 2, 8 + i, 1 + i * 4, 1); R(20, 26, 57, 24, MID); R(42, 34, 13, 16); R(26, 31, 10, 9, L); R(61, 31, 10, 9, L); R(64, 8, 6, 12); }
-  else { circle(48, 20, 14, INK); circle(48, 20, 6, L); for (let i = 0; i < 16; i++) R(41 + i / 2, 32 + i, 15 - i, 1); }
-}
 
 // ---------- hoạt cảnh mở thư ----------
 function dialog(cls) {
@@ -117,15 +104,16 @@ function dialog(cls) {
 function letterView(d, id) {
   const x = inbox().find(l => l.id === id);
   if (!x) { d.close(); return; }
-  const [icon, label] = TYPE[x.kind === 'self' ? 'self' : x.type] || TYPE.msg;
+  const st = styleOf(x);
   d.className = 'mail-dlg read';
   d.innerHTML = `<article class="ml-paper">
-      <div class="ml-meta"><span>${icon} <span>${label}</span></span><span class="gt">${dmy(x.date)}</span></div>
+      <div class="ml-meta"><span>${st.icon} <span>${st.name}</span></span><span class="gt">${dmy(x.date)}</span></div>
       <h3 class="gt">${esc(x.title)}</h3>
       <div class="ml-body gt">${esc(x.body)}</div>
       <div class="ml-sign gt">— ${esc(x.kind === 'self' ? 'Chính bạn, ' + dmy(vnDate(x.created)) : x.from)}</div>
       <div class="ml-acts"><button type="button" class="btn" data-fav>${x.fav ? '★ Đã thích' : '☆ Yêu thích'}</button><button type="button" class="btn" data-del>🗑 Xóa</button><button type="button" class="btn primary" data-x>Đóng</button></div>
     </article>`;
+  dress(d.querySelector('.ml-paper'), st);
   d.onclick = e => {
     if (e.target === d || e.target.closest('[data-x]')) d.close();
     else if (e.target.closest('[data-fav]')) { store.put('mail', id, { fav: !store.get('mail', id).fav }); sfx.fx('chime'); letterView(d, id); }
@@ -144,6 +132,7 @@ export function openLetter(id, from) {
   d.innerHTML = `<div class="ml-stage"><div class="ml-env">
       <div class="ml-back"></div><div class="ml-sheet"><i></i><i></i><i></i><i></i></div><div class="ml-front"></div><div class="ml-flap"></div>
       <div class="ml-seal"><i class="a"></i><i class="b"></i></div></div></div>`;
+  dress(d.querySelector('.ml-env'), styleOf(x)); // phong bì cùng màu với giấy bên trong
   const q = s => d.querySelector(s), env = q('.ml-env'), timers = [], wait = (ms, f) => timers.push(setTimeout(f, ms));
   let done = false;
   const finish = skipped => { if (done) return; done = true; timers.forEach(clearTimeout); if (skipped) sfx.fx('page'); letterView(d, id); };
@@ -169,11 +158,12 @@ export function openNews(id) {
   const x = store.get('mail', id);
   if (!x || x.deleted) return;
   if (!x.readAt) store.put('mail', id, { readAt: Date.now() });
+  const seen = {}, arts = x.sections.map(s => { const a = CATS[s.cat].art, n = (seen[s.cat] = (seen[s.cat] ?? -1) + 1); return a[(hash(id + s.cat) + n) % a.length]; });
   const d = dialog('paper');
   const sec = (s, i) => `<section class="np-sec${i === 0 ? ' lead' : ''}">
       <div class="np-cat"><span>${CATS[s.cat].icon}</span> <span class="gt">${s.cat}</span></div>
       <h3 class="gt">${esc(s.title)}</h3>
-      <canvas class="np-art" width="96" height="56" data-art="${CATS[s.cat].art}" aria-hidden="true"></canvas>
+      <canvas class="np-art" width="96" height="56" data-art="${arts[i]}" aria-hidden="true"></canvas>
       <div class="np-text gt">${s.text.split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join('')}</div>
     </section>`;
   d.innerHTML = `<article class="np">
@@ -205,9 +195,9 @@ const draft = { title: '', body: '', after: '30', letters: '', news: '' };
 function lettersHtml() {
   const list = inbox().filter(x => !favOnly || x.fav);
   const row = x => {
-    const [icon] = TYPE[x.kind === 'self' ? 'self' : x.type] || TYPE.msg;
-    return `<button type="button" class="ml-row${x.openedAt ? '' : ' new'}" data-letter="${x.id}">
-      <span class="ml-ico">${x.openedAt ? icon : '✉️'}</span>
+    const st = styleOf(x);
+    return `<button type="button" class="ml-row${x.openedAt ? '' : ' new'}" data-letter="${x.id}" style="--band:${st.band};--paper:${st.paper}">
+      <span class="ml-ico">${x.openedAt ? st.icon : '✉️'}</span>
       <span class="ml-info"><b class="gt">${x.openedAt ? esc(x.title) : 'Thư chưa mở'}</b><small><span class="gt">${esc(x.kind === 'self' ? 'Bạn' : x.from)}</span> · <span class="gt">${dmy(x.date)}</span></small></span>
       <span class="ml-star">${x.fav ? '★' : ''}</span></button>`;
   };
@@ -269,7 +259,7 @@ export function panel(el, tab) {
     }
     if (hit('[data-prompt]')) { copy(el, hit('[data-prompt]').dataset.prompt === 'news' ? NEWS_PROMPT : LETTER_PROMPT); return; }
     if (hit('[data-add]')) {
-      const k = hit('[data-add]').dataset.add, items = k === 'news' ? parseNews(draft.news) : parseLetters(draft.letters);
+      const k = hit('[data-add]').dataset.add, items = k === 'news' ? oneNews(parseNews(draft.news)) : parseLetters(draft.letters);
       if (!items.length) { say(el, k === 'news' ? 'Chưa đọc được tờ báo nào: kiểm tra dòng ===BÁO=== và ##[chuyên mục]' : 'Chưa đọc được lá nào: kiểm tra dòng ===THƯ=== và “Nội dung:”', 4500); return; }
       items.forEach((it, i) => store.put('mail', (k === 'news' ? 'news-' : 'q-') + uid() + i, { kind: k === 'news' ? 'news' : 'queue', ...it, created: Date.now() + i, deleted: false, ...(k === 'news' ? { readAt: 0, fav: false } : { usedOn: '' }) }));
       draft[k] = ''; sfx.fx('page'); draw(); say(el, k === 'news' ? `Đã thêm ${items.length} tờ báo` : `Đã thêm ${items.length} lá vào hàng đợi`);

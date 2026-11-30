@@ -1620,3 +1620,32 @@ button.pplane.parked, button.pplane.parked:hover { left: auto; top: auto; right:
 /* biểu tượng trên tờ báo: cao bằng nhau, có nền sáng khi nằm trên nhãn đậm */
 .np-rule .pix, .np-cat .pix, .np-card .pix { height: 13px; width: calc(13px * var(--w) / var(--h)); }
 .np-cat .pxe { background: #f3ead3; padding: 1px 2px; vertical-align: -3px; }
+/* chữ trong Hộp thư: dùng phông thường, không bóng (phông pixel có dấu tiếng Việt chồng bóng rất khó đọc) */
+.ml-paper h3, .ml-imp h4, .ml-info b, .ml-meta { font-family: inherit; text-shadow: none; letter-spacing: 0; }
+.ml-paper h3, .ml-imp h4 { font-weight: 700; line-height: 1.35; }
+.ml-imp h4 { font-size: 18px; }
+.ml-info b { font-size: 17px; font-weight: 700; }
+.ml-meta { font-size: 14px; }
+/* khung nhập và khung viết theo màu giao diện, để chế độ tối không bị chữ nhạt trên nền kem */
+.ml-form, .ml-imp { background: var(--panel); color: var(--text); border-color: var(--ink); }
+.ml-imp h4 { color: var(--text); }
+.ml-imp .dim, .ml-form .dim { color: var(--text); opacity: .8; }
+#uiDlg .uigb .ml-imp h4 { font-family: inherit; font-size: 18px; color: var(--text); margin: 0; }
+.np-sec.lead .np-text p + p { clear: left; }
+
+/* ---------- giấy thư theo loại: khung họa tiết, chữ nằm trên giấy trơn ---------- */
+.ml-paper { border: 14px solid transparent; background: linear-gradient(var(--paper, #fffdf2), var(--paper, #fffdf2)) padding-box, var(--tile, none) repeat border-box; outline: 3px solid #2d1f47; }
+.ml-paper h3 { color: var(--ink, #2d1f47); }
+.ml-paper > .ml-body { background: repeating-linear-gradient(transparent 0 29px, var(--line, #e6dcc0) 29px 30px) local; }
+.ml-paper .ml-meta { color: var(--ink, #3a2f22); opacity: 1; font-weight: 700; }
+.ml-paper .ml-sign { color: var(--ink, #3a2f22); }
+@media (orientation: landscape) and (min-width: 640px) { .ml-paper > .ml-body { border-left-color: var(--band, #e0a3a3); } }
+@media (max-height: 520px) and (orientation: landscape) { .ml-paper { border-width: 9px; } }
+.ml-env .ml-back { background: var(--env-back, #d9b978); }
+.ml-env .ml-front { background: var(--env-front, #f0d596); }
+.ml-env .ml-flap { background: var(--env-flap, #e8c880); }
+.ml-env .ml-seal i { background: var(--seal, #c8283c); border-color: var(--seal-d, #7a1526); }
+.ml-env .ml-sheet { background: var(--paper, #fffdf2); }
+button.ml-row, button.ml-row:hover { border-left: 12px solid var(--band, #2d1f47); background: var(--paper, #fff6dc); }
+button.ml-row.new { box-shadow: inset 0 0 0 2px var(--band, #e8a72c); }
+@media (max-width: 430px) { .ml-paper { border-width: 10px; padding: 14px 12px; } .ml-paper .ml-acts, .np .ml-acts { flex-wrap: nowrap; gap: 6px; } .ml-paper .ml-acts .btn, .np .ml-acts .btn { padding-left: 8px; padding-right: 8px; white-space: nowrap; min-width: 0; } }
