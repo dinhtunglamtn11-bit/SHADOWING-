@@ -224,12 +224,12 @@ function achTab(m) {
     const pct = x.next != null ? Math.min(100, Math.round(100 * (x.value - x.prev) / (x.next - x.prev))) : 100;
     const pips = A.TIERS.map((t, i) => `<i class="pip ${t} ${x.when[i] ? 'on' : ''}" title="${tr(A.TIER_NAME[t])}: ${x.when[i] ? x.when[i].slice(8) + '/' + x.when[i].slice(5, 7) + '/' + x.when[i].slice(0, 4) : d.tiers[i] + ' ' + tr(d.unit)}"></i>`).join('');
     return `<div class="ach ${x.got ? 'got' : 'lock'} ${tier}" title="${esc(d.desc)}"><div class="abadge">${badge(tier, d.glyph)}</div><b>${esc(d.name)}</b>
-      <small class="dim">${x.got ? A.TIER_NAME[tier] : 'Chưa mở khóa'}</small><div class="prog"><i style="width:${pct}%"></i></div><small class="ainfo">${nextTxt}</small><div class="pips">${pips}</div></div>`;
+      ${x.got ? '' : '<small class="dim">Chưa mở khóa</small>'}<div class="prog"><i style="width:${pct}%"></i></div><small class="ainfo">${nextTxt}</small><div class="pips">${pips}</div></div>`;
   };
   return `<div class="qhead"><div><div class="dim">Thành tựu dài hạn</div><h2>Huy hiệu ${res.got}/${res.total}</h2></div>
       <div class="streak">${pix('trophy')}<span class="sl">${res.list.filter(x => x.got === A.TIERS.length).length}<br><span class="dim">huy hiệu huyền thoại</span></span></div></div>
     ${records(m)}
-    ${recent.length ? `<div class="row recent"><span class="dim">Mới mở khóa:</span>${recent.map(r => `<span class="chip">${badge(r.tier, r.def.glyph)} ${esc(r.def.name)} · ${A.TIER_NAME[r.tier]}</span>`).join('')}</div>` : '<div class="dim" style="margin:4px 2px">Học đều mỗi ngày để mở khóa huy hiệu Đồng → Bạc → Vàng → Kim cương → Huyền thoại.</div>'}
+    ${recent.length ? `<div class="row recent"><span class="dim">Mới mở khóa:</span>${recent.map(r => `<span class="chip">${badge(r.tier, r.def.glyph)} ${esc(r.def.name)}</span>`).join('')}</div>` : '<div class="dim" style="margin:4px 2px">Học đều mỗi ngày để mở khóa huy hiệu Đồng → Bạc → Vàng → Kim cương → Huyền thoại.</div>'}
     <h3>🏆 Thành tựu lớn</h3><div class="dim" style="margin:2px">Cột mốc tổng hợp, mỗi cái có 5 mức. Chỉ có một cách để mở: học đều đặn trong thời gian dài.</div>
     <div class="achs big">${res.list.filter(x => x.def.big).map(card).join('')}</div>
     <h3>🛂 Con dấu, thử thách và kỷ lục</h3>

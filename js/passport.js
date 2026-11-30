@@ -46,6 +46,12 @@ function load() {
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch { /* bỏ qua */ } dirty = true; clearTimeout(pushT); pushT = setTimeout(pushP, 2000); }
 function pushP() { dirty = false; store.put('prefs', 'passport', { ...P }); }
+// máy này đang giữ nhiều hơn bản đã đồng bộ (lần trước đóng app khi chưa kịp đẩy): đẩy lên lại
+function catchUp() {
+  if (!P.since) return;
+  const r = store.get('prefs', 'passport');
+  if (!r || (P.hw || 0) > (r.hw || 0) || (P.extra || 0) > (r.extra || 0) || P.own.some(id => !(r.own || []).includes(id))) { if (!dirty) save(); }
+}
 function pull() { // gộp với bản từ máy khác: thẻ đã mua lấy hợp, xu cao nhất lấy số lớn hơn
   if (hpull() && active && K) draw();
   const r = store.get('prefs', 'passport'); if (!r) return;
@@ -146,7 +152,7 @@ let lazyT = 0;
 function saveSoon() { // ghi máy ngay, đẩy đồng bộ thưa (đang học số xu đổi liên tục, đẩy mỗi lần sẽ tốn lượt ghi của gói miễn phí)
   try { localStorage.setItem(KEY, JSON.stringify(P)); } catch { /* bỏ qua */ }
   dirty = true;
-  if (!lazyT) lazyT = setTimeout(() => { lazyT = 0; if (dirty) pushP(); }, 60000);
+  if (!lazyT) lazyT = setTimeout(() => { lazyT = 0; if (dirty) pushP(); }, 15000);
 }
 function settle() {
   const e = earned();
@@ -755,7 +761,12 @@ export function init() {
     else if (b.id === 'rvContLib') bus.emit('nav', 'library');
   });
   bus.on('flush', () => { clearTimeout(pushT); clearTimeout(habPushT); if (dirty) pushP(); if (hdirty) hpush(); }); // trước khi sao lưu: đẩy nốt dữ liệu còn chờ vào kho
-  bus.on('store', c => { if ((c === 'prefs' || c === '*') && K) pull(); if (active && K && (c === 'days' || c === '*')) draw(); });
+  bus.on('store', c => { if (c === 'prefs' || c === '*') { pull(); catchUp(); } if (active && K && (c === 'days' || c === '*')) draw(); });
+  // đóng app hay chuyển sang app khác: đẩy ngay phần xu còn đang chờ (trước đây đóng sớm là máy kia không nhận được)
+  const flushNow = () => { clearTimeout(pushT); clearTimeout(lazyT); lazyT = 0; if (dirty) pushP(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushNow(); });
+  addEventListener('pagehide', flushNow);
+  setTimeout(() => { pull(); catchUp(); }, 4000);
   document.addEventListener('click', e => {
     if (!active || !root || !root.contains(e.target)) return;
     const b = e.target.closest('button'); if (!b) return;

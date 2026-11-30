@@ -5,7 +5,6 @@ import * as sfx from './sfx.js';
 
 const off = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TIERS = ['bronze', 'silver', 'gold', 'diamond', 'master'];
-const NAME = { bronze: 'Đồng', silver: 'Bạc', gold: 'Vàng', diamond: 'Kim cương', master: 'Huyền thoại' };
 const GLOW = { bronze: '#e3a066', silver: '#d8deec', gold: '#ffd84d', diamond: '#8fe8ff', master: '#e0a8ff' };
 
 // trả về Promise, xong khi lớp phủ đã đóng
@@ -15,13 +14,13 @@ export function play({ tier, glyph, name }) {
   wrap.className = 'bdg-wrap'; wrap.setAttribute('role', 'status');
   wrap.innerHTML = `<div class="bdg-card">
     <div class="bdg-stage"><i class="bdg-rays"></i><div class="bdg-drop"><div class="bdg-coin"><div class="bdg-face front"></div><div class="bdg-face back"></div></div></div><i class="bdg-shadow"></i></div>
-    <div class="bdg-text"><b>🏅 Thành tựu mới</b><span class="bdg-name">${name}</span><span class="bdg-tier"></span></div>
+    <div class="bdg-text"><b>🏅 Thành tựu mới</b><span class="bdg-name">${name}</span></div>
   </div>`;
   document.body.append(wrap);
-  const $ = s => wrap.querySelector(s), coin = $('.bdg-coin'), front = $('.bdg-face.front'), back = $('.bdg-face.back'), label = $('.bdg-tier');
+  const $ = s => wrap.querySelector(s), coin = $('.bdg-coin'), front = $('.bdg-face.front'), back = $('.bdg-face.back');
   const paintFront = k => { front.innerHTML = badge(TIERS[k], glyph); };
-  const paintBack = k => { back.innerHTML = `${badge(TIERS[k], 'blank')}<span>${NAME[TIERS[k]]}</span>`; };
-  const setTier = k => { label.textContent = NAME[TIERS[k]]; wrap.style.setProperty('--glow', GLOW[TIERS[k]]); };
+  const paintBack = k => { back.innerHTML = badge(TIERS[k], 'blank'); }; // chỉ màu, không ghi chữ
+  const setTier = k => { wrap.style.setProperty('--glow', GLOW[TIERS[k]]); };
   let closed = false, raf = 0;
   const done = new Promise(res => {
     const close = () => { if (closed) return; closed = true; cancelAnimationFrame(raf); wrap.classList.add('out'); setTimeout(() => { wrap.remove(); res(); }, 260); };
