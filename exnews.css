@@ -1799,3 +1799,9 @@ dialog.bp-dlg::backdrop { background: rgba(14, 10, 34, .82); background-image: n
 @media (min-width: 640px) { .bp-main .bp-grid:not(.big) { grid-template-columns: repeat(5, auto); justify-content: space-between; } }
 .bp-k-l5 .bp-stamp .stamp { mix-blend-mode: normal; opacity: 1; filter: drop-shadow(0 0 8px rgba(255, 138, 216, .8)); }
 @media (min-width: 640px) { .bp-k-l5 .bp-main .bp-grid:not(.big) { gap: 6px; } .bp-k-l5 .bp-main .bp-grid:not(.big) .bp-f b { font-size: 13px; } }
+/* nhãn chuyên mục: biểu tượng một màu mực, chữ in giãn, gạch đôi (không còn mảng đen) */
+.np-cat { display: flex; align-items: center; gap: 7px; padding: 0 0 3px; background: none; color: #2a231a; font-weight: 700; font-size: 12px; letter-spacing: 2.5px; border-bottom: 3px double #2a231a; }
+.np-ico { display: block; width: 17px; height: 17px; flex: none; }
+.np-index, .np-icons { display: inline-flex; align-items: center; gap: 8px; }
+.np-index .np-ico, .np-icons .np-ico { width: 15px; height: 15px; color: #4a3f2e; }
+.np-icons b { color: #9c6a00; }

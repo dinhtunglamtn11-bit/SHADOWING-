@@ -5,7 +5,7 @@ import { esc, uid, vnDate, addDays, toast } from './util.js';
 import * as store from './store.js';
 import * as sfx from './sfx.js';
 import { STARTERS, CATS, LETTER_TYPES, LETTER_PROMPT, NEWS_PROMPT } from './mail-data.js';
-import { drawArt } from './mail-art.js';
+import { drawArt, catIcon } from './mail-art.js';
 
 const off = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 // bộ giấy của lá thư: thư tự hẹn dùng giấy riêng, loại lạ thì coi như lời nhắn
@@ -162,7 +162,7 @@ export function openNews(id) {
   const seen = {}, arts = x.sections.map(s => { const a = CATS[s.cat].art, n = (seen[s.cat] = (seen[s.cat] ?? -1) + 1); return a[(hash(id + s.cat) + n) % a.length]; });
   const d = dialog('paper');
   const sec = (s, i) => `<section class="np-sec${i === 0 ? ' lead' : ''}">
-      <div class="np-cat"><span>${CATS[s.cat].icon}</span> <span class="gt">${s.cat}</span></div>
+      <div class="np-cat">${catIcon(s.cat)}<span class="gt">${s.cat}</span></div>
       <h3 class="gt">${esc(s.title)}</h3>
       <canvas class="np-art" width="96" height="56" data-art="${arts[i]}" aria-hidden="true"></canvas>
       <div class="np-text gt">${s.text.split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join('')}</div>
@@ -170,7 +170,7 @@ export function openNews(id) {
   d.innerHTML = `<article class="np">
       <div class="np-top"><span class="gt">${esc(longDate(x.date))}</span><button type="button" class="btn" data-x aria-label="Đóng">✕</button></div>
       <h1 class="gt">${esc(x.name)}</h1>
-      <div class="np-rule"><span class="gt">${dmy(x.date)}</span><span class="gt">${x.sections.map(s => CATS[s.cat].icon).join(' ')}</span><span>${x.sections.length} mục</span></div>
+      <div class="np-rule"><span class="gt">${dmy(x.date)}</span><span class="np-index">${x.sections.map(s => catIcon(s.cat)).join('')}</span><span>${x.sections.length} mục</span></div>
       <div class="np-cols" style="--cols:${Math.max(1, Math.min(3, x.sections.length - 1))}">${x.sections.map(sec).join('')}</div>
       <div class="ml-acts"><button type="button" class="btn" data-fav>${x.fav ? '★ Đã thích' : '☆ Yêu thích'}</button><button type="button" class="btn" data-del>🗑 Xóa</button><button type="button" class="btn primary" data-x>Đóng</button></div>
     </article>`;
@@ -218,7 +218,7 @@ function newsHtml() {
   return list.length ? `<div class="np-grid">${list.map(x => `<button type="button" class="np-card${x.readAt ? '' : ' new'}" data-news="${x.id}">
       <b class="gt">${esc(x.name)}</b><small class="gt">${dmy(x.date)}</small>
       <span class="np-line gt">${esc(x.sections[0].title)}</span>
-      <span class="np-icons gt">${x.sections.map(s => CATS[s.cat].icon).slice(0, 6).join(' ')}${x.fav ? ' ★' : ''}</span></button>`).join('')}</div>`
+      <span class="np-icons">${x.sections.slice(0, 6).map(s => catIcon(s.cat)).join('')}${x.fav ? '<b class="gt">★</b>' : ''}</span></button>`).join('')}</div>`
     : '<div class="ml-empty">Chưa có tờ báo nào. Dán số đầu tiên ở Cài đặt → Nhập bài Mail.</div>';
 }
 function importHtml() {

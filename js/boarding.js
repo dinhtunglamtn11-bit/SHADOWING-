@@ -15,6 +15,8 @@ import { busy } from './planes.js';
 const VN = 7 * 3600e3, LOOK_BACK = 7, IDLE = 10 * 60e3;
 const off = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hm = ms => (ms ? new Date(ms + VN).toISOString().slice(11, 16) : '--:--');
+// giờ đi / giờ đến: ưu tiên giờ ghi được; ngày chưa ghi (trước khi có vé) thì ước theo giờ có học, đánh dấu “≈”
+const at = (ms, h) => (ms ? hm(ms) : h == null ? '--:--' : `≈${String(h).padStart(2, '0')}:00`);
 const dm = d => `${d.slice(8)}/${d.slice(5, 7)}`;
 
 // ---------- giờ vào, giờ ra ----------
@@ -30,8 +32,10 @@ export function summary(date) {
   const m = tracker.byDate(), x = m.get(date), v = rows(date), goal = (prefs.goalMin || 15) * 60;
   const outs = v.map(r => r.e).filter(Boolean), ins = v.map(r => r.o).filter(Boolean);
   const fz = freeze.calc(m, goal, date);
+  const hours = Object.keys(x?.h || {}).map(Number);
   return {
     date, from: ins.length ? Math.min(...ins) : 0, to: outs.length ? Math.max(...outs) : 0,
+    fromH: hours.length ? Math.min(...hours) : null, toH: hours.length ? Math.max(...hours) : null,
     min: Math.floor((x?.sec || 0) / 60), done: freeze.qDone(x), ok: x?.qc || 0, asked: x?.q || 0,
     streak: fz.days, rest: fz.frozen.has(date), level: freeze.level(x, goal), coins: passport.dayCoins(date),
     studied: freeze.studied(x),
@@ -73,15 +77,142 @@ const BOLT = ico('<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>');
 const CUP = ico('<path d="M4 8h13v3h1a3 3 0 0 1 0 6h-1.5A6 6 0 0 1 11 20H10a6 6 0 0 1-6-6zm13 5v2h1a1 1 0 0 0 0-2zM8 2h1.5v4H8zm4 0h1.5v4H12zM3 21h16v1.5H3z"/>');
 const CROWN = ico('<path d="M3 7l5 4 4-7 4 7 5-4-2 11H5zm2 13h14v2H5z"/>');
 const KINDS = {
-  rest: { name: 'Nghỉ phép', tag: 'Đã dùng vé nghỉ', route: UMB, badge: UMB, seat: 'Võng', perk: 'Hôm ấy bạn nghỉ, chuỗi vẫn được giữ.' },
-  wait: { name: 'Bay chờ', tag: 'Standby', route: PROP, badge: SAND, seat: '--', perk: 'Chuyến sau cất cánh nhé.' },
-  l1: { name: 'Phổ thông', tag: 'Economy', route: PROP, badge: PROP, seat: '32C', perk: 'Hành lý xách tay: một nụ cười.' },
-  l2: { name: 'Ưu tiên', tag: 'Priority', route: PLANE, badge: BOLT, seat: '14A', perk: 'Được đi lối ưu tiên.' },
-  l3: { name: 'Thương gia', tag: 'Business', route: PLANE, badge: CUP, seat: '3A', perk: 'Phòng chờ riêng, có trà nóng.' },
-  l4: { name: 'Hạng nhất', tag: 'First class', route: PLANE, badge: CROWN, seat: '1A', perk: 'Thảm đỏ đón tận cửa máy bay.' },
-  l5: { name: 'Du hành vũ trụ', tag: 'Space flight', route: ROCKET, badge: ROCKET, seat: 'Buồng lái', perk: 'Điểm đến: Mặt Trăng.' },
+  rest: { name: 'Nghỉ phép', tag: 'Đã dùng vé nghỉ', route: UMB, badge: UMB, seat: 'Võng' },
+  wait: { name: 'Bay chờ', tag: 'Standby', route: PROP, badge: SAND, seat: '--' },
+  l1: { name: 'Phổ thông', tag: 'Economy', route: PROP, badge: PROP, seat: '32C' },
+  l2: { name: 'Ưu tiên', tag: 'Priority', route: PLANE, badge: BOLT, seat: '14A' },
+  l3: { name: 'Thương gia', tag: 'Business', route: PLANE, badge: CUP, seat: '3A' },
+  l4: { name: 'Hạng nhất', tag: 'First class', route: PLANE, badge: CROWN, seat: '1A' },
+  l5: { name: 'Du hành vũ trụ', tag: 'Space flight', route: ROCKET, badge: ROCKET, seat: 'Buồng lái' },
 };
 export const kindOf = s => (s.level ? 'l' + s.level : s.rest ? 'rest' : 'wait');
+// dòng quyền lợi cuối vé: mỗi loại 15 câu, đổi theo ngày (cùng một vé xem lại vẫn ra đúng câu cũ)
+export const PERKS = {
+  l1: [
+    'Hành lý xách tay: một nụ cười.',
+    'Ghế cạnh cửa sổ đã để dành.',
+    'Suất ăn nhẹ: một mẩu kiến thức.',
+    'Chuyến bay êm, đáp đúng giờ.',
+    'Hôm nay bạn đã lên được máy bay.',
+    'Phi công khen: lên đúng chuyến.',
+    'Một cốc nước lọc, một ngày trọn.',
+    'Gối cổ cho mượn, trả mai.',
+    'Đủ nhiên liệu cho ngày mai.',
+    'Tai nghe miễn phí, nhớ luyện nghe.',
+    'Khăn ấm trước khi hạ cánh.',
+    'Ngoài cửa sổ có mây đẹp.',
+    'Bước nhỏ cũng là đã đi.',
+    'Dây an toàn thắt chặt, thói quen cũng vậy.',
+    'Vé giá thường, công sức không thường.',
+  ],
+  l2: [
+    'Được đi lối ưu tiên.',
+    'Lên máy bay trước, khỏi chen.',
+    'Hành lý ra băng chuyền đầu tiên.',
+    'Ghế duỗi chân thoải mái.',
+    'Đổi suất ăn theo ý thích.',
+    'Cửa an ninh mở riêng cho bạn.',
+    'Tiếp viên nhớ mặt người chăm.',
+    'Thêm một chiếc bánh quy.',
+    'Wifi trên trời, mạnh bất ngờ.',
+    'Chỗ để hành lý luôn còn trống.',
+    'Hôm nay bạn đi nhanh hơn kế hoạch.',
+    'Được chọn ghế trước mọi người.',
+    'Loa gọi tên: xin mời đi trước.',
+    'Gió xuôi, đến sớm mười phút.',
+    'Dặm thưởng cộng gấp rưỡi.',
+  ],
+  l3: [
+    'Phòng chờ riêng, có trà nóng.',
+    'Ghế ngả sâu, chợp mắt một lát.',
+    'Thực đơn ba món, chọn thoải mái.',
+    'Khăn thơm, nước ép tươi.',
+    'Bàn làm việc rộng giữa tầng mây.',
+    'Cà phê mang tận ghế.',
+    'Bộ chăn gối mới tinh.',
+    'Phòng tắm ở sân bay đã giữ chỗ.',
+    'Đèn đọc sách sáng vừa đủ.',
+    'Món tráng miệng hôm nay: tự hào.',
+    'Cơ trưởng gửi lời chào riêng.',
+    'Xe điện đưa ra tận cổng.',
+    'Tai nghe chống ồn, tập trung hết mức.',
+    'Chỗ ngồi này phải học mới có.',
+    'Áo khoác được treo giúp.',
+  ],
+  l4: [
+    'Thảm đỏ đón tận cửa máy bay.',
+    'Khoang riêng, cửa trượt đóng êm.',
+    'Giường phẳng, chăn lông mềm.',
+    'Đầu bếp nấu riêng một món.',
+    'Xe đón đợi sẵn dưới cầu thang.',
+    'Hoa tươi đặt trên bàn.',
+    'Phi hành đoàn xếp hàng chào.',
+    'Đồ ngủ thêu tên bạn.',
+    'Bồn tắm trên độ cao mười cây số.',
+    'Cả khoang chỉ có tiếng lật sách.',
+    'Quản gia hỏi: mai bay mấy giờ?',
+    'Pháo giấy vàng ở cửa đến.',
+    'Chiếc cúp nhỏ đặt cạnh ghế.',
+    'Đường băng thắp đèn riêng cho bạn.',
+    'Hạng này không bán, chỉ đổi bằng công sức.',
+  ],
+  l5: [
+    'Điểm đến: Mặt Trăng.',
+    'Quá cảnh một vòng Sao Thổ.',
+    'Phi hành gia mới, hạ cánh hoàn hảo.',
+    'Trái Đất vẫy tay từ xa.',
+    'Không trọng lực: mệt mỏi tự bay đi.',
+    'Một ngôi sao mang tên bạn.',
+    'Đài chỉ huy: không ai đuổi kịp.',
+    'Vận tốc thoát ly đã đạt.',
+    'Cắm cờ trên miệng hố số bảy.',
+    'Bữa tối: kem phi hành gia.',
+    'Sao băng xin được đi nhờ.',
+    'Quỹ đạo đẹp, giữ nguyên hướng.',
+    'Ngân Hà mở đường, mời đi.',
+    'Hôm nay bạn vượt tầng khí quyển.',
+    'Tín hiệu từ xa: làm tốt lắm.',
+  ],
+  rest: [
+    'Hôm ấy bạn nghỉ, chuỗi vẫn được giữ.',
+    'Máy bay đỗ, phi công đi ngủ.',
+    'Vé nghỉ đã dùng, không mất chuỗi.',
+    'Nằm võng nghe sóng một hôm.',
+    'Sạc pin cho chuyến sau.',
+    'Nghỉ đúng lúc cũng là giỏi.',
+    'Hôm nay chỉ cần thở thôi.',
+    'Hành lý để yên, người cũng vậy.',
+    'Chuỗi ngày được ai đó trông hộ.',
+    'Một ngày không báo thức.',
+    'Trời đẹp, hợp để không làm gì.',
+    'Đường băng tạm đóng để bảo dưỡng.',
+    'Ghế bãi biển số 12 đã giữ chỗ.',
+    'Sách gấp lại, mai mở tiếp.',
+    'Nghỉ ngơi có phép, không ai trách.',
+  ],
+  wait: [
+    'Chuyến sau cất cánh nhé.',
+    'Cửa ra máy bay vẫn mở ngày mai.',
+    'Lỡ một chuyến, còn nhiều chuyến.',
+    'Phòng chờ hơi đông, mai đi sớm.',
+    'Hôm nay mới chỉ làm thủ tục.',
+    'Thêm vài câu nữa là bay được.',
+    'Máy bay đợi, nhưng không đợi mãi.',
+    'Hành lý đã gói, người chưa đi.',
+    'Bảng điện tử ghi: hoãn đến mai.',
+    'Chỗ của bạn vẫn còn trống.',
+    'Mười câu thôi là có vé thật.',
+    'Đường băng vẫn sáng đèn chờ bạn.',
+    'Không sao, mai là ngày mới.',
+    'Cà phê sân bay đắng, học cho tỉnh.',
+    'Vé chờ không hết hạn quyết tâm.',
+  ],
+};
+// đi lần lượt qua cả danh sách theo bước 7 nên hai ngày liền nhau không trùng câu, 15 ngày mới lặp
+export function perkOf(kind, date) {
+  const list = PERKS[kind], day = Math.floor(Date.parse(date + 'T00:00:00Z') / 864e5);
+  return list[(day * 7 + kind.charCodeAt(kind.length - 1) * 3) % list.length];
+}
 // mã vuông (vé thương gia): ô sinh từ ngày, ba góc có ô định vị
 function qr(text) {
   let h = 2166136261, out = '';
@@ -109,20 +240,20 @@ export function ticketHtml(s) {
       <div class="bp-head"><span class="bp-brand">${PLANE}<span class="gt">LAME AIR</span></span><span class="bp-tag">${K.badge}<span class="gt">${K.tag}</span></span></div>
       <div class="bp-body">
         <div class="bp-route">
-          <div class="bp-end"><b class="gt">${hm(s.from)}</b><small>Mở app lần đầu</small></div>
+          <div class="bp-end"><b class="gt">${at(s.from, s.fromH)}</b><small>Mở app lần đầu</small></div>
           <div class="bp-way"><i></i><span class="bp-fly">${K.route}</span></div>
-          <div class="bp-end"><b class="gt">${hm(s.to)}</b><small>Lần cuối trong ngày</small></div>
+          <div class="bp-end"><b class="gt">${at(s.to, s.toH)}</b><small>Lần cuối trong ngày</small></div>
         </div>
         <div class="bp-grid">${cell('Chuyến', flight)}${cell('Ngày', day)}${cell('Hạng', `<span>${K.name}</span>`)}${cell('Ghế', `<span>${K.seat}</span>`)}${cell('Chuỗi', s.streak)}</div>
         <div class="bp-grid big">${cell('Phút học', s.min)}${cell('Câu và thẻ', s.done)}${cell('Trả lời đúng', s.asked ? `${s.ok}/${s.asked}` : '–')}${cell('Xu trong ngày', '+' + s.coins)}</div>
-        <div class="bp-perk">${K.badge}<span>${K.perk}</span></div>
+        <div class="bp-perk">${K.badge}<span class="gt">${perkOf(k, s.date)}</span></div>
       </div>
       <div class="bp-stamp"></div>
     </div>
     <div class="bp-stub">
       <div class="bp-head"><span class="gt">${flight}</span></div>
       <div class="bp-body">
-        <div class="bp-when gt">${hm(s.from)} → ${hm(s.to)}</div>
+        <div class="bp-when gt">${at(s.from, s.fromH)} → ${at(s.to, s.toH)}</div>
         <div class="bp-grid">${cell('Ngày', dm(s.date))}${cell('Xu', '+' + s.coins)}</div>
         ${code}
       </div>
@@ -259,7 +390,8 @@ export function init() {
   const input = () => { touched = Date.now(); };
   for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, input, { passive: true });
   // chờ đồng bộ một lát rồi mới xét, để máy này biết máy kia đã in vé hay chưa
-  setTimeout(() => { check(); mark(); }, 3500);
+  mark();
+  setTimeout(check, 3500);
   document.addEventListener('visibilitychange', () => {
     mark(Date.now(), document.hidden);
     if (!document.hidden) { touched = Date.now(); if (day && day !== vnDate()) check(); }
