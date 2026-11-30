@@ -78,6 +78,7 @@ const S = [
   ['🔥 Ngọn lửa chuỗi ngày', 'Lửa lớn dần và đổi màu theo số ngày liên tiếp giữ được chuỗi. Mốc 3, 7, 21, 50, 80, 100, 130, 180 ngày mở một cảnh riêng.', 'Chạm vào ngọn lửa ở tab Hôm nay để xem lại các cảnh đã mở.'],
   ['✅ Giữ chuỗi', 'Mỗi ngày đủ MỘT trong hai: số phút mục tiêu (video, ghi âm, đọc ở Thế giới), hoặc đủ số câu bài tập cộng thẻ ôn (mặc định 20).', 'Ví dụ ôn 12 thẻ và làm 8 câu là đủ. Đủ thì khung được đóng dấu ARRIVED (chạm vào dấu để đóng lại). Xem tiến độ ở khung “STREAK”; đổi mức ở cuối tab Hôm nay, đặt 0 để chỉ tính phút.'],
   ['🎟 Vé nghỉ', 'Lỡ một ngày thì vé tự dùng, chuỗi vẫn giữ (ngày nghỉ không được cộng). Có sẵn 1 vé; chuỗi đủ 7 ngày được thêm 1 vé, giữ tối đa 2.', 'Có 2 vé thì nghỉ liền 2 ngày vẫn giữ chuỗi. Nghỉ lâu hơn số vé thì chuỗi về 0, vé vẫn còn.'],
+  ['👤 Ô vuông trên banner', 'Bấm để mở các mục Hôm nay, Lịch, Tổng kết, Nhật ký, Thành tựu.', 'Bấm lại ô vuông hoặc “← Về” để đóng.'],
   ['🌅 Hôm nay', 'Nhiệm vụ trong ngày, chuỗi ngày liên tiếp, thói quen tự đặt.', 'Ví dụ “Ôn 10 thẻ”, “Shadow 20 câu”. Làm xong tự được tính và cộng xu.'],
   ['📆 Lịch', 'Lịch cá nhân và nhắc việc.', 'App chỉ nhắc được khi đang mở. Muốn nhắc cả khi đã đóng app: xuất file .ics vào lịch điện thoại.'],
   ['📈 Tổng kết', 'Nhiệm vụ tuần, tháng, nhìn lại, thống kê thời gian học.', ''],

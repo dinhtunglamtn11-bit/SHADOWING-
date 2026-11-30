@@ -150,6 +150,7 @@ function undoStep() { // lùi một bước tab trong mục đang mở; bỏ qua
   return false;
 }
 const hasStep = () => !!steps[curView()]?.length;
+bus.on('steps-reset', v => { delete steps[v]; }); // mục tự đóng một dải tab: bỏ các bước lùi đã nhớ của nó
 const canBack = () => !!(topDialog() || focusmode.on() || lookupOpen() || sideOpen() || pageBack() || hasStep() || trail.length);
 function goBack() {
   const d = topDialog();

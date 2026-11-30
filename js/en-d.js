@@ -1787,4 +1787,6 @@ export default {
   "Số câu bài tập cộng thẻ ôn. 0 = chỉ tính phút": "Exercise questions plus review cards. 0 = minutes only",
   "🔥 Chuỗi hôm nay": "🔥 Today’s streak",
   "đủ 1 trong 2": "either one counts",
+  "← Về": "← Back",
+  "Lịch, tổng kết, nhật ký, thành tựu": "Calendar, summary, journal, achievements",
 }

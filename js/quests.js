@@ -1,5 +1,5 @@
 // Nhiệm vụ: hôm nay / tuần / tháng, bảng thành tựu (huy hiệu) và thống kê thói quen học (giờ Việt Nam).
-import { $, esc, bus, toast, vnDate, vnHour, addDays, LANGS } from './util.js';
+import { $, esc, bus, toast, vnDate, addDays } from './util.js';
 import * as freeze from './freeze.js';
 import * as stamp from './stamp.js';
 import { mountFlame, openGallery, checkMilestone } from './streakfx.js';
@@ -16,6 +16,7 @@ import * as calendar from './calendar.js';
 import { getLang, uid } from './util.js';
 
 let range = 14, tab = 'today';
+let menu = false; // 5 mục (Hôm nay, Lịch…) nằm sau ô vuông trên banner
 const openG = new Set(); // nhóm nhiệm vụ đang mở (mặc định thu gọn hết)
 const xu = () => tr('xu'); // chữ không dấu nên bộ dịch tự động bỏ qua: dịch tại chỗ
 let active = false;
@@ -125,7 +126,7 @@ function keepBox(t, goalMin) {
   const ok = freeze.reached(t, goalMin * 60), qg = freeze.qGoal();
   const line = (icon, label, v, goal, go, btn) => `<div class="keep-row"><span class="keep-l">${icon} <span>${label}</span> <b class="gt">${Math.min(v, goal)}/${goal}</b></span>
       <span class="prog"><i style="width:${Math.min(100, Math.round(100 * v / goal))}%"></i></span><button type="button" class="btn" data-keep="${go}">${btn}</button></div>`;
-  return `<div class="keep ${ok ? 'done' : ''}"><div class="keep-head"><b>🔥 <span class="gt">STREAK</span></b>${!ok && qg ? '<span class="dim">đủ 1 trong 2</span>' : ''}</div>${stamp.html(ok, t.date)}
+  return `<div class="keep ${ok ? 'done' : ''}"><div class="keep-head"><b>🔥 <span class="gt">STREAK</span></b><b class="keep-date gt">${t.date.slice(8)}/${t.date.slice(5, 7)}</b>${!ok && qg ? '<span class="dim">đủ 1 trong 2</span>' : ''}</div>${stamp.html(ok, t.date)}
     ${line('⏱', 'Phút học', Math.floor((t.sec || 0) / 60), goalMin, 'video', '▶ Video')}
     ${qg ? line('🧩', 'Câu và thẻ', freeze.qDone(t), qg, 'quiz', '🧩 Làm bài') : ''}</div>`;
 }
@@ -138,9 +139,7 @@ function keepGo(kind) {
 // ---------- từng tab ----------
 function todayTab(m, today) {
   const t = m.get(today) || A.blankDay(today), ds = A.dailyFor(today), done = ds.filter(q => A.isDone(q, t)).length, goalMin = prefs.goalMin || 15;
-  const langs = LANGS.map(l => [l, Math.ceil((t.l[l.id] || 0) / 60)]).filter(x => x[1] > 0).map(([l, mn]) => `<span class="chip">${l.short} ${mn}′</span>`).join('') || '<span class="dim">Chưa học hôm nay</span>';
   return `<div class="qhead">
-      <div><div class="dim">Giờ Việt Nam (UTC+7)</div><h2>Hôm nay ${today.slice(8)}/${today.slice(5, 7)} · ${String(vnHour()).padStart(2, '0')}h</h2></div>
       <button type="button" class="streak stk-btn" id="stkBtn" title="Xem ngọn lửa và các mốc chuỗi ngày"><canvas id="stkFlame" width="28" height="36" aria-hidden="true"></canvas> <b>${streak(m)}</b><span class="sl">ngày liên tiếp<br><span class="dim">đạt mục tiêu ngày</span></span></button>
       <button type="button" class="btn fz-btn" id="fzBtn" title="Vé nghỉ giữ chuỗi ngày">🎟 <b class="gt">${fz(m).tickets}/${freeze.MAX}</b> <span>vé nghỉ</span></button>
     </div>
@@ -152,7 +151,6 @@ function todayTab(m, today) {
     ${extraGroup(m, 'day', today)}
     ${habitHtml()}
     ${done === ds.length ? '<div class="allDone">🎉 Hoàn thành hết nhiệm vụ hôm nay!</div>' : `<div class="dim" style="margin:6px 2px">Còn ${ds.length - done} nhiệm vụ nữa.</div>`}
-    <div class="row" style="margin:10px 0"><span class="dim">Hôm nay theo ngôn ngữ:</span>${langs}</div>
     <div class="row"><label class="dim">Mục tiêu mỗi ngày <input id="goalMin" type="number" min="1" max="600" value="${goalMin}" style="width:64px"> phút</label>
       <label class="dim">hoặc làm đủ <input id="goalQ" type="number" min="0" max="999" value="${freeze.qGoal()}" style="width:64px" title="Số câu bài tập cộng thẻ ôn. 0 = chỉ tính phút"> câu và thẻ</label></div>`;
 }
@@ -306,8 +304,11 @@ function tabBar() {
   if (inSum) sumLast = tab;
   const btn = ([k, n]) => (k === 'sum' ? `<button data-qsum class="${inSum ? 'on' : ''}">${n}</button>` : `<button data-qt="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`);
   // hàng con đứng TRƯỚC trong mã (để nút Back nhận đúng tab đang mở) nhưng hiện ở DƯỚI nhờ CSS
-  return `<div id="qTabs"><div class="seg qtabs qsub"${inSum ? '' : ' hidden'}>${SUM.map(btn).join('')}</div><div class="seg qtabs">${TABS.map(btn).join('')}</div></div>`;
+  return `<button type="button" class="btn qm-back" id="qMenuBack" data-qmback>← Về</button><div id="qTabs"><div class="seg qtabs qsub"${inSum ? '' : ' hidden'}>${SUM.map(btn).join('')}</div><div class="seg qtabs">${TABS.map(btn).join('')}</div></div>`;
 }
+
+// đóng 5 mục: về trang hôm nay và bỏ các bước Back của chúng (nếu không nút Back còn sáng mà bấm không có gì)
+function closeMenu() { menu = false; tab = 'today'; bus.emit('steps-reset', 'quest'); render(); }
 
 function render() {
   const m = tracker.byDate(), today = vnDate();
@@ -319,14 +320,14 @@ function render() {
   const body = tab === 'cal' ? calendar.html() : tab === 'review' ? reviewTab(m, today) : tab === 'journal' ? journalTab(today) : tab === 'week' ? periodTab(m, today, 'week') : tab === 'month' ? periodTab(m, today, 'month') : tab === 'ach' ? achTab(m) : tab === 'stats' ? statsTab(m, today) : todayTab(m, today);
   $('#questBody').innerHTML = `
     <div class="hero">
-      <div class="avatar">👤</div>
+      <button type="button" class="avatar" data-qmenu aria-expanded="${menu}" title="Lịch, tổng kết, nhật ký, thành tựu">👤</button>
       <div class="hb">
-        <div class="hname"><b>LV ${lv.L}</b><span>${lv.rank}</span><span class="grow"></span><span class="cups" title="Số ngày làm xong hết nhiệm vụ">🏆 ${cups}</span></div>
+        <div class="hname"><b>LV ${lv.L}</b><span class="grow"></span><span class="cups" title="Số ngày làm xong hết nhiệm vụ">🏆 ${cups}</span></div>
         <div class="xp" title="${xp} XP"><i style="width:${lvPct}%"></i></div>
         <div class="hmeta"><span>${xp - lv.base}/${lv.next - lv.base} XP</span><span class="grow"></span><span class="hearts" title="${weekDays}/7 ngày có học trong tuần">${hearts}</span></div>
       </div>
     </div>
-    ${tabBar()}
+    ${menu ? tabBar() : ''}
     ${body}`;
   const fl = $('#stkFlame');
   if (fl) { const days = streak(m); mountFlame(fl, days); $('#stkBtn').onclick = () => openGallery(days, longest(m)); $('#fzBtn').onclick = () => toast(ticketInfo(fz(m)), 6500); if (active) setTimeout(() => checkMilestone(days), 300); if (active) stampNow(); }
@@ -337,9 +338,11 @@ export function init() {
   $('#questBody').addEventListener('click', e => {
     const b = e.target.closest('[data-r]');
     if (b) { range = +b.dataset.r; render(); return; }
+    if (e.target.closest('[data-qmenu]')) { menu = !menu; if (!menu) closeMenu(); else render(); return; }
+    if (e.target.closest('[data-qmback]')) { closeMenu(); return; }
     if (e.target.closest('[data-qsum]')) { if (!SUM.some(([k]) => k === tab)) { tab = sumLast; render(); } return; }
     const t = e.target.closest('[data-qt]');
-    if (t) { tab = t.dataset.qt; render(); return; }
+    if (t) { tab = t.dataset.qt; if (tab !== 'today') menu = true; render(); return; }
     const wk = e.target.closest('[data-wk]');
     if (wk) { wkOff = Math.min(0, wkOff + (+wk.dataset.wk)); render(); return; }
     const jo = e.target.closest('[data-jopen]');
@@ -367,7 +370,7 @@ export function init() {
   });
   bus.on('show', v => { active = v === 'quest'; if (active) render(); });
   bus.on('calendar', () => { if (active && tab === 'cal') render(); });
-  bus.on('quest-tab', t => { tab = t; if (active) render(); });
+  bus.on('quest-tab', t => { tab = t; menu = t !== 'today'; if (active) render(); });
   bus.on('habits', () => { if (active) render(); }); // tick / thêm / sửa thói quen
   let claimT = 0; // việc đo cho nhiệm vụ thêm nằm ở nhiều nơi (thẻ, Topics, từ mới…): đợi một nhịp rồi xét
   const claimSoon = () => { clearTimeout(claimT); claimT = setTimeout(() => claimBonus(tracker.byDate()), 1200); };

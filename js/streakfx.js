@@ -19,11 +19,12 @@ const SCENES = {
 const COLORS = [['#c2354a', '#ff8f3a', '#ffd84d'], ['#e8452c', '#ff9a3c', '#ffe27a'], ['#d92f6a', '#ff7b4a', '#ffd84d'], ['#c83ca0', '#ff6fb5', '#ffd6f0'], ['#7a3fc0', '#a98bff', '#efe4ff'], ['#2f5fd0', '#5ab4ff', '#e4f4ff'], ['#0f9aa8', '#4fe0d8', '#f0ffff'], ['#1f8a4a', '#5fe08a', '#f2ffe0'], ['#c86a1f', '#ffd84d', '#ffffff']];
 export const tierOf = days => MILES.filter(m => days >= m).length; // 0..8
 
-export function drawFlame(g, w, h, days, t) {
+export function drawFlame(g, w, h, days, t, center) {
   g.clearRect(0, 0, w, h);
   const tier = tierOf(days), [c1, c2, c3] = days ? COLORS[tier] : ['#7d7799', '#9a93c4', '#c9c4de'];
   const size = days ? 0.45 + 0.55 * Math.min(1, (tier + Math.min(days, 3) / 3) / 8) : 0.35;
-  const cx = w / 2, base = h - 2, top = size * (h - 4), half = size * (w / 2 - 1);
+  const cx = w / 2, top = size * (h - 4), half = size * (w / 2 - 1);
+  const base = center ? Math.round((h + top) / 2) : h - 2; // center: lửa nhỏ vẫn nằm giữa khung theo chiều dọc
   const layer = (col, k, hk, sp) => {
     g.fillStyle = col;
     for (let x = Math.floor(cx - half * k); x <= cx + half * k; x++) {
@@ -48,7 +49,7 @@ function animate(cv, paint) {
   };
   paint(g, 0); requestAnimationFrame(step);
 }
-export const mountFlame = (cv, days) => animate(cv, (g, t) => drawFlame(g, cv.width, cv.height, days, t));
+export const mountFlame = (cv, days) => animate(cv, (g, t) => drawFlame(g, cv.width, cv.height, days, t, true));
 
 function paintScene(g, m, t) {
   const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };

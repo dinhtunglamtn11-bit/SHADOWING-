@@ -1794,4 +1794,7 @@ export default {
   "Exercise questions plus review cards. 0 = minutes only": "练习题加复习卡片数。0 = 只算分钟",
   "🔥 Today’s streak": "🔥 今日连续",
   "either one counts": "二选一即可",
+  "Practise": "做题",
+  "← Back": "← 返回",
+  "Calendar, summary, journal, achievements": "日历、总结、日记、成就",
 }
