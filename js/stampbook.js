@@ -9,6 +9,7 @@ import * as rewards from './rewards.js';
 import { paint as paintStamps } from './stampart.js';
 import { mount as mountScene } from './scenes.js';
 import * as sfx from './sfx.js';
+import * as boarding from './boarding.js';
 
 const DOW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 let month = '', picked = '';
@@ -21,8 +22,9 @@ function dialog() {
   d = document.createElement('dialog'); d.id = 'stampDlg'; document.body.appendChild(d);
   d.addEventListener('click', e => {
     if (e.target === d || e.target.closest('[data-x]')) { d.close(); return; }
-    const m = e.target.closest('[data-m]'), day = e.target.closest('[data-day]');
-    if (m) turnPage(d, +m.dataset.m, () => { month = shift(month, +m.dataset.m); picked = ''; render(); });
+    const m = e.target.closest('[data-m]'), day = e.target.closest('[data-day]'), tk = e.target.closest('[data-ticket]');
+    if (tk) boarding.show(tk.dataset.ticket, { replay: true });
+    else if (m) turnPage(d, +m.dataset.m, () => { month = shift(month, +m.dataset.m); picked = ''; render(); });
     else if (day) { picked = day.dataset.day; render(); }
   });
   return d;
@@ -119,7 +121,7 @@ function body() {
   if (picked) {
     const x = map.get(picked), lv = freeze.level(x, goal);
     const state = lv ? `Mức ${lv}/5` : frozen.has(picked) ? 'Nghỉ, dùng vé' : 'Chưa đạt';
-    info = `<b class="gt">${picked.slice(8)}/${picked.slice(5, 7)}</b> · <span>${state}</span> · <span>${Math.floor((x?.sec || 0) / 60)} phút</span> · <span>${freeze.qDone(x)} câu và thẻ</span>`;
+    info = `<b class="gt">${picked.slice(8)}/${picked.slice(5, 7)}</b> · <span>${state}</span> · <span>${Math.floor((x?.sec || 0) / 60)} phút</span> · <span>${freeze.qDone(x)} câu và thẻ</span>${picked < today && (lv || x) ? ` <button type="button" class="btn sb-ticket" data-ticket="${picked}">🎫 Xem vé</button>` : ''}`;
   }
   return `<div class="sb-nav"><button type="button" class="btn" data-m="-1" aria-label="Tháng trước">‹</button><b>Tháng ${+month.slice(5)}/${month.slice(0, 4)}</b><button type="button" class="btn" data-m="1" aria-label="Tháng sau" ${month >= today.slice(0, 7) ? 'disabled' : ''}>›</button></div>
       <div class="sb-grid">${DOW.map(x => `<em>${x}</em>`).join('')}${cells}</div>
@@ -140,8 +142,9 @@ export function panel(el) {
   if (!el) return;
   const draw = () => { el.innerHTML = body(); paintStamps(el, true); };
   el.onclick = e => {
-    const m = e.target.closest('[data-m]'), day = e.target.closest('[data-day]');
-    if (m) turnPage(el, +m.dataset.m, () => { month = shift(month, +m.dataset.m); picked = ''; draw(); });
+    const m = e.target.closest('[data-m]'), day = e.target.closest('[data-day]'), tk = e.target.closest('[data-ticket]');
+    if (tk) boarding.show(tk.dataset.ticket, { replay: true });
+    else if (m) turnPage(el, +m.dataset.m, () => { month = shift(month, +m.dataset.m); picked = ''; draw(); });
     else if (day) { picked = day.dataset.day; draw(); }
   };
   draw();

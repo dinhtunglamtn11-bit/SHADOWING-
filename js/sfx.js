@@ -254,6 +254,19 @@ const FX = {
     n({ d: 0.9, f: 500, to: 1900, v: 0.16, q: 1.6, swell: true });
     g({ f: 1568, t: 0.5, d: 0.35, v: 0.1, p: BELL }); g({ f: 2093, t: 0.64, d: 0.5, v: 0.09, p: BELL });
   },
+  printer({ g, n }) { // máy in nhiệt: mô-tơ rè rè, kim in gõ từng nấc, “tít” khi xong
+    for (let i = 0; i < 30; i++) { const t = 0.02 + i * 0.09; n({ t, d: 0.055, f: 2300 + (i % 3) * 320, v: 0.2, q: 2.5 }); g({ f: 190, to: 175, t, d: 0.06, v: 0.07 }); }
+    g({ f: 1760, t: 2.78, d: 0.12, v: 0.2 }); g({ f: 2350, t: 2.92, d: 0.22, v: 0.18 });
+  },
+  tear({ n, thock }) { // xé giấy “xoẹt”: một dải tiếng ráp đi lên, rồi cuống vé chạm xuống
+    for (let i = 0; i < 22; i++) n({ t: i * 0.017 + Math.random() * 0.006, d: 0.035, f: 1300 + i * 190, v: 0.22 + Math.random() * 0.2, q: 1.1 });
+    n({ t: 0, d: 0.42, f: 1800, to: 5600, v: 0.22, q: 0.8, swell: true });
+    thock(0.56, 160, 0.12);
+  },
+  rocket({ g, n }) { // phóng tên lửa: đếm hai tiếng, gầm to dần rồi vút xa
+    g({ f: 880, d: 0.09, v: 0.16 }); g({ f: 880, t: 0.18, d: 0.09, v: 0.16 });
+    n({ t: 0.3, d: 1.4, f: 160, to: 900, v: 0.55, q: 0.5, swell: true }); n({ t: 0.35, d: 1.3, f: 500, to: 3200, v: 0.22, q: 0.7, swell: true }); g({ f: 55, to: 190, t: 0.3, d: 1.3, v: 0.3 });
+  },
   boing({ g }) { g({ f: 180, to: 520, d: 0.16, v: 0.24 }); g({ f: 520, to: 300, t: 0.14, d: 0.22, v: 0.18 }); }, // nhún nhảy
   toss({ n, thock }) { n({ d: 0.35, f: 600, to: 2200, v: 0.18, q: 2, swell: true }); thock(0.62, 300, 0.16); }, // tung đồ lên rồi chụp lại
 };

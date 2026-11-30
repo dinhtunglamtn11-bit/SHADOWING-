@@ -32,7 +32,7 @@ export function pending(now = Date.now()) {
   return out;
 }
 
-function busy() {
+export function busy() {
   const a = document.activeElement;
   return document.hidden || document.querySelector('dialog[open]') || focusmode.on() || ['tealab', 'player'].includes(document.body.dataset.view) /* đang chơi game hay học video: không chen ngang */
     || (a && (a.matches('input:not([type=range]):not([type=checkbox]), textarea') || a.isContentEditable))

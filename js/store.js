@@ -3,7 +3,7 @@
 // - File (video, PDF, âm thanh): chỉ lưu trong máy này, không đồng bộ.
 import { bus, vnDate, addDays } from './util.js';
 
-const COLS = ['items', 'folders', 'days', 'prefs', 'cards', 'sets', 'hw', 'wsets', 'articles', 'wfolders', 'tests', 'mistakes', 'wwords', 'posts', 'stories', 'chapters', 'events', 'hwwords', 'topics', 'topiclogs', 'mail'];
+const COLS = ['items', 'folders', 'days', 'prefs', 'cards', 'sets', 'hw', 'wsets', 'articles', 'wfolders', 'tests', 'mistakes', 'wwords', 'posts', 'stories', 'chapters', 'events', 'hwwords', 'topics', 'topiclogs', 'mail', 'visits'];
 const mem = Object.fromEntries(COLS.map(c => [c, new Map()]));
 let idb = null;
 let sync = null;

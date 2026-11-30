@@ -23,7 +23,8 @@ const all = () => store.list('mail');
 export const inbox = () => {
   const today = vnDate();
   return all().filter(x => x.kind === 'letter' || (x.kind === 'self' && x.deliverOn <= today))
-    .map(x => ({ ...x, date: x.kind === 'self' ? x.deliverOn : x.day }))
+    .map(x => ({ ...x, from: x.from === 'Cụ Mèo' ? 'Cụ Rùa' : x.from, date: x.kind === 'self' ? x.deliverOn : x.day })) // Cụ Mèo đã đổi tên thành Cụ Rùa, áp cả cho thư cũ
+    .map(x => (x.from === 'Mèo mướp' && x.title === 'Meo' ? { ...x, title: STARTERS.find(s => s[2] === 'Nhắc nhỏ')[2], body: STARTERS.find(s => s[2] === 'Nhắc nhỏ')[3] } : x)) // bản cũ có chữ “meo meo”
     .sort((a, b) => b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0));
 };
 export const unread = () => inbox().filter(x => !x.openedAt).length;

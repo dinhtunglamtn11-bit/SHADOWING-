@@ -176,6 +176,11 @@ function balance() {
   if (!P.fv && K && !missing()) { P.fv = 1; P.forgive = Math.max(0, rawSpent() - (e - (P.extra || 0))); save(); }
   return Math.max(0, e - spent());
 } // xu kiếm được không bao giờ giảm lại (đổi mục tiêu ngày không làm mất xu)
+// tổng xu kiếm được trong một ngày (để in lên vé cuối ngày)
+export function dayCoins(date) {
+  const m = tracker.byDate(), d = m.get(date) || A.blankDay(date), base = dayParts(date, d).reduce((n, [, v]) => n + v, 0);
+  return base + streakBonus(m, date, base) + habitCoins(date) + bonus.coinsOn(date);
+}
 function todayParts() {
   const m = tracker.byDate(), d = m.get(vnDate()) || A.blankDay(vnDate()), parts = dayParts(vnDate(), d), base = parts.reduce((n, [, v]) => n + v, 0);
   return [...parts, ['Thưởng chuỗi ngày', streakBonus(m, vnDate(), base)], ['Thói quen', habitCoins(vnDate())], ['Nhiệm vụ thêm', bonus.coinsOn(vnDate())]];
