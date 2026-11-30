@@ -290,7 +290,7 @@ function feedback(q, ok, extra) {
 }
 function updateTop() { const r = run; const s = $('.vq-top .dim', root); if (s) s.textContent = `Câu ${r.i + 1}/${r.qs.length} · ✓ ${r.res.filter(x => x.ok).length}`; }
 function finishAnswer(q, ok, given, extra) {
-  const r = run; r.answered = true; r.res.push({ w: q.w, q, ok, given, forced: false }); combo.hit(ok); tracker.quiz(ok, { silent: true }); // tính vào “Câu và thẻ”
+  const r = run; r.answered = true; r.res.push({ w: q.w, q, ok, given, forced: false }); combo.hit(ok); if (given !== '') tracker.quiz(ok, { silent: true }); // tính vào “Câu và thẻ”; bấm “không biết” thì không
   feedback(q, ok, extra); const nx = $('#vqNext'); nx.hidden = false; nx.textContent = r.i + 1 >= r.qs.length ? 'Xem kết quả →' : 'Tiếp →'; updateTop();
 }
 function answerMc(k) {

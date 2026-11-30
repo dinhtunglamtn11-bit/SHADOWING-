@@ -2,6 +2,7 @@
 // Chỉ là lớp hình đè lên (không chặn bấm), vẽ bằng mã. Tắt "Hiệu ứng chuyển động" thì chỉ còn huy hiệu đứng yên.
 // Không lưu gì: sai một câu, hoặc nghỉ quá 10 phút, thì đếm lại từ đầu.
 import * as sfx from './sfx.js';
+import * as store from './store.js';
 
 const IDLE = 10 * 60000;
 export const TIERS = [5, 10, 20, 30, 50];
@@ -12,6 +13,8 @@ let badge = null, layer = null, raf = 0, hideT = 0;
 const off = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const host = () => document.querySelector('dialog[open]') || document.body;
 export const count = () => n;
+// combo cao nhất từng đạt (kỷ lục cá nhân, đồng bộ giữa các máy)
+export const best = () => store.get('prefs', 'records')?.combo || 0;
 // mốc cảnh ứng với số câu: 5, 10, 20, 30, 50; sau 50 thì cứ thêm 50 câu lại diễn cảnh lớn nhất
 export const tierAt = k => (TIERS.includes(k) ? k : k > 50 && k % 50 === 0 ? 50 : 0);
 
@@ -21,6 +24,7 @@ export function hit(ok) {
   last = now;
   if (!ok) { before = n; n = 0; drop(); return; }
   before = 0; n++;
+  if (n >= 3 && n > best()) store.put('prefs', 'records', { combo: n });
   if (n < 3) return;
   show();
   const tier = tierAt(n);

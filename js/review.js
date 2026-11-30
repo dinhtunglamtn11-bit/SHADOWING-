@@ -68,11 +68,15 @@ const inFilter = () => { const f = deckFilter(); return f === '*' ? null : c => 
 // thẻ được đưa ra ôn: “Tất cả mục” chỉ lấy mục đang tick; chọn đích danh một mục thì ôn mục đó
 const dueFilter = () => inFilter() || decks.studying;
 
+// thẻ khó: đã quên từ 3 lần trở lên và chưa nhớ lại đủ 3 lần liền; nhớ đủ thì tự rời nhóm
+const isHard = c => (c.lapses || 0) >= 3 && (c.reps || 0) < 3;
+
 function renderHome() {
   const lang = getLang(), only = inFilter(), n = cards.dueList(lang, prefs.newPerDay || 10, dueFilter()).length, all = only ? cards.allCards(lang).filter(only) : cards.allCards(lang);
   const picker = decks.list(lang).length ? `<label class="dim deckpick">Ôn thư mục<select id="rvDeck">${decks.options(lang, deckFilter(), { all: true })}</select></label>` : '';
   const fresh = all.filter(c => !c.last).length, weak = all.filter(c => c.weak).length;
   const off = only ? 0 : all.filter(c => !decks.studying(c)).length;
+  const hard = all.filter(isHard).length;
   body().innerHTML = `<div class="qcard">${picker}
     <div class="rvbig">${n ? `📒 ${n} thẻ cần ôn hôm nay` : '🎉 Hôm nay không còn thẻ nào cần ôn'}</div>
     <div class="dim">${all.length} thẻ ${esc(langInfo().name)} trong sổ · ${fresh} thẻ mới · ${weak} câu yếu</div>
@@ -80,14 +84,16 @@ function renderHome() {
     ${n ? `<label class="dim"><input type="checkbox" id="rvListen" ${prefs.cardListen ? 'checked' : ''}> Chế độ nghe: ẩn chữ ở mặt trước, nghe câu rồi nhớ lại (cần video có file trong máy)</label>
     <div class="row"><button class="btn primary big" id="rvStart">▶ Bắt đầu ôn</button></div>` :
     `<div class="dim">Muốn thêm thẻ: ở màn 🎧 Học bấm <b>📒 Lưu câu</b>, hoặc thêm tay ở mục <b>Sổ thẻ</b>. Câu bạn chép hoặc nói sai nhiều cũng tự vào đây.</div>`}
+    ${hard ? `<div class="row"><button class="btn" id="rvHard">🧗 Thẻ khó (${hard})</button></div><div class="dim">Thẻ bạn đã quên từ 3 lần trở lên. Nhớ được 3 lần liền thì thẻ rời nhóm này.</div>` : ''}
   </div>`;
   $('#rvDeck')?.addEventListener('change', e => { setDeckFilter(e.target.value); renderHome(); });
   $('#rvStart')?.addEventListener('click', start);
+  $('#rvHard')?.addEventListener('click', () => start(all.filter(isHard)));
   $('#rvListen')?.addEventListener('change', e => { prefs.cardListen = e.target.checked; savePrefs(); });
 }
 
-function start() {
-  const q = cards.dueList(getLang(), prefs.newPerDay || 10, dueFilter()).map(c => c.id);
+function start(pickCards) {
+  const q = (Array.isArray(pickCards) ? pickCards : cards.dueList(getLang(), prefs.newPerDay || 10, dueFilter())).map(c => c.id);
   if (!q.length) return renderHome();
   session = { queue: q, total: q.length, done: 0, flipped: false, listen: !!prefs.cardListen };
   renderSession();

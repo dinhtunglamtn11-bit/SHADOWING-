@@ -3,6 +3,9 @@ import { $, esc, bus, toast, vnDate, addDays } from './util.js';
 import * as freeze from './freeze.js';
 import * as stamp from './stamp.js';
 import * as stampbook from './stampbook.js';
+import * as rewards from './rewards.js';
+import * as gacha from './gacha.js';
+import * as combo from './combo.js';
 import { paint as paintStamps } from './stampart.js';
 import { mount as mountScene } from './scenes.js';
 import { mountFlame, openGallery, checkMilestone } from './streakfx.js';
@@ -128,10 +131,9 @@ function extraGroup(m, kind, date) {
 // ---------- khung “Giữ chuỗi hôm nay”: đủ một trong hai là được ----------
 function keepBox(t, goalMin) {
   const lv = freeze.level(t, goalMin * 60), next = Math.min(lv, freeze.TOP - 1), qt = freeze.qTargets(); // thanh chạy tới đích của mức kế tiếp
-  const hint = lv >= freeze.TOP ? 'mức cao nhất' : lv ? `mức kế: +${freeze.COINS[lv]} xu` : qt ? 'đủ 1 trong 2' : '';
   const line = (icon, label, v, goal, go, btn) => `<div class="keep-row"><span class="keep-l">${icon} <span>${label}</span> <b class="gt">${Math.min(v, goal)}/${goal}</b></span>
       <span class="prog"><i style="width:${Math.min(100, Math.round(100 * v / goal))}%"></i></span><button type="button" class="btn" data-keep="${go}">${btn}</button></div>`;
-  return `<div class="keep ${lv ? 'done' : ''}"><div class="keep-head"><b>🔥 <span class="gt">STREAK</span></b><b class="keep-date gt">${t.date.slice(8)}/${t.date.slice(5, 7)}</b>${hint ? `<span class="dim keep-hint">${hint}</span>` : ''}</div>${stamp.html(lv, t.date)}
+  return `<div class="keep ${lv ? 'done' : ''}"><div class="keep-head"><b aria-hidden="true">🔥</b><b class="keep-date gt">${t.date.slice(8)}/${t.date.slice(5, 7)}</b></div>${stamp.html(lv, t.date)}
     ${line('⏱', 'Phút học', Math.floor((t.sec || 0) / 60), Math.round(freeze.secTargets(goalMin * 60)[next] / 60), 'video', '▶ Video')}
     ${qt ? line('🧩', 'Câu và thẻ', freeze.qDone(t), qt[next], 'quiz', '🧩 Làm bài') : ''}</div>`;
 }
@@ -139,6 +141,43 @@ const stampNow = () => stamp.once(document.querySelector('#questBody .keep'), vn
 function keepGo(kind) {
   bus.emit('nav', kind === 'video' ? 'library' : 'review');
   setTimeout(() => document.querySelector(kind === 'video' ? '#libTabs button[data-t="video"]' : '#rvTabs button[data-t="quiz"]')?.click(), 60);
+}
+
+// ---------- thử thách tuần: bốc bằng máy capsule, mỗi tuần 4 lần ----------
+const drawnCount = start => { const x = store.get('prefs', 'weekdraw'); return x?.week === start ? x.n || 0 : 0; };
+function stampWeek(m, today, goalMin) {
+  const start = rewards.weekStart(today), list = rewards.week(m, start, goalMin * 60), n = Math.min(list.length, drawnCount(start));
+  const open = list.slice(0, n), done = open.filter(q => q.ok).length, got = open.reduce((a, q) => a + (q.ok ? q.coins : 0), 0);
+  const cards = open.map(q => questCard({ icon: q.icon, name: q.name, goal: q.goal, val: () => q.v, show: v => `${v}/${q.goal}` }, null, `+${q.coins} ${xu()}`)).join('');
+  const slots = list.slice(n).map(() => '<button type="button" class="gc-pick" data-draw><span>🎁</span><b>Bốc thử thách</b></button>').join('');
+  return `<div class="wk-box"><div class="wk-head"><b>⭐ Thử thách tuần</b><span class="qg-n">${done}/${list.length} đã xong</span><span class="rew">🪙 ${got} ${xu()}</span></div>
+    ${cards ? `<div class="quests">${cards}</div>` : ''}${slots ? `<div class="gc-picks">${slots}</div>` : ''}</div>`;
+}
+let drawing = false;
+async function drawChallenge() {
+  if (drawing) return;
+  drawing = true;
+  try {
+    for (let again = true; again;) {
+      const today = vnDate(), start = rewards.weekStart(today), list = rewards.week(tracker.byDate(), start, (prefs.goalMin || 15) * 60), n = drawnCount(start);
+      if (n >= list.length) break;
+      ({ again } = await gacha.play(list[n], list.length - n - 1));
+      store.put('prefs', 'weekdraw', { week: start, n: Math.max(drawnCount(start), n + 1) }); // ghi sau khi đóng: thẻ không lộ trước phía sau máy
+      render();
+    }
+  } finally { drawing = false; }
+}
+
+// ---------- kỷ lục cá nhân ----------
+function records(m) {
+  const all = [...m.values()], goal = (prefs.goalMin || 15) * 60;
+  const tile = (v, label) => `<div><b class="gt">${v}</b><span>${label}</span></div>`;
+  return `<h3>🥇 Kỷ lục cá nhân</h3><div class="tiles rec-tiles">
+      ${tile(freeze.calc(m, goal, vnDate()).best, 'chuỗi ngày dài nhất')}
+      ${tile(Math.max(0, ...all.map(freeze.qDone)), 'câu và thẻ nhiều nhất một ngày')}
+      ${tile(Math.max(0, ...all.map(x => Math.round((x.sec || 0) / 60))), 'phút học nhiều nhất một ngày')}
+      ${tile(combo.best(), 'combo cao nhất')}
+    </div>`;
 }
 
 // ---------- từng tab ----------
@@ -150,10 +189,10 @@ function todayTab(m, today) {
     </div>
     ${fz(m).usedYesterday ? '<div class="fz-used">🎟 Hôm qua đã dùng 1 vé nghỉ, chuỗi ngày vẫn giữ.</div>' : ''}
     ${keepBox(t, goalMin)}
-    <div class="dim" style="margin:2px">Mỗi ngày có bộ nhiệm vụ khác nhau (nhiệm vụ thời gian luôn có). Bấm vào từng nhóm để xem.</div>
     ${calendar.todayHtml()}
     ${group('day-main', '📋 Nhiệm vụ chính', done, ds.length, done * 8 + (done === ds.length ? 20 : 0), ds.length * 8 + 20, ds.map(q => questCard(q, t, `+8 ${xu()}`)).join('') + allRow(done === ds.length, 20))}
     ${extraGroup(m, 'day', today)}
+    ${stampWeek(m, today, goalMin)}
     ${habitHtml()}
     ${done === ds.length ? '<div class="allDone">🎉 Hoàn thành hết nhiệm vụ hôm nay!</div>' : `<div class="dim" style="margin:6px 2px">Còn ${ds.length - done} nhiệm vụ nữa.</div>`}
     <div class="row"><label class="dim">Mục tiêu mỗi ngày <input id="goalMin" type="number" min="1" max="600" value="${goalMin}" style="width:64px"> phút</label>
@@ -188,6 +227,7 @@ function achTab(m) {
   };
   return `<div class="qhead"><div><div class="dim">Thành tựu dài hạn</div><h2>Huy hiệu ${res.got}/${res.total}</h2></div>
       <div class="streak">${pix('trophy')}<span class="sl">${res.list.filter(x => x.got === A.TIERS.length).length}<br><span class="dim">huy hiệu huyền thoại</span></span></div></div>
+    ${records(m)}
     ${recent.length ? `<div class="row recent"><span class="dim">Mới mở khóa:</span>${recent.map(r => `<span class="chip">${badge(r.tier, r.def.glyph)} ${esc(r.def.name)} · ${A.TIER_NAME[r.tier]}</span>`).join('')}</div>` : '<div class="dim" style="margin:4px 2px">Học đều mỗi ngày để mở khóa huy hiệu Đồng → Bạc → Vàng → Kim cương → Huyền thoại.</div>'}
     <h3>🏆 Thành tựu lớn</h3><div class="dim" style="margin:2px">Cột mốc tổng hợp, mỗi cái có 5 mức. Chỉ có một cách để mở: học đều đặn trong thời gian dài.</div>
     <div class="achs big">${res.list.filter(x => x.def.big).map(card).join('')}</div>
@@ -301,7 +341,7 @@ function openJournal(today) {
   notes.openNote(j.id);
 }
 
-const TABS = [['today', '🌅 Hôm nay'], ['cal', '📆 Lịch'], ['sum', '📈 Tổng kết'], ['journal', '📓 Nhật ký'], ['ach', '🏅 Thành tựu']];
+const TABS = [['cal', '📆 Lịch'], ['sum', '📈 Tổng kết'], ['journal', '📓 Nhật ký'], ['ach', '🏅 Thành tựu'], ['book', '📘 Sổ dấu']]; // “Hôm nay” chính là trang Nhiệm vụ bên ngoài
 const SUM = [['week', '📅 Tuần'], ['month', '🗓 Tháng'], ['review', '🔍 Nhìn lại'], ['stats', '📊 Thống kê']]; // gom trong “Tổng kết”
 let sumLast = 'week';
 function tabBar() {
@@ -314,7 +354,7 @@ function tabBar() {
 
 // đóng 5 mục: về trang hôm nay và bỏ các bước Back của chúng (nếu không nút Back còn sáng mà bấm không có gì)
 function closeMenu() { menu = false; tab = 'today'; bus.emit('steps-reset', 'quest'); render(); $('#vQuest').scrollTop = 0; }
-function openMenu() { menu = true; tab = 'today'; render(); $('#vQuest').scrollTop = 0; }
+function openMenu() { menu = true; tab = 'cal'; render(); $('#vQuest').scrollTop = 0; }
 
 function render() {
   const m = tracker.byDate(), today = vnDate();
@@ -323,11 +363,12 @@ function render() {
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)).filter(d => freeze.studied(m.get(d))).length;
   const cups = all.filter(d => A.dailyFor(d.date).every(q => A.isDone(q, d))).length;
   const hearts = Array.from({ length: 7 }, (_, i) => `<span class="hrt ${i < weekDays ? '' : 'off'}">❤</span>`).join('');
-  const body = tab === 'cal' ? calendar.html() : tab === 'review' ? reviewTab(m, today) : tab === 'journal' ? journalTab(today) : tab === 'week' ? periodTab(m, today, 'week') : tab === 'month' ? periodTab(m, today, 'month') : tab === 'ach' ? achTab(m) : tab === 'stats' ? statsTab(m, today) : todayTab(m, today);
+  if (menu && tab === 'today') tab = 'cal';
+  const body = tab === 'book' ? '<div id="qBook" class="sb-page sb-inline"></div>' : tab === 'cal' ? calendar.html() : tab === 'review' ? reviewTab(m, today) : tab === 'journal' ? journalTab(today) : tab === 'week' ? periodTab(m, today, 'week') : tab === 'month' ? periodTab(m, today, 'month') : tab === 'ach' ? achTab(m) : tab === 'stats' ? statsTab(m, today) : todayTab(m, today);
   $('#vQuest').toggleAttribute('data-sub', menu); // trang riêng: ẩn tranh và banner
   const head = menu ? `<div class="qpage-hd"><button type="button" class="btn" id="qMenuBack" data-qmback>← Về</button><h2>👤 Hồ sơ</h2></div><canvas class="scn-art" id="qArt" width="320" height="40" aria-hidden="true"></canvas>${tabBar()}` : `
     <div class="hero">
-      <button type="button" class="avatar" data-qmenu title="Lịch, tổng kết, nhật ký, thành tựu">👤</button>
+      <button type="button" class="avatar" data-qmenu title="Lịch, tổng kết, nhật ký, thành tựu, sổ dấu">👤</button>
       <div class="hb">
         <div class="hname"><b>LV ${lv.L}</b><span class="grow"></span><span class="cups" title="Số ngày làm xong hết nhiệm vụ">🏆 ${cups}</span></div>
         <div class="xp" title="${xp} XP"><i style="width:${lvPct}%"></i></div>
@@ -337,6 +378,7 @@ function render() {
   $('#questBody').innerHTML = `${head}
     ${body}`;
   if (menu) mountScene($('#qArt'), 'profile');
+  if (tab === 'book') stampbook.panel($('#qBook'));
   paintStamps($('#questBody'));
   const fl = $('#stkFlame');
   if (fl) { const days = streak(m); mountFlame(fl, days); $('#stkBtn').onclick = () => openGallery(days, longest(m)); $('#fzBtn').onclick = () => toast(ticketInfo(fz(m)), 6500); if (active) setTimeout(() => checkMilestone(days), 300); if (active) stampNow(); }
@@ -371,6 +413,7 @@ export function init() {
     if (e.target.matches?.('.jqs')) jqOpen = e.target.open;
     if (e.target.matches?.('.qgroup')) openG[e.target.open ? 'add' : 'delete'](e.target.dataset.qg);
   }, true);
+  $('#questBody').addEventListener('click', e => { if (e.target.closest('[data-draw]')) drawChallenge(); });
   $('#questBody').addEventListener('click', e => { const b = e.target.closest('[data-keep]'); if (b) keepGo(b.dataset.keep); const st = e.target.closest('[data-stamp]'); if (st) stampbook.open(); });
   $('#questBody').addEventListener('change', e => {
     if (e.target.matches('.jq')) { const qs = [...jqs()]; qs[+e.target.dataset.jq] = e.target.value.trim(); prefs.journalQs = qs.filter(Boolean).length ? qs.filter(Boolean) : [...DEFAULT_JQ]; savePrefs(); render(); return; }

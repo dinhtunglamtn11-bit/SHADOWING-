@@ -8,6 +8,7 @@ import { flipCard } from './celebrate.js';
 import { corners, motifName } from './pass-motif.js';
 import * as store from './store.js';
 import * as tracker from './tracker.js';
+import * as rewards from './rewards.js';
 import * as A from './achieve.js';
 import * as bonus from './bonusq.js';
 import { TITLES, isTitle, studyStats } from './titles.js';
@@ -83,7 +84,7 @@ function dayParts(date, d) {
 function earned() {
   if (!P.since) return 0;
   const m = tracker.byDate(), today = vnDate();
-  let sum = WELCOME + START_BONUS + (P.extra || 0) + titleCoins() + rankCoins() + scmCoins() + tlCoins() + bonus.total(); // bonus: sổ xu nhiệm vụ thêm; extra: xu từ rương, đố vui, thử thách tuần, tem; rankCoins: thưởng dấu hạng (tính từ hạng đã đạt)
+  let sum = WELCOME + START_BONUS + (P.extra || 0) + titleCoins() + rankCoins() + scmCoins() + tlCoins() + bonus.total() + rewards.weekCoins(m, (prefs.goalMin || 15) * 60, today) + rewards.monthCoins(m, (prefs.goalMin || 15) * 60, today); // bonus: sổ xu nhiệm vụ thêm; extra: xu từ rương, đố vui, thử thách tuần, tem; rankCoins: thưởng dấu hạng (tính từ hạng đã đạt)
   for (const d of Object.keys(HB.days)) if (d <= today) sum += habitCoins(d);
   for (const [d, x] of m) if (d >= P.since && d <= today) { const b = dayParts(d, x).reduce((n, [, v]) => n + v, 0); sum += b + streakBonus(m, d, b); }
   for (let s = A.weekStart(P.since); s <= today; s = addDays(s, 7)) { const e = addDays(s, 6); sum += A.weeklyFor(s).filter(q => A.isDone(q, A.aggregate(m, s, e < today ? e : today))).length * 30; }

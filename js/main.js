@@ -284,8 +284,20 @@ performance.mark('booted'); document.documentElement.dataset.booted = '1'; // đ
 loadSimplifier(); // sẵn sàng đổi phồn thể → giản thể (chỉ ~100 KB)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   const hadSW = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW) toast('Đã cập nhật app: mở lại app để dùng bản mới', 7000); });
+  // mở app lâu: thỉnh thoảng và mỗi lần quay lại thì hỏi máy chủ xem có bản mới
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    const check = () => { if (!document.hidden && navigator.onLine) reg.update().catch(() => {}); };
+    document.addEventListener('visibilitychange', check);
+    setInterval(check, 30 * 60000);
+  }).catch(() => {});
+  // bản mới đã cài xong: hiện thanh có nút, người dùng tự chọn lúc nạp lại (không cắt ngang bài đang làm)
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadSW || $('#updBar')) return;
+    const bar = document.createElement('div'); bar.id = 'updBar'; bar.setAttribute('role', 'status');
+    bar.innerHTML = '<span>✨ Đã có bản mới</span><button type="button" class="btn primary" data-up>Cập nhật ngay</button><button type="button" class="btn" data-later>Để sau</button>';
+    bar.onclick = e => { if (e.target.closest('[data-up]')) location.reload(); else if (e.target.closest('[data-later]')) bar.remove(); };
+    document.body.append(bar);
+  });
   setTimeout(async () => { // máy chủ đã có bản mới mà chưa cài được (thường do chưa tải lên đủ file): báo để bạn biết, app vẫn chạy bản cũ nhất quán
     try { const v = ((await (await fetch('sw.js', { cache: 'no-store' })).text()).match(/CACHE = '([^']+)'/) || [])[1]; if (v && !((await caches.has(v)) && await (await caches.open(v)).match('__installed'))) toast('Có bản cập nhật nhưng chưa cài xong (máy chủ có thể còn thiếu file). Hãy thử mở lại sau vài phút.', 9000); } catch { /* offline */ }
   }, 30000);

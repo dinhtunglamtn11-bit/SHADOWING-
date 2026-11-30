@@ -215,7 +215,7 @@ export function runSheet(box, o) {
     if (tick) { clearInterval(tick); tick = null; }
     const used = Date.now() - t0;
     res = qs.map((_, i) => grade(i));
-    res.forEach((r, i) => { tracker.quiz(r.ok, { silent: true }); mistakes.record(qs[i], r.ok, L, o.src || o.title || ''); });
+    res.forEach((r, i) => { if (answered(i)) tracker.quiz(r.ok, { silent: true }); mistakes.record(qs[i], r.ok, L, o.src || o.title || ''); });
     const ok = res.filter(r => r.ok).length, pct = Math.round(100 * ok / qs.length), wrong = qs.filter((_, i) => !res[i].ok), kt = kindTable();
     draw();
     $('#shTop', box).innerHTML = `<div class="qcard sheetscore"><div class="score ${pct >= 80 ? 'ok' : pct >= 50 ? 'miss' : 'bad'}">${ok}/${qs.length} đúng · ${pct}%</div>
