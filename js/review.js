@@ -1,5 +1,6 @@
 // Màn “Ôn tập”: ôn thẻ theo lịch lặp lại ngắt quãng, sổ thẻ, và bài tập hằng ngày.
 import * as combo from './combo.js';
+import * as sfx from './sfx.js';
 import { $, $$, esc, toast, bus, getLang, langInfo } from './util.js';
 import * as store from './store.js';
 import * as cards from './cards.js';
@@ -144,6 +145,7 @@ function gradeCard(id, g) {
   stopClip();
   cards.grade(id, g);
   combo.hit(g > 0);
+  sfx.answer(g > 0); // “Quên” tính là sai
   s.graded = true;
   s.queue.shift();
   if (g === 0) s.queue.push(id); // quên: ôn lại ngay trong buổi này

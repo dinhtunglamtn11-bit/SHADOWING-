@@ -321,6 +321,7 @@ const TIER = {
   bronze: ['#e3a066', '#b5713a', '#f6c79a'], silver: ['#d8deec', '#9aa3bd', '#ffffff'], gold: ['#ffd84d', '#d9a41c', '#fff3a3'], diamond: ['#8fe8ff', '#3aa6d8', '#eefcff'], master: ['#e0a8ff', '#9b3fe0', '#fbeaff'], locked: ['#dcd8ee', '#a9a3c6', '#f2f0fb'],
 };
 const GLYPH = {
+  blank: [], // mặt sau huy hiệu: đĩa trơn
   star: ['...g...', '...g...', 'ggggggg', '.ggggg.', '..ggg..', '.gg.gg.', '.g...g.'],
   time: ['.ggggg.', 'g.....g', 'g..g..g', 'g..gg.g', 'g.....g', '.ggggg.', '.......'],
   cal: ['g.....g', 'ggggggg', 'g.....g', 'g.g.g.g', 'g.....g', 'g.g.g.g', 'ggggggg'],

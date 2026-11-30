@@ -3,6 +3,7 @@ import { $, esc, bus, toast, vnDate, addDays } from './util.js';
 import * as freeze from './freeze.js';
 import * as stamp from './stamp.js';
 import * as stampbook from './stampbook.js';
+import * as badgefx from './badgefx.js';
 import * as rewards from './rewards.js';
 import * as gacha from './gacha.js';
 import * as combo from './combo.js';
@@ -24,7 +25,7 @@ import { getLang, uid } from './util.js';
 let range = 14, tab = 'today';
 let menu = false; // true: đang ở trang riêng của 5 mục (Hôm nay, Lịch…), mở bằng ô vuông trên banner
 const openG = new Set(); // nhóm nhiệm vụ đang mở (mặc định thu gọn hết)
-const xu = () => tr('xu'); // chữ không dấu nên bộ dịch tự động bỏ qua: dịch tại chỗ
+const xu = () => '🪙'; // sau con số dùng hình đồng xu thay cho chữ
 let active = false;
 export const levelOf = A.levelOf;
 
@@ -46,7 +47,7 @@ function claimBonus(m) {
   const fresh = bonus.claim(m);
   if (!fresh.length) return;
   const sum = fresh.reduce((n, x) => n + x.coins, 0);
-  toast(fresh.length === 1 && fresh[0].name ? `🪙 +${sum} xu nhiệm vụ thêm: ${tr(fresh[0].name)}` : `🪙 +${sum} xu từ ${fresh.length} phần thưởng nhiệm vụ thêm`, 4200);
+  toast(fresh.length === 1 && fresh[0].name ? `+${sum} 🪙 nhiệm vụ thêm: ${tr(fresh[0].name)}` : `+${sum} 🪙 từ ${fresh.length} phần thưởng nhiệm vụ thêm`, 4200);
 }
 
 export function updateBadge() {
@@ -59,7 +60,7 @@ export function updateBadge() {
     if (fz(m).usedYesterday && localStorage.getItem('fzSeen') !== today) { localStorage.setItem('fzSeen', today); toast('🎟 Hôm qua đã dùng 1 vé nghỉ, chuỗi ngày vẫn giữ', 4500); }
   } catch { /* bỏ qua */ }
   const fresh = A.newlyUnlocked(A.computeAchievements(m));
-  fresh.slice(0, 3).forEach((u, i) => setTimeout(() => toast(`🏅 Thành tựu mới: ${u.def.name} (${A.TIER_NAME[u.tier]})`, 4200), i * 600));
+  fresh.slice(0, 3).forEach(u => badgefx.queue({ tier: u.tier, glyph: u.def.glyph, name: u.def.name }));
 }
 
 // ---------- biểu đồ SVG ----------
@@ -113,7 +114,7 @@ const questCard = (q, agg, reward, claimed = false) => {
 // nhóm thu gọn: dòng đầu cho biết đã xong mấy việc, đã được bao nhiêu xu; bấm mới hiện từng thẻ
 function group(id, title, done, total, got, max, inner) {
   return `<details class="qgroup" data-qg="${id}" ${openG.has(id) ? 'open' : ''}><summary>
-      <span class="qg-t"><b>${title}</b><span class="qg-n">${done}/${total} đã xong</span><span class="rew">🪙 ${got}/${max} ${xu()}</span></span>
+      <span class="qg-t"><b>${title}</b><span class="qg-n">${done}/${total} đã xong</span><span class="rew">🪙 ${got}/${max}</span></span>
       <span class="prog"><i style="width:${total ? Math.round(100 * done / total) : 0}%"></i></span></summary>
     <div class="quests">${inner}</div></details>`;
 }
@@ -150,7 +151,7 @@ function stampWeek(m, today, goalMin) {
   const open = list.slice(0, n), done = open.filter(q => q.ok).length, got = open.reduce((a, q) => a + (q.ok ? q.coins : 0), 0);
   const cards = open.map(q => questCard({ icon: q.icon, name: q.name, goal: q.goal, val: () => q.v, show: v => `${v}/${q.goal}` }, null, `+${q.coins} ${xu()}`)).join('');
   const slots = list.slice(n).map(() => '<button type="button" class="gc-pick" data-draw><span>🎁</span><b>Bốc thử thách</b></button>').join('');
-  return `<div class="wk-box"><div class="wk-head"><b>⭐ Thử thách tuần</b><span class="qg-n">${done}/${list.length} đã xong</span><span class="rew">🪙 ${got} ${xu()}</span></div>
+  return `<div class="wk-box"><div class="wk-head"><b>⭐ Thử thách tuần</b><span class="qg-n">${done}/${list.length} đã xong</span><span class="rew">🪙 ${got}</span></div>
     ${cards ? `<div class="quests">${cards}</div>` : ''}${slots ? `<div class="gc-picks">${slots}</div>` : ''}</div>`;
 }
 let drawing = false;
@@ -209,7 +210,7 @@ function periodTab(m, today, kind) {
   const fmt = d => d.slice(8) + '/' + d.slice(5, 7);
   return `<div class="qhead"><div><div class="dim">${week ? 'Nhiệm vụ tuần' : 'Nhiệm vụ tháng'} · ${fmt(start)} – ${fmt(end)}</div><h2>${week ? 'Tuần này' : 'Tháng này'}</h2></div>
       <div class="streak"><b>${left}</b><span class="sl">ngày còn lại<br><span class="dim">${done}/${defs.length} đã xong</span></span></div></div>
-    <div class="dim" style="margin:2px">${week ? `Mỗi nhiệm vụ chính của tuần xong thưởng +30 xu và +${reward} XP. Bộ nhiệm vụ đổi vào thứ Hai đầu tuần.` : `Mỗi nhiệm vụ chính của tháng xong thưởng +100 xu và +${reward} XP. Bộ nhiệm vụ đổi vào đầu tháng.`}</div>
+    <div class="dim" style="margin:2px">${week ? `Mỗi nhiệm vụ chính của tuần xong thưởng +30 🪙 và +${reward} XP. Bộ nhiệm vụ đổi vào thứ Hai đầu tuần.` : `Mỗi nhiệm vụ chính của tháng xong thưởng +100 🪙 và +${reward} XP. Bộ nhiệm vụ đổi vào đầu tháng.`}</div>
     ${group(`${kind}-main`, '📋 Nhiệm vụ chính', done, defs.length, done * coin, defs.length * coin, defs.map(q => questCard(q, agg, `+${coin} ${xu()} · +${reward} XP`)).join(''))}
     ${extraGroup(m, kind, today)}
     ${done === defs.length ? `<div class="allDone">${week ? '🎉 Hoàn thành hết nhiệm vụ tuần này!' : '🎉 Hoàn thành hết nhiệm vụ tháng này!'}</div>` : ''}
@@ -231,8 +232,10 @@ function achTab(m) {
     ${recent.length ? `<div class="row recent"><span class="dim">Mới mở khóa:</span>${recent.map(r => `<span class="chip">${badge(r.tier, r.def.glyph)} ${esc(r.def.name)} · ${A.TIER_NAME[r.tier]}</span>`).join('')}</div>` : '<div class="dim" style="margin:4px 2px">Học đều mỗi ngày để mở khóa huy hiệu Đồng → Bạc → Vàng → Kim cương → Huyền thoại.</div>'}
     <h3>🏆 Thành tựu lớn</h3><div class="dim" style="margin:2px">Cột mốc tổng hợp, mỗi cái có 5 mức. Chỉ có một cách để mở: học đều đặn trong thời gian dài.</div>
     <div class="achs big">${res.list.filter(x => x.def.big).map(card).join('')}</div>
+    <h3>🛂 Con dấu, thử thách và kỷ lục</h3>
+    <div class="achs">${res.list.filter(x => x.def.grp === 'stamp').map(card).join('')}</div>
     <h3>Huy hiệu</h3>
-    <div class="achs">${res.list.filter(x => !x.def.big).map(card).join('')}</div>`;
+    <div class="achs">${res.list.filter(x => !x.def.big && !x.def.grp).map(card).join('')}</div>`;
 }
 
 function statsTab(m, today) {

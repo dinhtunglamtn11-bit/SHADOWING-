@@ -1,6 +1,7 @@
 // Ăn mừng khi học xong: Lame nhảy, thẻ bay vào hộp, hiện số câu đúng. Và lật thẻ Passport vừa mua.
 // Tất cả vẽ bằng mã (không tải thêm gì), chạm để đóng, tắt chuyển động trong Cài đặt thì chỉ hiện bảng tĩnh.
 import { confetti } from './scenes.js';
+import * as sfx from './sfx.js';
 
 const off = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -121,26 +122,26 @@ export function celebrate({ ok = null, total = null, cards = null, style = null 
   timer = setTimeout(closeCelebrate, still ? 2600 : 4200);
 }
 
-// Lật thẻ vừa mua: bản phóng to xoay từ đen trắng sang màu
+// Mở thẻ vừa mua: bản phóng to đang đen trắng được tô màu dần từ giữa ra, rồi một vệt sáng quét qua
 export function flipCard(el) {
   const src = el?.querySelector('canvas');
   if (!src || off() || document.hidden) return 0;
+  sfx.fx('reveal');
   const wrap = document.createElement('div'); wrap.className = 'cele cele-flip';
-  const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0);
+  const copy = cls => { const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); cv.className = cls; return cv; };
   const card = document.createElement('div'); card.className = 'cele-card';
+  const art = document.createElement('div'); art.className = 'rv-art';
+  const gray = copy('rv-gray'), color = copy('rv-color'), ring = document.createElement('i'), sweep = document.createElement('i');
+  ring.className = 'rv-ring'; sweep.className = 'rv-sweep';
+  art.append(gray, color, ring, sweep);
   const name = document.createElement('b'); name.textContent = el.querySelector('.nm')?.textContent || '';
-  card.append(cv, name); wrap.append(card); document.body.append(wrap);
-  const done = () => wrap.remove();
-  wrap.addEventListener('click', done);
-  card.animate([
-    { transform: 'perspective(600px) rotateY(0) scale(.7)', filter: 'grayscale(1)' },
-    { transform: 'perspective(600px) rotateY(0) scale(1)', filter: 'grayscale(1)', offset: 0.2 },
-    { transform: 'perspective(600px) rotateY(90deg) scale(1.06)', filter: 'grayscale(1)', offset: 0.42 },
-    { transform: 'perspective(600px) rotateY(-90deg) scale(1.06)', filter: 'grayscale(0)', offset: 0.43 },
-    { transform: 'perspective(600px) rotateY(0) scale(1.1)', filter: 'grayscale(0) brightness(1.25)', offset: 0.68 },
-    { transform: 'perspective(600px) rotateY(0) scale(1)', filter: 'grayscale(0)' },
-  ], { duration: 1500, easing: 'ease-in-out', fill: 'forwards' });
-  setTimeout(() => confetti(card, 28), 950);
-  setTimeout(done, 2200);
-  return 2200;
+  card.append(art, name); wrap.append(card); document.body.append(wrap);
+  wrap.addEventListener('click', () => wrap.remove());
+  card.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 380, easing: 'ease-out' });
+  color.animate([{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }], { duration: 1150, delay: 380, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'both' });
+  ring.animate([{ transform: 'translate(-50%,-50%) scale(0)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(.15)', opacity: 1, offset: 0.1 }, { transform: 'translate(-50%,-50%) scale(1.15)', opacity: 0 }], { duration: 1150, delay: 380, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'both' });
+  sweep.animate([{ transform: 'translateX(-160%) skewX(-18deg)' }, { transform: 'translateX(260%) skewX(-18deg)' }], { duration: 620, delay: 1540, easing: 'ease-in-out', fill: 'both' });
+  setTimeout(() => { if (card.isConnected) { card.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 300 }); confetti(card, 28); } }, 1550);
+  setTimeout(() => wrap.remove(), 2800);
+  return 2800;
 }

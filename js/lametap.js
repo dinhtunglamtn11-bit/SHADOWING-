@@ -1,3 +1,4 @@
+import * as sfx from './sfx.js';
 // Chạm vào thú đi cùng hoặc đồ đang cầm của Lame: món đó tách ra diễn một động tác riêng, kèm biểu tượng bay lên.
 // Chạm vào chính Lame: thêm các kiểu nhào lộn, dẻo người, nhảy cao… (nét mặt và câu thoại vẫn do lamefx.js lo).
 const PAD = 10, BODY_W = 16, HOLD_TOP = 12, HOLD_H = 10, PET_H = 10;
@@ -60,6 +61,7 @@ function particles(x, y, icons, count = 7) {
 
 // nhào lộn cả người (khung Lame ở mép màn hình)
 export function bodyMove(edge) {
+  sfx.fx('boing');
   const m = choose('lame', BODY_MOVES), r = edge.getBoundingClientRect(), u = r.height / 26, d = r.left + r.width / 2 > innerWidth / 2 ? -1 : 1;
   edge.animate(m.k(u, d), { duration: m.ms, easing: 'ease-in-out' });
   particles(r.left + r.width / 2, r.top + 8, m.icons, 5);
@@ -74,6 +76,7 @@ export function partMove(part, { edge, Lm, eq, items, hide, show, moving }) {
   const r = edge.getBoundingClientRect(), s = r.width / Lm.lameGrid(eq, items)[0].length; // cỡ một ô lưới trên màn hình
   const x = r.left + sp.x0 * s, y = r.top + sp.y0 * s, d = r.left + r.width / 2 > innerWidth / 2 ? -1 : 1;
   const m = choose(part, part === 'pet' ? PET_MOVES : HOLD_MOVES);
+  sfx.fx(part === 'pet' ? 'boing' : 'toss');
   particles(x + sp.w * s / 2, y, m.icons);
   if (!moving) return true;
   const cv = document.createElement('canvas'); cv.className = 'lameFly'; cv.width = sp.w * 4; cv.height = sp.h * 4;

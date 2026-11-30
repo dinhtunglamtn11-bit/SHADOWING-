@@ -63,7 +63,9 @@ function tone(n, k) {
 
 // force: phát dù đang tắt (nút “Thử âm” trong Cài đặt)
 export function play(kind = 'tap', force = false) {
-  if (!force && (!prefs.sfx || muted())) return;
+  // tiếng đúng / sai có công tắc riêng, không phụ thuộc tiếng nút bấm; nút loa (tắt tất cả) vẫn tắt được
+  const ans = kind === 'right' || kind === 'wrong';
+  if (!force && (muted() || (ans ? prefs.ansSfx === 0 : !prefs.sfx))) return;
   const now = performance.now();
   if (now - last < 40 && !force) return; // một lần bấm không kêu hai lần
   last = now;
@@ -74,6 +76,7 @@ export function play(kind = 'tap', force = false) {
   if (!vol) return;
   master.gain.value = 0.5 * Math.pow(vol, 1.5);
   if (/^stamp\d$/.test(kind)) { stampPlay(+kind.slice(5)); return; }
+  if (kind === 'right' || kind === 'wrong') { answerPlay(kind === 'right'); return; }
   const k = KINDS[prefs.sfxKind] || KINDS.glass;
   if (k.glass) { glassPlay(kind); return; }
   for (const n of NOTES[kind] || NOTES.tap) tone(n, k);
@@ -182,4 +185,79 @@ function stampPlay(level) {
     [523.25, 659.25, 783.99, 1046.5].forEach(f => n({ f, t: 1.63, a: 0.05, d: 1.4, v: 0.1, p: [[1, 1, 'triangle'], [2, 0.2, 'sine']] }));
     [1.13, 1.4, 1.66, 1.88, 2.13].forEach((t, k) => { z({ t, d: 0.12, f: 1100 + k * 220, v: 0.3, q: 0.8 }); for (let i = 0; i < 7; i++) z({ t: t + 0.08 + Math.random() * 0.28, d: 0.018, f: 3500 + Math.random() * 3000, v: 0.14, q: 2 }); });
   }
+}
+
+// ---------- trả lời đúng / sai từng câu (không phụ thuộc kiểu tiếng nút bấm) ----------
+// Gọi sau combo.hit: tới mốc combo thì tiếng thưởng kêu trước, tiếng đúng tự nhường (chống chồng 40 ms trong play).
+export const answer = ok => play(ok ? 'right' : 'wrong');
+const ANS_VOL = 0.75; // độ to riêng của tiếng đúng / sai (người dùng muốn nhỏ hơn các tiếng khác)
+function answerPlay(ok) {
+  const bus = glassBus(), out = bus.input;
+  bus.wet.gain.value = 0.006;
+  if (ok) { // “ting-ting” đi lên
+    const bell = [[1, 1, 'sine'], [2, 0.24, 'sine'], [3, 0.08, 'sine']];
+    gv({ f: 880, d: 0.12, v: 0.3, p: bell }, out, ANS_VOL); gv({ f: 1318.5, t: 0.08, d: 0.3, v: 0.34, p: bell }, out, ANS_VOL);
+  } else { // hai nốt trầm đi xuống
+    const soft = [[1, 1, 'sine'], [2, 0.15, 'triangle']];
+    gv({ f: 330, d: 0.14, v: 0.32, p: soft }, out, ANS_VOL); gv({ f: 247, t: 0.12, d: 0.26, v: 0.34, p: soft }, out, ANS_VOL);
+  }
+}
+
+// ---------- tiếng cho hiệu ứng động: máy capsule (bộ “máy cơ thật”) và các tiếng dùng chung ----------
+// Mỗi tên là một đoạn ngắn, thời điểm tính từ lúc gọi (khớp nhịp hoạt cảnh gọi nó). Theo công tắc và âm lượng tiếng nút bấm.
+const FX_GAIN = 1.35;
+function fxKit() {
+  const bus = glassBus(), out = bus.input;
+  bus.wet.gain.value = 0.12;
+  const g = o => gv(o, out, FX_GAIN), n = o => nz({ q: 1.4, ...o, v: o.v * FX_GAIN }, out);
+  const BELL = [[1, 1, 'sine'], [2.76, 0.22, 'sine'], [5.4, 0.07, 'sine']], WOOD = [[1, 1, 'sine'], [2.4, 0.3, 'triangle']], TRI = [[1, 1, 'triangle']];
+  const thock = (t, f, v) => { g({ f, to: f * 0.55, t, d: 0.11, v, p: WOOD }); n({ t, d: 0.03, f: 700, v: v * 0.85 }); }; // “cộc” của vật nhỏ nảy
+  const chime = (t, notes, v = 0.24) => notes.forEach((f, i) => g({ f, t: t + i * 0.09, d: i === notes.length - 1 ? 0.7 : 0.3, v, p: BELL }));
+  return { g, n, thock, chime, BELL, TRI };
+}
+const FX = {
+  cap_start({ g, n, BELL }) { // máy bật lên, đồng xu rơi “keng”
+    n({ d: 0.3, f: 300, to: 1400, v: 0.22, q: 2, swell: true }); g({ f: 120, to: 80, t: 0.34, d: 0.14, v: 0.3 });
+    g({ f: 2637, t: 0.96, d: 0.45, v: 0.2, p: BELL }); g({ f: 3520, t: 1.03, d: 0.3, v: 0.12, p: BELL }); n({ t: 1.0, d: 0.05, f: 1200, v: 0.25 });
+  },
+  cap_knob({ g, n, TRI }) { // núm vặn “cạch cạch”, viên trong lồng lạo xạo
+    [0.04, 0.22, 0.39, 0.54, 0.68, 0.82, 0.94, 1.04].forEach(t => { n({ t, d: 0.035, f: 1900, v: 0.5, q: 3 }); g({ f: 210, to: 140, t, d: 0.05, v: 0.22, p: TRI }); });
+    for (let i = 0; i < 26; i++) n({ t: 0.07 + Math.random() * 0.95, d: 0.025, f: 900 + Math.random() * 2200, v: 0.16 + Math.random() * 0.14, q: 4 });
+  },
+  cap_drop({ thock }) { thock(0.29, 360, 0.34); thock(0.58, 320, 0.27); thock(0.78, 280, 0.2); },
+  cap_shake({ n }, hard) {
+    const k = hard ? 12 : 7, step = hard ? 0.07 : 0.065;
+    for (let i = 0; i < k; i++) n({ t: 0.02 + i * step, d: 0.04, f: 1300 + i * 90, v: 0.14 + i * 0.015, q: 3 });
+    n({ d: hard ? 0.9 : 0.5, f: 250, to: 1600, v: 0.2, q: 3, swell: true });
+  },
+  cap_open({ g, n }) { n({ d: 0.06, f: 2400, v: 0.6, q: 0.8 }); g({ f: 300, to: 1100, d: 0.1, v: 0.4 }); },
+  cap_prize({ g, chime, BELL, TRI }, hard) {
+    if (!hard) { chime(0.02, [784, 1046.5, 1318.5]); return; }
+    [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, i) => g({ f, t: [0, 0.1, 0.2, 0.3, 0.46, 0.56][i], d: i === 5 ? 1.1 : 0.2, v: 0.24, p: BELL }));
+    [523.25, 659.25, 783.99].forEach(f => g({ f, t: 0.56, a: 0.05, d: 1.2, v: 0.1, p: TRI }));
+    for (let i = 0; i < 16; i++) g({ f: 2000 + Math.random() * 2500, t: 0.6 + i * 0.06, d: 0.2, v: 0.05 });
+  },
+  chime({ chime }) { chime(0, [784, 1046.5, 1318.5]); },
+  medal_fall({ thock, n }) { n({ d: 0.45, f: 2200, to: 500, v: 0.14, q: 2, swell: true }); thock(0.49, 420, 0.34); thock(0.78, 400, 0.18); thock(0.9, 390, 0.1); }, // rơi vút rồi nảy
+  spin({ g, n }) { n({ d: 0.12, f: 900, to: 2600, v: 0.4, q: 2, swell: true }); g({ f: 2350, d: 0.07, v: 0.11 }); }, // nửa vòng xoay: “vụt” kèm ánh kim
+  reveal({ g, n, chime }) { // tô màu thẻ: chuỗi chuông leo dần, vệt sáng quét “vút”, rồi hợp âm
+    [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5].forEach((f, i) => g({ f, t: 0.4 + i * 0.13, d: 0.24, v: 0.09 + i * 0.008 }));
+    n({ t: 1.54, d: 0.55, f: 1200, to: 5200, v: 0.24, q: 2, swell: true });
+    chime(1.62, [1046.5, 1318.5, 1568]);
+  },
+  page({ n, thock }) { // giấy sột soạt khi lật, chạm xuống khẽ
+    n({ d: 0.42, f: 1700, to: 4200, v: 0.3, q: 0.7, swell: true });
+    for (let i = 0; i < 9; i++) n({ t: 0.05 + i * 0.045, d: 0.022, f: 2600 + Math.random() * 2600, v: 0.1 + Math.random() * 0.1, q: 1.2 });
+    thock(0.62, 190, 0.14);
+  },
+  boing({ g }) { g({ f: 180, to: 520, d: 0.16, v: 0.24 }); g({ f: 520, to: 300, t: 0.14, d: 0.22, v: 0.18 }); }, // nhún nhảy
+  toss({ n, thock }) { n({ d: 0.35, f: 600, to: 2200, v: 0.18, q: 2, swell: true }); thock(0.62, 300, 0.16); }, // tung đồ lên rồi chụp lại
+};
+export function fx(name, opt) {
+  if (muted() || !prefs.sfx || !FX[name] || !ctx()) return;
+  if (ac.state === 'suspended') ac.resume();
+  const vol = Math.max(0, Math.min(1, +prefs.sfxVol));
+  if (!vol) return;
+  master.gain.value = 0.5 * Math.pow(vol, 1.5);
+  FX[name](fxKit(), opt);
 }

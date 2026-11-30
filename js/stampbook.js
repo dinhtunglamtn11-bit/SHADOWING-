@@ -8,6 +8,7 @@ import * as stamp from './stamp.js';
 import * as rewards from './rewards.js';
 import { paint as paintStamps } from './stampart.js';
 import { mount as mountScene } from './scenes.js';
+import * as sfx from './sfx.js';
 
 const DOW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 let month = '', picked = '';
@@ -21,7 +22,7 @@ function dialog() {
   d.addEventListener('click', e => {
     if (e.target === d || e.target.closest('[data-x]')) { d.close(); return; }
     const m = e.target.closest('[data-m]'), day = e.target.closest('[data-day]');
-    if (m) { month = shift(month, +m.dataset.m); picked = ''; render(); }
+    if (m) turnPage(d, +m.dataset.m, () => { month = shift(month, +m.dataset.m); picked = ''; render(); });
     else if (day) { picked = day.dataset.day; render(); }
   });
   return d;
@@ -49,6 +50,39 @@ export function mark(lv, day) {
   return `<span class="sb-mark gt st-lv${lv}${cls}" style="${style}${mask}">${extra}${art}</span>`;
 }
 
+// lật trang như sổ giấy: sang tháng sau thì trang cũ lật qua trái; về tháng trước thì trang lật ngược lại
+const still = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+function copyPage(grid) { // bản chụp trang lưới (khung vẽ phải chép lại hình)
+  const c = grid.cloneNode(true), from = grid.querySelectorAll('canvas'), to = c.querySelectorAll('canvas');
+  to.forEach((cv, i) => cv.getContext('2d').drawImage(from[i], 0, 0));
+  return c;
+}
+function turnPage(root, dir, redraw) {
+  const before = root.querySelector('.sb-grid');
+  if (!before || still()) { redraw(); return; }
+  const old = copyPage(before), h0 = before.offsetHeight;
+  redraw();
+  const grid = root.querySelector('.sb-grid');
+  if (!grid) return;
+  const box = document.createElement('div'); box.className = 'sb-leafbox';
+  grid.before(box); box.append(grid);
+  box.style.minHeight = Math.max(h0, grid.offsetHeight) + 'px';
+  sfx.fx('page');
+  const leaf = document.createElement('div'); leaf.className = 'sb-leaf';
+  const front = document.createElement('div'); front.className = 'sb-side front';
+  const back = document.createElement('div'); back.className = 'sb-side back';
+  const shade = document.createElement('i'); shade.className = 'sb-shade';
+  front.append(dir > 0 ? old : copyPage(grid), shade); leaf.append(front, back);
+  if (dir < 0) box.append(Object.assign(old, { className: old.className + ' sb-under' })); // trang cũ nằm dưới cho tới khi trang kia đậy lên
+  box.append(leaf);
+  const frames = [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-180deg)' }];
+  const a = leaf.animate(dir > 0 ? frames : frames.reverse(), { duration: 720, easing: 'cubic-bezier(.5,.05,.3,1)', fill: 'forwards' });
+  shade.animate([{ opacity: 0 }, { opacity: 0.55 }, { opacity: 0 }], { duration: 720 });
+  let ended = false;
+  const end = () => { if (ended) return; ended = true; leaf.remove(); box.querySelector('.sb-under')?.remove(); if (box.isConnected) { box.before(grid); box.remove(); } };
+  a.onfinish = end; setTimeout(end, 900);
+}
+
 // “dấu tháng”: tiến độ, tỉ lệ từng mức và xu thưởng của tháng đang xem
 function seal(map, goal, today) {
   const r = rewards.month(map, month, goal), mm = `${+month.slice(5)}/${month.slice(0, 4)}`;
@@ -61,7 +95,7 @@ function seal(map, goal, today) {
       <text x="50" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${mm.split('/')[1]}</text></svg>`;
   const mix = r.stamps ? [1, 2, 3, 4, 5].filter(k => r.count[k]).map(k => `<span class="st-lv${k}"><span class="gt">★ ${r.pct[k]}%</span></span>`).join(' ') : '';
   const line = !r.ready ? (over ? 'Chưa đủ số ngày để nhận thưởng.' : `Đủ ${rewards.MONTH_MIN} ngày có dấu để nhận thưởng.`)
-    : over ? `Đã nhận +${r.coins} xu` : `Dự kiến +${r.coins} xu, nhận khi hết tháng.`;
+    : over ? `Đã nhận +${r.coins} 🪙` : `Dự kiến +${r.coins} 🪙, nhận khi hết tháng.`;
   return `<div class="sb-seal">${mark}<div><b>🏵 Dấu tháng</b> <span class="gt">${r.stamps}/${rewards.MONTH_MIN}</span>
       <div class="prog"><i style="width:${Math.min(100, Math.round(100 * r.stamps / rewards.MONTH_MIN))}%"></i></div>
       <div class="sb-mix">${mix}</div><div>${line}</div>${r.full ? '<div class="dim">Trọn tháng: thưởng nhân 1,5.</div>' : ''}</div></div>`;
@@ -107,7 +141,7 @@ export function panel(el) {
   const draw = () => { el.innerHTML = body(); paintStamps(el, true); };
   el.onclick = e => {
     const m = e.target.closest('[data-m]'), day = e.target.closest('[data-day]');
-    if (m) { month = shift(month, +m.dataset.m); picked = ''; draw(); }
+    if (m) turnPage(el, +m.dataset.m, () => { month = shift(month, +m.dataset.m); picked = ''; draw(); });
     else if (day) { picked = day.dataset.day; draw(); }
   };
   draw();

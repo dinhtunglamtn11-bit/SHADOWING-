@@ -9,6 +9,7 @@ import { corners, motifName } from './pass-motif.js';
 import * as store from './store.js';
 import * as tracker from './tracker.js';
 import * as rewards from './rewards.js';
+import * as gacha from './gacha.js';
 import * as A from './achieve.js';
 import * as bonus from './bonusq.js';
 import { TITLES, isTitle, studyStats } from './titles.js';
@@ -23,7 +24,7 @@ import('./pass-count.js').then(m => { COUNT = m.COUNT; if (active && K) draw(); 
 let K = null, ST = null; // K: kho thẻ (nạp khi mở lần đầu), ST: câu chuyện
 const KEY = 'passport:v1', WELCOME = 100;
 const HWV = 2;
-const START_BONUS = 300; // thưởng khởi đầu cố định: cộng cùng WELCOME vào số xu của mọi người chơi (tổng 400 xu đầu game)
+const START_BONUS = 300; // thưởng khởi đầu cố định: cộng cùng WELCOME vào số xu của mọi người chơi (tổng 400 🪙 đầu game)
 let P = load(), root = null, active = false, pushT = 0, dirty = false, hdirty = false;
 const S = { wv: 'cont', group: 1, cc: 'jp', cont: 'as', reg: 'ea', lv: 'world', shopSub: 'Mũ và tóc', habOpen: true, he: '', hn: '', hc: '10' };
 // CC / CC_CONT / CC_REG lấy từ pass-world.js: chỉ các nước đã có thẻ (có mã) mới vào đây
@@ -40,7 +41,7 @@ const EARN = { 'Thời gian học': 'Study time', 'Ôn thẻ': 'Card reviews', '
 // ---------- lưu / đồng bộ ----------
 function load() {
   // hwv 2: lần đổi xu thử nghiệm 3000 → 300, đặt lại mức xu cao nhất một lần (xu thử cũ bị thu hồi)
-  try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o) { const mig = !(o.hwv >= HWV); return { tt: o.tt || {}, own: o.own || [], since: o.since || '', hw: mig ? 0 : o.hw || 0, hwv: HWV, seen: o.seen || [], last: mig ? 0 : o.last || 0, eq: o.eq || {}, eqT: o.eqT || 0, paid: o.paid || {}, extra: o.extra || 0, chestD: o.chestD || '', qz: o.qz || { d: '', n: 0 }, wk: o.wk || null, stamps: o.stamps || [], forgive: o.forgive || 0, fv: o.fv || 0, deco: o.deco || {}, decoT: o.decoT || 0, rk: o.rk || {}, tea: o.tea }; } } catch { /* bỏ qua */ }
+  try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o) { const mig = !(o.hwv >= HWV); return { td: o.td, tt: o.tt || {}, own: o.own || [], since: o.since || '', hw: mig ? 0 : o.hw || 0, hwv: HWV, seen: o.seen || [], last: mig ? 0 : o.last || 0, eq: o.eq || {}, eqT: o.eqT || 0, paid: o.paid || {}, extra: o.extra || 0, chestD: o.chestD || '', qz: o.qz || { d: '', n: 0 }, wk: o.wk || null, stamps: o.stamps || [], forgive: o.forgive || 0, fv: o.fv || 0, deco: o.deco || {}, decoT: o.decoT || 0, rk: o.rk || {}, tea: o.tea }; } } catch { /* bỏ qua */ }
   return { tt: {}, own: [], since: '', hw: 0, hwv: HWV, seen: [], last: 0, eq: {}, eqT: 0, paid: {}, extra: 0, chestD: '', qz: { d: '', n: 0 }, wk: null, stamps: [], forgive: 0, fv: 1, deco: {}, decoT: 0, rk: {} };
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch { /* bỏ qua */ } dirty = true; clearTimeout(pushT); pushT = setTimeout(pushP, 2000); }
@@ -64,7 +65,9 @@ function pull() { // gộp với bản từ máy khác: thẻ đã mua lấy h�
   const ch = more || Object.keys(tt).length !== Object.keys(P.tt || {}).length || own.size !== P.own.length || seen.size !== P.seen.length || since !== P.since || hw !== P.hw || hwv !== (P.hwv || 0) || Object.keys(paid).length !== Object.keys(P.paid || {}).length || (r.eqT || 0) > (P.eqT || 0);
   const eqNew = (r.eqT || 0) > (P.eqT || 0);
   const teaM = mergeTea(P.tea, r.tea), teaNew = JSON.stringify(teaM) !== JSON.stringify(P.tea);
-  P = { tt, tea: teaM, own: [...own], seen: [...seen], since, hw, hwv, paid, forgive, fv, deco, decoT, rk, extra, chestD, qz, wk, stamps, last: Math.max(P.last, r.last || 0), eq: eqNew ? (r.eq || {}) : (P.eq || {}), eqT: Math.max(P.eqT || 0, r.eqT || 0) };
+  // phần xu đã cộng bù: bản ngày / tuần mới hơn thắng, cùng ngày thì lấy số lớn
+  const a = P.td, b = r.td, td = !a ? b : !b ? a : { d: a.d > b.d ? a.d : b.d, v: a.d === b.d ? Math.max(a.v, b.v) : a.d > b.d ? a.v : b.v, w: a.w > b.w ? a.w : b.w, wv: a.w === b.w ? Math.max(a.wv, b.wv) : a.w > b.w ? a.wv : b.wv, s: typeof a.s === 'object' && typeof b.s === 'object' ? maxKeys(a.s, b.s) : typeof a.s === 'object' ? a.s : b.s };
+  P = { td, tt, tea: teaM, own: [...own], seen: [...seen], since, hw, hwv, paid, forgive, fv, deco, decoT, rk, extra, chestD, qz, wk, stamps, last: Math.max(P.last, r.last || 0), eq: eqNew ? (r.eq || {}) : (P.eq || {}), eqT: Math.max(P.eqT || 0, r.eqT || 0) };
   if (K && missing()) ensure(S.cc).then(() => { bus.emit('lame'); if (active) draw(); }); // thẻ mới mua ở máy khác thuộc nước chưa nạp
   if (decoNew) bus.emit('skin');
   if (eqNew) bus.emit('lame');
@@ -127,9 +130,43 @@ function curPrice(it) {
   if (it.shop) return it.price; // đồ cửa hàng: không giảm nửa giá
   return sub.length > 1 && sub.filter(i => !own(i.id)).length === 1 && !own(it.id) ? Math.round(base / 2) : base;
 }
+// Số xu đang giữ (hw) không bao giờ giảm. Nếu nó đang cao hơn số tính lại được (đổi mục tiêu, đổi cách tính, dữ liệu máy khác…)
+// thì xu mới kiếm vẫn phải cộng thêm vào, không chờ số tính lại đuổi kịp. P.td ghi phần đã cộng để không cộng hai lần.
+// Phần theo ngày hôm nay (v), thử thách tuần (wv), và các nguồn cộng dồn không gắn với hôm nay (s): rương, đố vui, tem,
+// dấu hạng, SCM, TeaLab, nhiệm vụ tuần / tháng, dấu tháng.
+function sideCoins(m, today) {
+  const k = { extra: P.extra || 0, rank: rankCoins(), scm: scmCoins(), tea: tlCoins(), seal: rewards.monthCoins(m, (prefs.goalMin || 15) * 60, today), wq: 0, mq: 0 };
+  for (let s = A.weekStart(P.since); s <= today; s = addDays(s, 7)) { const e = addDays(s, 6); k.wq += A.weeklyFor(s).filter(q => A.isDone(q, A.aggregate(m, s, e < today ? e : today))).length * 30; }
+  for (let s = A.monthStart(P.since); s <= today; s = addDays(A.monthEnd(s), 1)) { const e = A.monthEnd(s); k.mq += A.monthlyFor(s).filter(q => A.isDone(q, A.aggregate(m, s, e < today ? e : today))).length * 100; }
+  return k;
+}
+// gộp hai bảng nguồn xu: mỗi nguồn lấy số lớn hơn
+const maxKeys = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b || {})) o[k] = Math.max(o[k] || 0, v); return o; };
+let lazyT = 0;
+function saveSoon() { // ghi máy ngay, đẩy đồng bộ thưa (đang học số xu đổi liên tục, đẩy mỗi lần sẽ tốn lượt ghi của gói miễn phí)
+  try { localStorage.setItem(KEY, JSON.stringify(P)); } catch { /* bỏ qua */ }
+  dirty = true;
+  if (!lazyT) lazyT = setTimeout(() => { lazyT = 0; if (dirty) pushP(); }, 60000);
+}
+function settle() {
+  const e = earned();
+  if (!P.since) return e;
+  const m = tracker.byDate(), today = vnDate(), ws = rewards.weekStart(today);
+  const day = todayParts().reduce((n, [, v]) => n + v, 0);
+  const week = today >= rewards.WEEK_FROM ? rewards.week(m, ws, (prefs.goalMin || 15) * 60).reduce((n, q) => n + (q.ok ? q.coins : 0), 0) : 0;
+  const side = sideCoins(m, today), old = P.td || { d: '', v: 0, w: '', wv: 0 };
+  const dv = old.d === today ? old.v : 0, wv = old.w === ws ? old.wv : 0, sv = typeof old.s === 'object' && old.s ? old.s : side;
+  const gain = Object.entries(side).reduce((n, [k, v]) => n + Math.max(0, v - (sv[k] || 0)), 0);
+  const stuck = P.hw > e || spent() > e; // số tính lại đang thấp hơn mức đang giữ (hoặc thấp hơn số đã tiêu)
+  let hw = Math.max(P.hw, e);
+  if (stuck) hw = Math.max(hw, spent()) + Math.max(0, day - dv) + Math.max(0, week - wv) + gain;
+  const td = { d: today, v: Math.max(day, dv), w: ws, wv: Math.max(week, wv), s: maxKeys(sv, side) };
+  if (hw !== P.hw || JSON.stringify(td) !== JSON.stringify(P.td)) { P.hw = hw; P.td = td; saveSoon(); }
+  return hw;
+}
 function balance() {
-  const e = Math.max(P.hw, earned()); if (e > P.hw) { P.hw = e; save(); }
-  // một lần: nếu sau đợt thu hồi 3000 xu thử mà số xu đã tiêu vượt số xu kiếm được thì xóa phần nợ đó (giữ nguyên các thẻ đã mua), để xu mới nhận hiện ra ngay
+  const e = settle();
+  // một lần: nếu sau đợt thu hồi 3000 🪙 thử mà số xu đã tiêu vượt số xu kiếm được thì xóa phần nợ đó (giữ nguyên các thẻ đã mua), để xu mới nhận hiện ra ngay
   if (!P.fv && K && !missing()) { P.fv = 1; P.forgive = Math.max(0, rawSpent() - (e - (P.extra || 0))); save(); }
   return Math.max(0, e - spent());
 } // xu kiếm được không bao giờ giảm lại (đổi mục tiêu ngày không làm mất xu)
@@ -181,12 +218,24 @@ const goalDone = () => { const d = tracker.byDate().get(vnDate()); return !!d &&
 const chestReady = () => goalDone() && P.chestD !== vnDate();
 const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
 function giveFree(list) { const c = list[Math.floor(Math.random() * list.length)]; if (!c) return null; P.own.push(c.id); (P.paid ||= {})[c.id] = 0; return c; }
-function openChest() { // rương mỗi ngày sau khi đạt mục tiêu: xu ngẫu nhiên, thỉnh thoảng tặng một thẻ
+// rương mỗi ngày sau khi đạt mục tiêu: mở bằng máy capsule. Thẻ rất hiếm (5%), còn lại là xu.
+const CARD_RATE = 0.05;
+async function openChest() {
   if (!chestReady()) return;
-  bus.emit('lamefx', 'chest'); P.chestD = vnDate(); const r = Math.random(), free = K.items.filter(i => !own(i.id) && !i.shop); let msg;
-  if (r < 0.15 && free.length) { const c = giveFree(free); msg = t(`🎁 Rương tặng thẻ: ${name(c)}!`, `🎁 The chest gave a card: ${name(c)}!`); }
-  else { const n = r < 0.6 ? 10 + Math.floor(Math.random() * 21) : r < 0.9 ? 30 + Math.floor(Math.random() * 21) : 50 + Math.floor(Math.random() * 21); P.extra = (P.extra || 0) + n; msg = t(`🎁 Rương tặng ${n} xu!`, `🎁 The chest gave ${n} coins!`); }
-  save(); sfx.play('reward'); toast(msg, 3500); draw();
+  bus.emit('lamefx', 'chest'); P.chestD = vnDate();
+  const free = K.items.filter(i => !own(i.id) && !i.shop), c = Math.random() < CARD_RATE && free.length ? giveFree(free) : null;
+  let prize;
+  if (c) {
+    const art = sprite(c, true); art.style.width = art.width + 'px'; art.style.height = art.height + 'px';
+    prize = { tier: 'hard', tag: t('Hiếm', 'Rare'), color: '#e0a8ff', art, name: name(c), value: t('Thẻ mới', 'New card') };
+  } else {
+    const r = Math.random(), n = r < 0.63 ? 10 + Math.floor(Math.random() * 21) : r < 0.9 ? 30 + Math.floor(Math.random() * 21) : 50 + Math.floor(Math.random() * 21);
+    P.extra = (P.extra || 0) + n;
+    prize = { tier: n >= 50 ? 'hard' : n >= 30 ? 'mid' : 'easy', tag: t('Rương ngày', 'Daily chest'), icon: '🪙', name: t('Rương tặng xu', 'Coins from the chest'), value: `+${n} 🪙` };
+  }
+  save(); // chốt phần thưởng trước khi diễn: đóng giữa chừng cũng không bốc lại được
+  await gacha.play(prize, 0);
+  draw();
 }
 function weekNow() { // nước của thử thách tuần chọn cố định theo tuần nên mọi máy đều giống nhau
   const ws = A.weekStart(vnDate()), ccs = Object.keys(CC);
@@ -198,12 +247,12 @@ async function claimWeek() {
   w.claimed = true; P.extra = (P.extra || 0) + 60;
   await loadCC(w.cc).catch(() => {});
   const c = giveFree(K.items.filter(i => i.cc === w.cc && !own(i.id)));
-  save(); sfx.play('reward'); toast(c ? t(`🎯 Hoàn thành! +60 xu và thẻ ${name(c)}`, `🎯 Done! +60 coins and the card ${name(c)}`) : t('🎯 Hoàn thành! +60 xu', '🎯 Done! +60 coins'), 4000); draw();
+  save(); sfx.play('reward'); toast(c ? t(`🎯 Hoàn thành! +60 🪙 và thẻ ${name(c)}`, `🎯 Done! +60 🪙 and the card ${name(c)}`) : t('🎯 Hoàn thành! +60 🪙', '🎯 Done! +60 🪙'), 4000); draw();
 }
-function checkStamps() { // mặc đủ ≥3 món của cùng một nước thì được tem + 30 xu (một lần mỗi nước)
+function checkStamps() { // mặc đủ ≥3 món của cùng một nước thì được tem + 30 🪙 (một lần mỗi nước)
   if (!K) return; const cnt = {};
   for (const id of Object.values(P.eq || {})) { const c = K.byId[id]?.cc; if (c) cnt[c] = (cnt[c] || 0) + 1; }
-  for (const [c, n] of Object.entries(cnt)) if (n >= 3 && CC[c] && !(P.stamps || []).includes(c)) { (P.stamps ||= []).push(c); P.extra = (P.extra || 0) + 30; toast(t(`🛂 Tem mới: ${CC[c][0]}! +30 xu`, `🛂 New stamp: ${CC[c][1]}! +30 coins`), 4000); }
+  for (const [c, n] of Object.entries(cnt)) if (n >= 3 && CC[c] && !(P.stamps || []).includes(c)) { (P.stamps ||= []).push(c); P.extra = (P.extra || 0) + 30; toast(t(`🛂 Tem mới: ${CC[c][0]}! +30 🪙`, `🛂 New stamp: ${CC[c][1]}! +30 🪙`), 4000); }
 }
 function buildQuiz() {
   const pool = K.items.filter(i => own(i.id) && i.note && !i.shop && !i.flag); if (pool.length < 3) return null;
@@ -219,7 +268,7 @@ function startQuiz() {
   const qs = buildQuiz(); if (!qs) { toast(t('Cần mua ít nhất 3 thẻ để chơi đố vui.', 'Buy at least 3 cards to play the quiz.')); return; }
   S.quiz = { qs, i: 0, right: 0, pick: null }; draw();
 }
-function quizAnswer(k) { const z = S.quiz; if (!z || z.pick !== null) return; z.pick = k; const good = z.qs[z.i].opts[k] === z.qs[z.i].ans; if (good) { z.right++; sfx.play('unlock'); } bus.emit('lamefx', good ? 'ok' : 'bad'); combo.hit(good); draw(); }
+function quizAnswer(k) { const z = S.quiz; if (!z || z.pick !== null) return; z.pick = k; const good = z.qs[z.i].opts[k] === z.qs[z.i].ans; if (good) z.right++; bus.emit('lamefx', good ? 'ok' : 'bad'); combo.hit(good); sfx.answer(good); draw(); }
 function quizNext() {
   const z = S.quiz; if (!z || z.pick === null) return; z.pick = null; z.i++;
   if (z.i >= z.qs.length) { z.done = true; z.coins = z.right * 5 + (z.right === z.qs.length ? 10 : 0); P.qz = { d: vnDate(), n: quizToday() + 1 }; if (z.coins) { P.extra = (P.extra || 0) + z.coins; sfx.play('reward'); } save(); }
@@ -239,9 +288,9 @@ function funHtml() {
   return `<div class="pp-fun">
     <div class="pp-fc pp-shopfc"><b>🛍 ${t('Cửa hàng trang trí', 'Decor shop')}</b><span class="dim">${t('Mũ, kính, đồ chơi, thú cưng, trang phục vui, nền và khung cho Passport…', 'Hats, glasses, toys, pets, fun outfits, themes and frames…')}</span><button class="btn primary" data-fun="shop">${t('Vào cửa hàng', 'Enter shop')}</button></div>
     <div class="pp-fc"><b>🎁 ${t('Rương mỗi ngày', 'Daily chest')}</b><span class="dim">${t('Xu ngẫu nhiên, đôi khi tặng thẻ', 'Random coins, sometimes a card')}</span>${chest}</div>
-    <div class="pp-fc"><b>🧠 ${t('Đố vui văn hóa', 'Culture quiz')}</b><span class="dim">${t('3 câu về thẻ bạn đã mua, +5 xu mỗi câu đúng (+10 nếu đúng cả 3)', '3 questions on cards you own, +5 per correct (+10 for 3/3)')}</span>${left > 0 ? `<button class="btn" data-fun="quiz">${t('Chơi', 'Play')} (${left})</button>` : `<small class="dim">${t('Hết lượt hôm nay', 'Done for today')}</small>`}</div>
-    <div class="pp-fc"><b>🎯 ${t('Thử thách tuần', 'Weekly challenge')}: ${esc(cn)}</b><span class="dim">${t(`Mua ${WK_GOAL} thẻ của ${cn} trong tuần: +60 xu và 1 thẻ miễn phí`, `Buy ${WK_GOAL} ${cn} cards this week: +60 coins and a free card`)}</span>${wk}</div>
-    <div class="pp-fc"><b>🛂 ${t('Tem hộ chiếu', 'Passport stamps')}</b><span class="dim">${t('Cho Lame mặc đủ 3 món của cùng một nước để được tem (+30 xu)', 'Dress Lame in 3 items from one country to earn its stamp (+30 coins)')}</span>${st.length ? `<span class="pp-stamps">${st.map(c => `<canvas class="ppFlag" data-cc="${c}" width="64" height="48" title="${esc(CC[c][uiLang === 'vi' ? 0 : 1])}"></canvas>`).join('')}</span>` : `<small class="dim">${t('Chưa có tem', 'No stamps yet')}</small>`}</div>
+    <div class="pp-fc"><b>🧠 ${t('Đố vui văn hóa', 'Culture quiz')}</b><span class="dim">${t('3 câu về thẻ bạn đã mua, +5 🪙 mỗi câu đúng (+10 nếu đúng cả 3)', '3 questions on cards you own, +5 per correct (+10 for 3/3)')}</span>${left > 0 ? `<button class="btn" data-fun="quiz">${t('Chơi', 'Play')} (${left})</button>` : `<small class="dim">${t('Hết lượt hôm nay', 'Done for today')}</small>`}</div>
+    <div class="pp-fc"><b>🎯 ${t('Thử thách tuần', 'Weekly challenge')}: ${esc(cn)}</b><span class="dim">${t(`Mua ${WK_GOAL} thẻ của ${cn} trong tuần: +60 🪙 và 1 thẻ miễn phí`, `Buy ${WK_GOAL} ${cn} cards this week: +60 🪙 and a free card`)}</span>${wk}</div>
+    <div class="pp-fc"><b>🛂 ${t('Tem hộ chiếu', 'Passport stamps')}</b><span class="dim">${t('Cho Lame mặc đủ 3 món của cùng một nước để được tem (+30 🪙)', 'Dress Lame in 3 items from one country to earn its stamp (+30 🪙)')}</span>${st.length ? `<span class="pp-stamps">${st.map(c => `<canvas class="ppFlag" data-cc="${c}" width="64" height="48" title="${esc(CC[c][uiLang === 'vi' ? 0 : 1])}"></canvas>`).join('')}</span>` : `<small class="dim">${t('Chưa có tem', 'No stamps yet')}</small>`}</div>
   </div>`;
 }
 // ---------- vẽ ----------
@@ -424,11 +473,11 @@ function draw() {
   const bal = balance(), today = todayParts(), todayTot = today.reduce((n, p) => n + p[1], 0), fresh = bal - (P.last || 0);
   const all = stat(mine()), openHow = $('#ppHowBox', root) && !$('#ppHowBox', root).hidden;
   const h = [];
-  h.push(`<div class="pp-top"><div class="pp-coins">🪙 <b>${bal}</b></div>${titleChip()}${streakPct(tracker.byDate(), vnDate()) ? `<span class="pp-new">🔥 ${t('Chuỗi', 'Streak')} +${streakPct(tracker.byDate(), vnDate())}%</span>` : ''}${fresh > 0 && P.last ? `<span class="pp-new">+${fresh} ${t('xu mới', 'new coins')}</span>` : ''}
+  h.push(`<div class="pp-top"><div class="pp-coins">🪙 <b>${bal}</b></div>${titleChip()}${streakPct(tracker.byDate(), vnDate()) ? `<span class="pp-new">🔥 ${t('Chuỗi', 'Streak')} +${streakPct(tracker.byDate(), vnDate())}%</span>` : ''}${fresh > 0 && P.last ? `<span class="pp-new">+${fresh} 🪙</span>` : ''}
     <span class="grow"></span><button class="btn" id="ppHow">❓ ${t('Cách kiếm xu', 'How to earn coins')}</button></div>`);
-  h.push(`<div class="pp-how" id="ppHowBox" ${openHow ? '' : 'hidden'}><b>${t(`Hôm nay đã kiếm được ${todayTot} xu`, `Earned today: ${todayTot} coins`)}</b>${today.map(([k, n]) => `<div class="ppr"><span>${esc(t(k, EARN[k] || k))}</span><b>+${n}</b></div>`).join('')}
+  h.push(`<div class="pp-how" id="ppHowBox" ${openHow ? '' : 'hidden'}><b>${t(`Hôm nay đã kiếm được ${todayTot} 🪙`, `Earned today: ${todayTot} 🪙`)}</b>${today.map(([k, n]) => `<div class="ppr"><span>${esc(t(k, EARN[k] || k))}</span><b>+${n}</b></div>`).join('')}
     <div class="dim">${t('Đạt danh hiệu (Cửa hàng trang trí › Danh hiệu) được thưởng thêm xu, mỗi danh hiệu một lần.', 'Earning a title (Decor shop › Titles) gives a one-time coin reward.')}</div>
-    <div class="dim">${t('Xu tính từ việc học thật: phút học, thẻ ôn, câu trả lời đúng, nhiệm vụ ngày (+8 mỗi nhiệm vụ, +20 khi xong hết), đạt mục tiêu ngày (+15), nhiệm vụ tuần (+30), nhiệm vụ tháng (+100), nhiệm vụ thêm ở mục Nhiệm vụ (mỗi thẻ ghi rõ số xu) và thói quen do bạn tự đặt. Không có mức tối đa. Học liên tiếp nhiều ngày được thưởng thêm 10% xu mỗi ngày liên tiếp (tối đa +50%), và thẻ cuối còn lại của một mục nhỏ được giảm nửa giá. Đọc bài ở Thế giới: +15 xu mỗi bài đọc xong lần đầu, +10 xu khi làm bài đạt từ 80% lần đầu, và thời gian đọc được tính như thời gian học. Thêm xu từ rương mỗi ngày, đố vui văn hóa, thử thách tuần, tem hộ chiếu và dấu hạng của từng nước (Đồng 25% +15, Bạc 50% +30, Vàng 75% +50, Kim cương 100% +100).', 'Coins come from real study: study minutes, card reviews, correct answers, daily quests (+8 each, +20 when all are done), reaching the daily goal (+15), weekly quests (+30), monthly quests (+100), the bonus quests in Quests (each card shows its coins) and your own habits. There is no cap. Studying on consecutive days adds 10% per day in a row (up to +50%), and the last remaining card of a sub-section is half price. Reading in World: +15 coins per article finished for the first time, +10 when you score 80%+ for the first time, and reading time counts as study time. More coins come from the daily chest, culture quiz, weekly challenge, passport stamps and the rank stamps of each country (Bronze 25% +15, Silver 50% +30, Gold 75% +50, Diamond 100% +100).')}</div></div>`);
+    <div class="dim">${t('Xu tính từ việc học thật: phút học, thẻ ôn, câu trả lời đúng, nhiệm vụ ngày (+8 mỗi nhiệm vụ, +20 khi xong hết), đạt mục tiêu ngày (+15), nhiệm vụ tuần (+30), nhiệm vụ tháng (+100), nhiệm vụ thêm ở mục Nhiệm vụ (mỗi thẻ ghi rõ số xu) và thói quen do bạn tự đặt. Không có mức tối đa. Học liên tiếp nhiều ngày được thưởng thêm 10% xu mỗi ngày liên tiếp (tối đa +50%), và thẻ cuối còn lại của một mục nhỏ được giảm nửa giá. Đọc bài ở Thế giới: +15 🪙 mỗi bài đọc xong lần đầu, +10 🪙 khi làm bài đạt từ 80% lần đầu, và thời gian đọc được tính như thời gian học. Thêm xu từ rương mỗi ngày, đố vui văn hóa, thử thách tuần, tem hộ chiếu và dấu hạng của từng nước (Đồng 25% +15, Bạc 50% +30, Vàng 75% +50, Kim cương 100% +100).', 'Coins come from real study: study minutes, card reviews, correct answers, daily quests (+8 each, +20 when all are done), reaching the daily goal (+15), weekly quests (+30), monthly quests (+100), the bonus quests in Quests (each card shows its coins) and your own habits. There is no cap. Studying on consecutive days adds 10% per day in a row (up to +50%), and the last remaining card of a sub-section is half price. Reading in World: +15 🪙 per article finished for the first time, +10 when you score 80%+ for the first time, and reading time counts as study time. More coins come from the daily chest, culture quiz, weekly challenge, passport stamps and the rank stamps of each country (Bronze 25% +15, Silver 50% +30, Gold 75% +50, Diamond 100% +100).')}</div></div>`);
   const ctryBtn = c => { const a = { n: cown(c), t: ctot(c) }; return `<button class="pp-ctry${c === S.cc ? ' on' : ''}${full(c) ? ' gf' : ''}" data-cc="${c}">${full(c) ? corners(c) : ''}<canvas class="ppFlag" data-cc="${c}" width="64" height="48"></canvas><span><b>${CC[c][uiLang === 'vi' ? 0 : 1]}</b><span class="dim">${a.n}/${a.t}${a.n === a.t ? ' ⭐' : ''}</span></span>${stampHtml(c, true)}</button>`; };
   const contStat = k => { let n = 0, tt = 0; for (const c of Object.keys(CC)) if (CC_CONT[c] === k) { n += cown(c); tt += ctot(c); } return { n, t: tt }; };
   const regStat = rg => { let n = 0, tt = 0; for (const e of rg.c) { const code = e.split('|')[2]; if (code) { n += cown(code); tt += ctot(code); } } return { n, t: tt }; };
@@ -502,7 +551,7 @@ function checkTitles() {
   if (!got.length) return false;
   save(); sfx.play('reward');
   const sum = got.reduce((n, d) => n + d.pay, 0), one = got.length === 1;
-  toast(t(one ? `🏷️ Đạt danh hiệu “${got[0].vi}”! +${sum} xu` : `🏷️ Đạt ${got.length} danh hiệu! +${sum} xu`, one ? `🏷️ Title earned: ${got[0].en}! +${sum} coins` : `🏷️ ${got.length} titles earned! +${sum} coins`), 4500);
+  toast(t(one ? `🏷️ Đạt danh hiệu “${got[0].vi}”! +${sum} 🪙` : `🏷️ Đạt ${got.length} danh hiệu! +${sum} 🪙`, one ? `🏷️ Title earned: ${got[0].en}! +${sum} 🪙` : `🏷️ ${got.length} titles earned! +${sum} 🪙`), 4500);
   burst(decoOf('fx')?.val || 'confetti');
   if (active && K) draw();
   return true;
@@ -554,25 +603,26 @@ function openCard(id) {
   $('#pdEn').textContent = o && uiLang !== 'vi' ? 'English text: coming soon' : '';
   $('#pdTag').textContent = it.deco ? { theme: t('🎨 Nền Passport', '🎨 Passport theme'), frame: t('🖼️ Khung thẻ', '🖼️ Card frame'), title: t('🏷️ Danh hiệu', '🏷️ Title'), fx: t('✨ Hiệu ứng mua', '✨ Purchase effect'), skin: t('🖥️ Giao diện cả app', '🖥️ Whole-app theme') }[it.deco] : it.use ? { wear: t('👕 Mặc được', '👕 Wearable'), hold: t('✋ Cầm được', '✋ Holdable'), pet: t('🐾 Đi cùng', '🐾 Companion') }[it.use] : '';
   const b = $('#pdBuy'), canUse = !!it.shop && o, used = isUsed(it); b.hidden = o && !canUse; b.disabled = !o && bal < price; const off = price < priceOf(it) ? t(' · giảm nửa giá (thẻ cuối của mục)', ' · half price (last card of the group)') : ''; b.textContent = canUse ? (it.deco ? (used ? t('Bỏ dùng', 'Remove') : t('Dùng ngay', 'Use now')) : (used ? t('Cởi ra', 'Take off') : t('Mặc cho Lame', 'Wear on Lame'))) : t(`Mua · 🪙 ${price}${off}`, `Buy · 🪙 ${price}${off}`);
-  $('#pdBal').textContent = o ? (it.shop ? t('✓ Bạn đã có món này', '✓ You own this item') : t('✓ Bạn đã có thẻ này', '✓ You own this card')) : t(`Bạn có 🪙 ${bal}${bal < price ? ` · còn thiếu ${price - bal} xu` : ''}`, `You have 🪙 ${bal}${bal < price ? ` · ${price - bal} more coins needed` : ''}`);
+  $('#pdBal').textContent = o ? (it.shop ? t('✓ Bạn đã có món này', '✓ You own this item') : t('✓ Bạn đã có thẻ này', '✓ You own this card')) : t(`Bạn có 🪙 ${bal}${bal < price ? ` · còn thiếu ${price - bal} 🪙` : ''}`, `You have 🪙 ${bal}${bal < price ? ` · ${price - bal} 🪙 more needed` : ''}`);
   b.onclick = () => (canUse ? toggleUse(id) : buy(id));
   const td = TITLES[id];
   if (td) { // danh hiệu: hiện điều kiện và tiến độ thay cho giá bán
     b.hidden = !o; b.disabled = false;
     $('#pdNote').textContent = `${it.note} ${t('Điều kiện', 'Condition')}: ${td.need[uiLang === 'vi' ? 0 : 1]}.`;
-    $('#pdBal').textContent = o ? t(`✓ Đã đạt, đã thưởng ${td.pay} xu`, `✓ Earned, ${td.pay} coins rewarded`) : t(`Tiến độ ${titleNow(id, titleStats())} · thưởng 🪙 ${td.pay}`, `Progress ${titleNow(id, titleStats())} · reward 🪙 ${td.pay}`);
+    $('#pdBal').textContent = o ? t(`✓ Đã đạt, đã thưởng ${td.pay} 🪙`, `✓ Earned, ${td.pay} 🪙 rewarded`) : t(`Tiến độ ${titleNow(id, titleStats())} · thưởng 🪙 ${td.pay}`, `Progress ${titleNow(id, titleStats())} · reward 🪙 ${td.pay}`);
   }
   dlg.showModal();
 }
 function buy(id) {
   const it = K.byId[id]; const price = curPrice(it); if (isTitle(id) || own(id) || balance() < price) return;
-  if (price !== priceOf(it)) (P.paid ||= {})[id] = price; P.own.push(id); { const w = weekNow(); if (!w.claimed && it.cc === w.cc) w.n++; } save(); sfx.play('unlock'); $('#passDlg').close(); toast(t(`Đã mua: ${name(it)} ✓`, `Bought: ${name(it)} ✓`), 2200);
+  if (price !== priceOf(it)) (P.paid ||= {})[id] = price; P.own.push(id); { const w = weekNow(); if (!w.claimed && it.cc === w.cc) w.n++; } save(); $('#passDlg').close(); toast(t(`Đã mua: ${name(it)} ✓`, `Bought: ${name(it)} ✓`), 2200);
   if (it.deco && !P.deco?.[it.deco]) { P.deco = { ...(P.deco || {}), [it.deco]: id }; P.decoT = Date.now(); save(); if (it.deco === 'skin') bus.emit('skin'); } // món trang trí mới mua dùng luôn nếu ô đó đang trống
   burst(decoOf('fx')?.val); bus.emit('lamefx', 'buy'); checkRanks(); checkTitles();
   const sub = it.shop || it.flag ? [] : K.items.filter(i => i.cc === it.cc && i.sub === it.sub), grp = it.shop || it.flag ? [] : K.items.filter(i => i.cc === it.cc && i.gr === it.gr && !i.flag);
   const done = it.shop || it.flag ? [] : [sub.every(i => own(i.id)) && kk(it.cc, 's:' + it.sub), grp.every(i => own(i.id)) && kk(it.cc, 'g' + it.gr)].filter(Boolean).filter(k => !P.seen.includes(k));
   draw();
-  const flip = flipCard(root.querySelector(`.pp-card[data-id="${id}"]`)); // thẻ lật từ đen trắng sang màu
+  const flip = flipCard(root.querySelector(`.pp-card[data-id="${id}"]`)); // thẻ tô màu từ đen trắng
+  if (!flip) sfx.play('unlock'); // không diễn hoạt cảnh thì vẫn có tiếng báo mua
   if (it.flag) setTimeout(() => openCard(id), flip); // mua cờ xong mở luôn phần giải thích
   if (done.length) { P.seen.push(...done); save(); const key = done[done.length - 1]; setTimeout(() => { sfx.play('reward'); toast(t('📜 Mở khóa câu chuyện mới!', '📜 New story unlocked!'), 2600); openStory(key); }, 900); }
 }
@@ -608,7 +658,7 @@ function checkRanks() {
   if (!got.length) return;
   save(); sfx.play('reward');
   const [c, tn] = got[got.length - 1], r = RANKS[tn - 1], total = got.reduce((n, g) => n + g[2], 0), cn = CC[c][uiLang === 'vi' ? 0 : 1];
-  toast(got.length === 1 ? t(`${r.ic} Dấu ${rname(r)}: ${cn}! +${total} xu`, `${r.ic} ${rname(r)} stamp: ${cn}! +${total} coins`) : t(`🛂 ${got.length} dấu hạng mới! +${total} xu`, `🛂 ${got.length} new rank stamps! +${total} coins`), 4500);
+  toast(got.length === 1 ? t(`${r.ic} Dấu ${rname(r)}: ${cn}! +${total} 🪙`, `${r.ic} ${rname(r)} stamp: ${cn}! +${total} 🪙`) : t(`🛂 ${got.length} dấu hạng mới! +${total} 🪙`, `🛂 ${got.length} new rank stamps! +${total} 🪙`), 4500);
   bus.emit('lamefx', { k: 'rank', arg: r.k });
 }
 // đủ mọi thẻ của một nước: khung vàng với họa tiết riêng
@@ -617,7 +667,7 @@ const stampHtml = (c, sm) => { const k = tierOf(c); if (!k) return ''; const r =
 function rankBar(c) {
   const k = tierOf(c), nx = RANKS[k], pct = pctOf(c), tt = ctot(c), need = nx ? Math.max(1, Math.ceil(nx.pct * tt / 100) - cown(c)) : 0;
   return `<div class="pp-rank${full(c) ? ' gf' : ''}">${full(c) ? corners(c) : ''}${k ? stampHtml(c) : '<span class="pp-stamp t0">🛂</span>'}<div class="grow"><b>${k ? t(`Dấu ${rname(RANKS[k - 1])}`, `${rname(RANKS[k - 1])} stamp`) : t('Chưa có dấu hạng', 'No rank stamp yet')}</b> <small class="dim">${pct}%</small>
-    <small class="dim">${nx ? t(`Còn ${need} thẻ nữa tới dấu ${rname(nx)} (+${nx.coins} xu)`, `${need} more cards for the ${rname(nx)} stamp (+${nx.coins} coins)`) : t('Đã đủ thẻ: dấu cao nhất 💎', 'Complete: the top stamp 💎')}</small><i class="pp-rb"><b style="width:${pct}%"></b></i></div></div>`;
+    <small class="dim">${nx ? t(`Còn ${need} thẻ nữa tới dấu ${rname(nx)} (+${nx.coins} 🪙)`, `${need} more cards for the ${rname(nx)} stamp (+${nx.coins} 🪙)`) : t('Đã đủ thẻ: dấu cao nhất 💎', 'Complete: the top stamp 💎')}</small><i class="pp-rb"><b style="width:${pct}%"></b></i></div></div>`;
 }
 const mapTiers = () => Object.keys(CC).map(tierOf);
 function mapSummary() { const tr = mapTiers(), lit = tr.filter(k => k === 4).length; return `<div class="pp-mapsum"><b>🗺️ ${t(`${lit}/${tr.length} nước đã sáng`, `${lit}/${tr.length} countries lit`)}</b><small class="dim">${t('Đủ thẻ thì cả nước sáng lên 💎. Chạm vào nước đã tô màu để vào; kéo để di chuyển, lăn chuột hoặc dùng hai ngón để thu phóng, phóng to sẽ thấy mã nước 3 chữ cái.', 'Collect every card to light a whole country up 💎. Tap a colored country to open it; drag to pan, scroll or pinch to zoom, and zoom in to see 3-letter country codes.')}</small></div>`; }
@@ -637,7 +687,7 @@ async function fillMap(M) {
 function openCountry(cc) { if (!CC[cc]) return; S.cc = cc; S.cont = CC_CONT[cc]; S.reg = CC_REG[cc]; S.group = 1; S.lv = 'ctry'; go(); window.scrollTo(0, 0); }
 function passHtml() {
   const ccs = Object.keys(CC), have = ccs.reduce((n, c) => n + tierOf(c), 0);
-  return `<div class="pp-mapsum"><b>🛂 ${t('Hộ chiếu của bạn', 'Your passport')}: ${have}/${ccs.length * 4} ${t('dấu', 'stamps')}</b><small class="dim">${t(`Đã nhận ${rankCoins()} xu từ dấu hạng. Mỗi nước có 4 dấu: Đồng 25%, Bạc 50%, Vàng 75%, Kim cương 100%.`, `${rankCoins()} coins earned from rank stamps. Each country has 4 stamps: Bronze 25%, Silver 50%, Gold 75%, Diamond 100%.`)}</small></div>
+  return `<div class="pp-mapsum"><b>🛂 ${t('Hộ chiếu của bạn', 'Your passport')}: ${have}/${ccs.length * 4} ${t('dấu', 'stamps')}</b><small class="dim">${t(`Đã nhận ${rankCoins()} 🪙 từ dấu hạng. Mỗi nước có 4 dấu: Đồng 25%, Bạc 50%, Vàng 75%, Kim cương 100%.`, `${rankCoins()} 🪙 earned from rank stamps. Each country has 4 stamps: Bronze 25%, Silver 50%, Gold 75%, Diamond 100%.`)}</small></div>
     <div class="pp-pg">${ccs.map(c => { const k = tierOf(c); return `<button class="pp-pc t${k}${full(c) ? ' gf' : ''}" data-cc="${c}">${full(c) ? corners(c) + `<em class="gf-name">${esc(motifName(c))}</em>` : ''}<canvas class="ppFlag" data-cc="${c}" width="64" height="48"></canvas><b>${esc(CC[c][uiLang === 'vi' ? 0 : 1])}</b><span class="pp-lad">${RANKS.map((r, i) => `<i class="${k > i ? 'on t' + (i + 1) : ''}">${r.ic}</i>`).join('')}</span><small class="dim">${cown(c)}/${ctot(c)} · ${pctOf(c)}%</small></button>`; }).join('')}</div>`;
 }
 // ---------- khởi tạo ----------
@@ -656,7 +706,7 @@ function loadCC(cc) { // chỉ nạp thẻ + câu chuyện của nước cần x
       if (cc !== 'jp' && cc !== 'kr') await import(`./pass-${cc}6.js`); // chỉnh lại / bỏ nền thẻ, phải nạp sau khi 1–5 đã đăng ký
       ST[cc] = await import(cc === 'jp' ? './pass-story.js' : `./pass-story-${cc}.js`);
     }
-    if (cc !== 'sh') { // thẻ quốc kỳ đứng đầu nước, giá 5 xu
+    if (cc !== 'sh') { // thẻ quốc kỳ đứng đầu nước, giá 5 🪙
       const F = (await import('./pass-flags.js')).FLAGS[cc];
       if (F && !KT.items.some(i => i.id === cc + '-flag')) { const at = KT.items.findIndex(i => i.cc === cc); KT.items.splice(at < 0 ? KT.items.length : at, 0, { gr: 1, sub: 'Quốc kỳ', id: cc + '-flag', vi: F.vi, en: F.en, note: F.note, fn: d => d, cc, price: 5, flag: true }); }
     }
@@ -686,16 +736,17 @@ export function init() {
     const e = earned();
     if (lastE === null) { lastE = e; return; }
     const dlt = e - lastE; lastE = e;
-    if (dlt <= 0 || dlt > 300 || active || document.hidden) return; // dlt lớn = vừa đồng bộ từ máy khác, không báo
+    settle();
+    if (dlt <= 0 || dlt > 1500 || active || document.hidden) return; // dlt lớn = vừa đồng bộ từ máy khác, không báo
     pend += dlt; const now = Date.now();
-    if (dlt >= 5 || now - lastT > 20000) { toast(t(`🪙 +${pend} xu`, `🪙 +${pend} coins`), 2200); if (dlt >= 5) { sfx.play('reward'); bus.emit('lamefx', 'coin'); } pend = 0; lastT = now; }
+    if (dlt >= 5 || now - lastT > 20000) { toast(t(`+${pend} 🪙`, `+${pend} 🪙`), 2200); if (dlt >= 5) { sfx.play('reward'); bus.emit('lamefx', 'coin'); } pend = 0; lastT = now; }
   });
   // xét danh hiệu theo việc học: sau khi dữ liệu đổi một lúc (không làm chậm thao tác đang bấm) và một lần sau khi mở app
   let ttT = 0;
   const ttSoon = ms => { clearTimeout(ttT); ttT = setTimeout(() => { if (!document.hidden) checkTitles(); }, ms); };
   bus.on('store', c => { if (c === 'days' || c === '*') ttSoon(2500); });
   ttSoon(5000);
-  bus.on('worldpass', () => { P.extra = (P.extra || 0) + 10; save(); toast(t('📖 Bài đọc đạt từ 80% lần đầu: +10 xu', '📖 First 80%+ on an article: +10 coins'), 3000); if (active && K) draw(); });
+  bus.on('worldpass', () => { P.extra = (P.extra || 0) + 10; save(); toast(t('📖 Bài đọc đạt từ 80% lần đầu: +10 🪙', '📖 First 80%+ on an article: +10 🪙'), 3000); if (active && K) draw(); });
   bus.on('show', v => { active = v === 'passport'; if (active) open(); if (v === 'review') renderContinue(); });
   bus.on('store', c => { if ((c === 'items' || c === '*') && document.body.dataset.view === 'review') renderContinue(); });
   $('#rvCont')?.addEventListener('click', e => {

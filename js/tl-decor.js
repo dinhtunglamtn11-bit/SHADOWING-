@@ -392,7 +392,7 @@ export function shopHtml(api, tab = 'all') {
   const bal = api.balance(), nOwn = ITEMS.filter(i => api.own[i.id] != null).length, nFound = ITEMS.filter(i => api.found[i.id]).length;
   return `<div class="tl-dec tl-user">
     <div class="tl-kpis"><div><b>🪙 ${bal}</b><small>${L('xu đang có', 'coins')}</small></div><div><b>${nOwn}/${ITEMS.length}</b><small>${L('món đã mua', 'items owned')}</small></div><div><b>${nFound}/${ITEMS.length}</b><small>${L('bí mật đã tìm', 'secrets found')}</small></div></div>
-    <div class="dim tl-note">${L(`Mua bằng xu chung của app (học, nhiệm vụ, TeaLab). Đồ chỉ để ngắm, không đổi việc kinh doanh. Chạm vào món đồ trên cảnh quán để xem nó làm gì. Mỗi bí mật tìm được thưởng ${SECRET_COINS} xu.`, `Bought with your app coins (study, quests, TeaLab). Decoration only, no effect on business. Tap an item in the scene to see what it does. Each secret found pays ${SECRET_COINS} coins.`)}</div>
+    <div class="dim tl-note">${L(`Mua bằng xu chung của app (học, nhiệm vụ, TeaLab). Đồ chỉ để ngắm, không đổi việc kinh doanh. Chạm vào món đồ trên cảnh quán để xem nó làm gì. Mỗi bí mật tìm được thưởng ${SECRET_COINS} 🪙.`, `Bought with your app coins (study, quests, TeaLab). Decoration only, no effect on business. Tap an item in the scene to see what it does. Each secret found pays ${SECRET_COINS} 🪙.`)}</div>
     <div class="row"><button class="btn primary" data-dsetup="1">🛠 ${L('Sắp đặt trên cảnh', 'Arrange in the scene')}</button></div>
     <div class="tl-tabs">${tabs.map(([k, n]) => `<button class="chip ${k === tab ? 'on' : ''}" data-dtab="${k}">${n}</button>`).join('')}</div>
     <div class="tl-decg">${list.map(it => {
@@ -409,8 +409,8 @@ export function shopHtml(api, tab = 'all') {
 export const TXT = {
   title: () => L('🎨 Trang trí quán', '🎨 Decorate'), button: () => L('Trang trí', 'Decorate'),
   bought: it => L(`Đã mua và đặt “${nameOf(it)}”`, `Bought and placed “${nameOf(it)}”`),
-  found: it => L(`✨ Bí mật của ${nameOf(it)}: ${secretOf(it)} (+${SECRET_COINS} xu)`, `✨ ${nameOf(it)} secret: ${secretOf(it)} (+${SECRET_COINS} coins)`),
-  confirm: it => L(`Mua “${nameOf(it)}” giá ${it.price} xu?`, `Buy “${nameOf(it)}” for ${it.price} coins?`),
+  found: it => L(`✨ Bí mật của ${nameOf(it)}: ${secretOf(it)} (+${SECRET_COINS} 🪙)`, `✨ ${nameOf(it)} secret: ${secretOf(it)} (+${SECRET_COINS} 🪙)`),
+  confirm: it => L(`Mua “${nameOf(it)}” giá ${it.price} 🪙?`, `Buy “${nameOf(it)}” for ${it.price} 🪙?`),
   emptyAll: () => L('Cất hết đồ đang bày vào kho?', 'Put every decoration away?'),
   poor: () => L('Chưa đủ xu', 'Not enough coins'),
 };

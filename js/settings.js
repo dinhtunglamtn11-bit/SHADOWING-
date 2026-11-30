@@ -30,7 +30,7 @@ export function applyUi(u = getUi()) {
 
 function markSegs(u) {
   const bk = getBk();
-  const cur = { ...u, mute: sfx.muted() ? '1' : '0', sfx: prefs.sfx ? '1' : '0', sfxKind: prefs.sfxKind || 'soft', ttsRate: String(prefs.ttsRate || 0.9), lang: uiLang, bk: String(bk.days), srs: prefs.srs || 'fsrs', retention: String(prefs.retention || 0.9), rate: String(prefs.rate || 1) };
+  const cur = { ...u, mute: sfx.muted() ? '1' : '0', sfx: prefs.sfx ? '1' : '0', ansSfx: prefs.ansSfx === 0 ? '0' : '1', sfxKind: prefs.sfxKind || 'soft', ttsRate: String(prefs.ttsRate || 0.9), lang: uiLang, bk: String(bk.days), srs: prefs.srs || 'fsrs', retention: String(prefs.retention || 0.9), rate: String(prefs.rate || 1) };
   $('#bkLast').textContent = bk.last ? 'Lần sao lưu gần nhất: ' + new Date(bk.last).toLocaleDateString('vi-VN') : 'Chưa sao lưu lần nào trên máy này.';
   $$('#uiDlg .uiseg').forEach(sg => $$('button', sg).forEach(b => b.classList.toggle('on', String(cur[sg.dataset.k]) === b.dataset.v)));
   $('#uiSort').value = prefs.sortBy || 'name';
@@ -65,6 +65,7 @@ export function init() {
       if (prefs.sfx) sfx.play('ok');
       return;
     }
+    if (k === 'ansSfx') { prefs.ansSfx = +v; savePrefs(); bus.emit('prefs'); markSegs(getUi()); if (+v) sfx.play('right'); return; } // bật thì kêu thử một tiếng
     if (k === 'srs' || k === 'retention') { prefs[k] = k === 'srs' ? v : parseFloat(v); savePrefs(); bus.emit('prefs'); markSegs(getUi()); return; }
     if (k === 'bk') { setBk({ days: +v, snooze: 0 }); checkReminder(); markSegs(getUi()); return; }
     const u = getUi();

@@ -2,6 +2,7 @@
 // Mỗi máy ghi vào tài liệu riêng (ngày_máy) nên hai máy học cùng lúc không đè dữ liệu nhau.
 import * as store from './store.js';
 import * as combo from './combo.js';
+import * as sfx from './sfx.js';
 import { vnDate, vnHour, deviceId, bus } from './util.js';
 
 const sources = [];
@@ -41,7 +42,7 @@ export const test = pct => { const p = ensure(); p.t++; if (pct >= 80) p.tp++; f
 export const tea = () => { ensure().tl++; flush(); };               // bán xong 1 buổi ở TeaLab
 export const calc = () => { ensure().cm++; flush(); };              // 1 phép tính bằng máy tính TeaLab
 export const chapter = () => { ensure().st++; flush(); };           // đọc hết 1 chương Story
-export const quiz = (ok, { silent = false } = {}) => { const p = ensure(); p.q++; if (ok) p.qc++; flush(); bus.emit('lamefx', ok ? 'ok' : 'bad'); if (!silent) combo.hit(ok); }; // làm 1 câu bài tập; silent: chấm cả tờ một lượt thì không tính combo
+export const quiz = (ok, { silent = false } = {}) => { const p = ensure(); p.q++; if (ok) p.qc++; flush(); bus.emit('lamefx', ok ? 'ok' : 'bad'); if (!silent) { combo.hit(ok); sfx.answer(ok); } }; // làm 1 câu bài tập; silent: chấm cả tờ một lượt thì không tính combo
 export const forced = () => { ensure().qc++; flush(); };            // câu vừa chấm sai được tự xác nhận là đúng
 
 export function flush() {

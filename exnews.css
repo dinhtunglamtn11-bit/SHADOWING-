@@ -1423,3 +1423,39 @@ button.gc-pick:active { transform: translateY(2px) scale(.98); }
 .gc-flash { position: absolute; left: 130px; top: 184px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, #fff 0 20%, var(--c) 40%, transparent 70%); pointer-events: none; z-index: 2; }
 .gc-bit { position: absolute; display: block; pointer-events: none; z-index: 4; }
 .gc-hint { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; color: #fff; opacity: .7; font-size: 17px; }
+
+/* ---------- thẻ mới: tô màu từ giữa ra ---------- */
+.rv-art { position: relative; display: grid; overflow: hidden; }
+.rv-art canvas { grid-area: 1 / 1; image-rendering: pixelated; }
+.rv-art .rv-gray { filter: grayscale(1) brightness(.9); }
+.rv-ring { position: absolute; left: 50%; top: 50%; width: 130%; aspect-ratio: 1; border: 5px solid #fff; border-radius: 50%; box-shadow: 0 0 14px 4px #ffd84d, inset 0 0 14px 4px #ffd84d; pointer-events: none; opacity: 0; }
+.rv-sweep { position: absolute; top: -10%; bottom: -10%; left: 0; width: 36%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .85), transparent); pointer-events: none; transform: translateX(-160%); }
+
+/* ---------- lật trang sổ dấu ---------- */
+.sb-leafbox { position: relative; perspective: 1400px; }
+.sb-leafbox > .sb-under { position: absolute; inset: 0 0 auto 0; background: #fff6dc; }
+.sb-leaf { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; z-index: 5; pointer-events: none; }
+.sb-side { position: absolute; inset: 0; backface-visibility: hidden; background: #fff6dc; box-shadow: 3px 0 10px rgba(0, 0, 0, .25); overflow: hidden; }
+.sb-side.back { transform: rotateY(180deg); background: repeating-linear-gradient(#fff2cf 0 22px, #e7d9ae 22px 23px); }
+.sb-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .55), transparent 70%); opacity: 0; }
+
+/* ---------- mở huy hiệu ---------- */
+.bdg-wrap { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; pointer-events: none; background: rgba(20, 8, 56, .45); transition: opacity .25s; }
+.bdg-wrap.out { opacity: 0; }
+.bdg-card { pointer-events: auto; cursor: pointer; display: grid; justify-items: center; gap: 6px; width: min(280px, 86vw); padding: 14px; color: #fff; text-align: center; }
+.bdg-stage { position: relative; width: 200px; height: 190px; display: grid; place-items: center; perspective: 700px; }
+.bdg-drop { position: relative; width: 128px; height: 144px; transform-style: preserve-3d; z-index: 2; }
+.bdg-coin { position: absolute; inset: 0; transform-style: preserve-3d; }
+.bdg-face { position: absolute; inset: 0; display: grid; place-items: center; backface-visibility: hidden; }
+.bdg-face.back { transform: rotateY(180deg); }
+.bdg-face svg.pix { width: 128px; height: 144px; }
+.bdg-face.back span { position: absolute; left: 0; right: 0; top: 72px; text-align: center; font-family: var(--pf); font-size: 17px; color: #2d1f47; }
+.bdg-shadow { position: absolute; bottom: 8px; left: 50%; width: 90px; height: 14px; margin-left: -45px; border-radius: 50%; background: rgba(0, 0, 0, .35); }
+.bdg-rays { position: absolute; left: 50%; top: 50%; width: 330px; height: 330px; margin: -165px 0 0 -165px; border-radius: 50%; background: repeating-conic-gradient(var(--glow, #ffd84d) 0 8deg, transparent 8deg 24deg); -webkit-mask-image: radial-gradient(circle, #000 20%, transparent 65%); mask-image: radial-gradient(circle, #000 20%, transparent 65%); opacity: 0; transition: opacity .3s; }
+.bdg-wrap.landed .bdg-rays { opacity: .75; }
+:root:not([data-motion=off]) .bdg-wrap.landed .bdg-rays { animation: bdgSpin 9s linear infinite; }
+@keyframes bdgSpin { to { transform: rotate(360deg); } }
+.bdg-bit { position: absolute; left: 50%; top: 50%; display: block; pointer-events: none; z-index: 3; }
+.bdg-text { display: grid; gap: 2px; font-family: var(--pf); font-size: 20px; text-shadow: 0 2px 0 #2d1f47; }
+.bdg-name { font-size: 26px; }
+.bdg-tier { color: var(--glow, #ffd84d); font-size: 22px; }

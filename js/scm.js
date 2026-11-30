@@ -152,7 +152,7 @@ function drawHome(D) {
   const done = ORDER.filter(c => DOC.best[c]).length, st = Object.values(DOC.best).reduce((n, v) => n + v, 0);
   let h = `<div class="scm-hero"><canvas id="scmBanner" class="scm-banner" aria-label="Cảng biển"></canvas><div class="scm-title"><h2>📦 SCM · Chuỗi cung ứng thực chiến</h2>
     <p>18 tình huống thật từ hải quan, thanh toán quốc tế, mua hàng, tài chính đến phân tích dữ liệu và lập kế hoạch. Mỗi case chạy theo <b>đồng hồ thật</b>: đọc hồ sơ, làm từng bước, bị khóa theo mốc, đối mặt cập nhật giữa chừng rồi nhận 1–3 sao.</p></div></div>
-    <div class="scm-sum"><span>⭐ ${st}/${ORDER.length * 3}</span><span>✅ ${done}/${ORDER.length} ${'case có sao'}</span><span>🪙 +${coins()} ${'xu từ SCM'}</span><span class="grow"></span>
+    <div class="scm-sum"><span>⭐ ${st}/${ORDER.length * 3}</span><span>✅ ${done}/${ORDER.length} ${'case có sao'}</span><span>🪙 +${coins()} ${'từ SCM'}</span><span class="grow"></span>
       <label class="scm-opt">${'Tốc độ mặc định'} <select id="scmSpeed">${Object.entries(SPEEDS).map(([k, v]) => `<option value="${k}" ${DOC.speed === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
       <label class="scm-opt"><input type="checkbox" id="scmAll" ${DOC.all ? 'checked' : ''}> ${'Mở hết case'}</label>
       <label class="scm-opt" title="Chỉ xuất hiện khi chơi chế độ Thời gian thực. Không đổi số liệu, không ảnh hưởng điểm, không có hạn trả lời."><input type="checkbox" id="scmEv" ${DOC.ev ? 'checked' : ''}> 📬 Hộp thư ngẫu nhiên</label></div>`;
@@ -311,7 +311,7 @@ function submit(auto) {
   const cs = DATA[S.code], run = DOC.runs[S.code]; if (!run || run.sub) return;
   if (!auto) { const un = cs.steps.filter(st => !stepAnswered(st, run)).length; if (!confirm(un ? `Còn ${un} bước chưa điền. Nộp bài ngay? (ô trống tính 0 điểm)` : 'Nộp bài và chấm điểm? Sau khi nộp không sửa được.')) return; }
   const res = grade(cs, run); run.res = res; run.sub = true; run.t = Date.now();
-  const old = DOC.best[cs.code] || 0; if (res.stars > old) { DOC.best[cs.code] = res.stars; const gain = reward(cs.code, res.stars) - reward(cs.code, old); toast(`${'⭐'.repeat(res.stars)} ${cs.code}: ${res.stars} sao! +${gain} xu`, 4500); sfx.play('reward'); }
+  const old = DOC.best[cs.code] || 0; if (res.stars > old) { DOC.best[cs.code] = res.stars; const gain = reward(cs.code, res.stars) - reward(cs.code, old); toast(`${'⭐'.repeat(res.stars)} ${cs.code}: ${res.stars} sao! +${gain} 🪙`, 4500); sfx.play('reward'); }
   save(); bus.emit('lamefx', res.stars >= 2 ? 'cheer' : res.stars === 1 ? 'ok' : 'bad'); S.sol = false; draw();
 }
 function onInput(e) {

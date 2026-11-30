@@ -1,6 +1,8 @@
 // Nhiệm vụ theo ngày / tuần / tháng và thành tựu (huy hiệu) dài hạn. Mọi thứ được tính lại từ nhật ký học (tracker.byDate),
 // nên không cần lưu thêm gì và đồng bộ giữa các máy tự động. Giờ Việt Nam.
 import * as freeze from './freeze.js';
+import * as rewards from './rewards.js';
+import * as combo from './combo.js';
 import { addDays, vnDate } from './util.js';
 import { rngOf, shuffle } from './quiz.js';
 import { prefs } from './prefs.js';
@@ -103,7 +105,7 @@ export function bonusXp(m) {
 // ---------- thành tựu ----------
 export const TIERS = ['bronze', 'silver', 'gold', 'diamond', 'master'];
 export const TIER_NAME = { bronze: 'Đồng', silver: 'Bạc', gold: 'Vàng', diamond: 'Kim cương', master: 'Huyền thoại' };
-const A = (id, glyph, name, desc, unit, tiers, stat, big = false) => ({ id, glyph, name, desc, unit, tiers, stat, big });
+const A = (id, glyph, name, desc, unit, tiers, stat, big = false, grp = '') => ({ id, glyph, name, desc, unit, tiers, stat, big, grp });
 const ACTIVITY = ['s', 'r', 'w', 'd', 'k', 'c', 'q', 'x', 'n', 't']; // các loại hoạt động học
 export const ACHIEVEMENTS = [
   // thành tựu lớn: cột mốc tổng hợp, khó hơn nhiều so với các huy hiệu thường bên dưới
@@ -129,12 +131,28 @@ export const ACHIEVEMENTS = [
   A('hw', 'pencil', 'Nét chữ', 'Số chữ đã viết', 'chữ', [25, 150, 800, 4000, 20000], t => t.x),
   A('cups', 'trophy', 'Ngôi sao nhiệm vụ', 'Số ngày làm xong hết nhiệm vụ trong ngày', 'ngày', [1, 7, 30, 100, 365], t => t.cups),
   A('level', 'up', 'Thăng cấp', 'Cấp độ đạt được', 'cấp', [3, 5, 10, 20, 35], t => t.level),
+  // huy hiệu quanh con dấu, thử thách tuần và kỷ lục một ngày
+  A('stamp', 'check', 'Người đóng dấu', 'Số ngày có con dấu', 'ngày', [7, 30, 100, 200, 365], t => t.st1, false, 'stamp'),
+  A('stblue', 'star', 'Dấu xanh', 'Số ngày đạt dấu xanh trở lên', 'ngày', [5, 20, 60, 150, 300], t => t.st2, false, 'stamp'),
+  A('stgold', 'trophy', 'Dấu vàng', 'Số ngày đạt dấu vàng trở lên', 'ngày', [3, 10, 30, 80, 200], t => t.st3, false, 'stamp'),
+  A('stgem', 'target', 'Thợ săn ngọc', 'Số ngày đạt dấu ngọc lục bảo trở lên', 'ngày', [1, 5, 15, 40, 100], t => t.st4, false, 'stamp'),
+  A('stgalaxy', 'globe', 'Phi công ngân hà', 'Số ngày đạt vé galaxy', 'ngày', [1, 3, 10, 25, 60], t => t.st5, false, 'stamp'),
+  A('stars', 'star', 'Chòm sao', 'Tổng số sao trên các con dấu', 'sao', [20, 100, 300, 800, 2000], t => t.stars, false, 'stamp'),
+  A('week7', 'cal', 'Bảy ngày không nghỉ', 'Số tuần cả 7 ngày đều có dấu', 'tuần', [1, 4, 12, 30, 52], t => t.perfect, false, 'stamp'),
+  A('weekend', 'time', 'Cuối tuần chăm chỉ', 'Số ngày thứ Bảy, Chủ nhật có dấu', 'ngày', [2, 8, 24, 50, 100], t => t.wkend, false, 'stamp'),
+  A('chal', 'target', 'Người chinh phục thử thách', 'Số thử thách tuần đã hoàn thành', 'thử thách', [1, 10, 40, 100, 250], t => t.chal, false, 'stamp'),
+  A('chalall', 'trophy', 'Tuần hoàn hảo', 'Số tuần hoàn thành cả 4 thử thách', 'tuần', [1, 4, 12, 26, 52], t => t.chalAll, false, 'stamp'),
+  A('seal', 'book', 'Chủ nhân dấu tháng', 'Số dấu tháng đã nhận', 'tháng', [1, 3, 6, 12, 24], t => t.seals, false, 'stamp'),
+  A('rest', 'time', 'Biết nghỉ đúng lúc', 'Số ngày được vé nghỉ giữ chuỗi', 'ngày', [1, 3, 10, 25, 50], t => t.rest, false, 'stamp'),
+  A('burst', 'flame', 'Ngày bùng nổ', 'Số câu và thẻ nhiều nhất trong một ngày', 'câu', [50, 150, 300, 500, 1000], t => t.bestQ, false, 'stamp'),
+  A('marathon', 'time', 'Ngày đường dài', 'Số phút học nhiều nhất trong một ngày', 'phút', [30, 60, 120, 150, 210], t => t.bestMin, false, 'stamp'),
+  A('combo', 'flame', 'Chuỗi combo', 'Số câu đúng liên tiếp cao nhất', 'câu', [5, 10, 20, 30, 50], t => t.combo, false, 'stamp'),
 ];
 
 // Quét nhật ký theo thời gian: ngày nào lần đầu đạt từng mốc thì ghi lại. Trả về { list, totals, got, total }
 export function computeAchievements(m) {
   const dates = [...m.keys()].sort(), goal = (prefs.goalMin || 15) * 60;
-  const t = { ...blankDay(''), days: 0, streak: 0, cups: 0, level: 1, xp: 0, kinds: 0, longDays: 0, wq: 0, mq: 0 };
+  const t = { ...blankDay(''), days: 0, streak: 0, cups: 0, level: 1, xp: 0, kinds: 0, longDays: 0, wq: 0, mq: 0, st1: 0, st2: 0, st3: 0, st4: 0, st5: 0, stars: 0, perfect: 0, wkend: 0, chal: 0, chalAll: 0, seals: 0, rest: 0, bestQ: 0, bestMin: 0, combo: 0 };
   const when = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, TIERS.map(() => null)]));
   let run = 0, prevGoal = '', xp = 0;
   const rest = freeze.calc(m, goal, vnDate()).frozen; // ngày đã dùng vé nghỉ không làm đứt chuỗi
@@ -149,6 +167,22 @@ export function computeAchievements(m) {
     if (freeze.studied(x)) t.days++;
     if (freeze.reached(x, goal)) { run = freeze.follows(prevGoal, d, rest) ? run + 1 : 1; prevGoal = d; t.streak = Math.max(t.streak, run); }
     if (dailyFor(d).every(def => isDone(def, x))) t.cups++;
+    // con dấu, thử thách tuần, dấu tháng, kỷ lục
+    const lv = freeze.level(x, goal);
+    if (lv) {
+      for (let n = 1; n <= lv; n++) t['st' + n]++;
+      t.stars += lv;
+      const dow = new Date(d + 'T00:00:00Z').getUTCDay();
+      if (dow === 0 || dow === 6) t.wkend++;
+    }
+    t.bestQ = Math.max(t.bestQ, freeze.qDone(x)); t.bestMin = Math.max(t.bestMin, Math.floor((x.sec || 0) / 60));
+    if (!nd || rewards.weekStart(nd) !== rewards.weekStart(d)) { // hết tuần (hoặc ngày cuối cùng có dữ liệu)
+      const ws = rewards.weekStart(d);
+      if (Array.from({ length: 7 }, (_, k) => freeze.level(m.get(addDays(ws, k)), goal)).every(Boolean)) t.perfect++;
+      if (ws >= rewards.WEEK_FROM) { const ok = rewards.week(m, ws, goal).filter(q => q.ok).length; t.chal += ok; if (ok === 4) t.chalAll++; }
+    }
+    if ((!nd || nd.slice(0, 7) !== d.slice(0, 7)) && d.slice(0, 7) < vnDate().slice(0, 7) && rewards.month(m, d.slice(0, 7), goal).coins) t.seals++;
+    if (!nd) { t.rest = rest.size; t.combo = combo.best(); }
     xp += xpOf(x); t.xp = xp; t.level = levelOf(xp).L;
     for (const a of ACHIEVEMENTS) { const v = a.stat(t); a.tiers.forEach((th, i) => { if (when[a.id][i] == null && v >= th) when[a.id][i] = d; }); }
   }

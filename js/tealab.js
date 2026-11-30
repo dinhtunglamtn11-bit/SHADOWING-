@@ -119,7 +119,7 @@ function sleep() {
     const res = E.sleep(s); G.busy = false; G.S = null; G.vis = []; save(true); G.dayRes = res; render(); W.afterDay?.(ctx, res);
     for (const x of res.stars || []) toast(`${'⭐'.repeat(x.stars)} ${x.id} · ${x.name}`, 2600);
     if ((res.stars || []).length) burst(res.stars.reduce((a, x) => a + x.stars, 0));
-    if (res.xu) toast(`+${res.xu} xu từ lợi nhuận hôm nay`, 2000);
+    if (res.xu) toast(`+${res.xu} 🪙 từ lợi nhuận hôm nay`, 2000);
     checkUrgent();
   }, 900);
 }
