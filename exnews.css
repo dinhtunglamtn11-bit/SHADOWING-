@@ -1432,12 +1432,15 @@ button.gc-pick:active { transform: translateY(2px) scale(.98); }
 .rv-sweep { position: absolute; top: -10%; bottom: -10%; left: 0; width: 36%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .85), transparent); pointer-events: none; transform: translateX(-160%); }
 
 /* ---------- lật trang sổ dấu ---------- */
-.sb-leafbox { position: relative; perspective: 1400px; }
-.sb-leafbox > .sb-under { position: absolute; inset: 0 0 auto 0; background: #fff6dc; }
-.sb-leaf { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; z-index: 5; pointer-events: none; }
-.sb-side { position: absolute; inset: 0; backface-visibility: hidden; background: #fff6dc; box-shadow: 3px 0 10px rgba(0, 0, 0, .25); overflow: hidden; }
-.sb-side.back { transform: rotateY(180deg); background: repeating-linear-gradient(#fff2cf 0 22px, #e7d9ae 22px 23px); }
-.sb-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .55), transparent 70%); opacity: 0; }
+/* lật vuốt góc: tờ đang cuộn nằm trên, mặt sau giấy là một đa giác phản chiếu */
+.sb-leafbox { position: relative; overflow: hidden; }
+.sb-leafbox > .sb-grid { background: #fff6dc; align-content: start; }
+.sb-leafbox > .sb-under, .sb-leafbox > .sb-top { position: absolute; inset: 0; background: #fff6dc; pointer-events: none; }
+.sb-leafbox > .sb-under { z-index: 1; }
+.sb-leafbox > .sb-top { z-index: 2; }
+.sb-flapwrap { position: absolute; inset: 0; z-index: 3; pointer-events: none; filter: drop-shadow(-6px -6px 8px rgba(30, 20, 10, .42)); }
+.sb-flap { position: absolute; inset: 0; display: block; }
+.sb-grid { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 
 /* ---------- mở huy hiệu ---------- */
 .bdg-wrap { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; pointer-events: none; background: rgba(20, 8, 56, .45); transition: opacity .25s; }
@@ -1805,3 +1808,5 @@ dialog.bp-dlg::backdrop { background: rgba(14, 10, 34, .82); background-image: n
 .np-index, .np-icons { display: inline-flex; align-items: center; gap: 8px; }
 .np-index .np-ico, .np-icons .np-ico { width: 15px; height: 15px; color: #4a3f2e; }
 .np-icons b { color: #9c6a00; }
+/* trang nằm dưới phải là một lớp riêng, nếu không ô ngày của nó vẽ đè lên tờ đang lật */
+.sb-leafbox > .sb-grid:not(.sb-top):not(.sb-under) { position: relative; z-index: 0; isolation: isolate; }

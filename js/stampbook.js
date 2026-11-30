@@ -20,11 +20,12 @@ function dialog() {
   let d = document.getElementById('stampDlg');
   if (d) return d;
   d = document.createElement('dialog'); d.id = 'stampDlg'; document.body.appendChild(d);
+  dragPages(d, () => month < vnDate().slice(0, 7), k => { month = shift(month, k); picked = ''; render(); });
   d.addEventListener('click', e => {
     if (e.target === d || e.target.closest('[data-x]')) { d.close(); return; }
     const m = e.target.closest('[data-m]'), day = e.target.closest('[data-day]'), tk = e.target.closest('[data-ticket]');
     if (tk) boarding.show(tk.dataset.ticket, { replay: true });
-    else if (m) turnPage(d, +m.dataset.m, () => { month = shift(month, +m.dataset.m); picked = ''; render(); });
+    else if (m) turnPage(d, +m.dataset.m, k => { month = shift(month, k); picked = ''; render(); });
     else if (day) { picked = day.dataset.day; render(); }
   });
   return d;
@@ -52,37 +53,114 @@ export function mark(lv, day) {
   return `<span class="sb-mark gt st-lv${lv}${cls}" style="${style}${mask}">${extra}${art}</span>`;
 }
 
-// lật trang như sổ giấy: sang tháng sau thì trang cũ lật qua trái; về tháng trước thì trang lật ngược lại
+// lật kiểu vuốt góc: góc dưới phải cuộn chéo lên, thấy mặt sau tờ giấy. Sang tháng sau thì cuộn đi, về tháng trước thì trải lại.
+// Bấm mũi tên là lật tự chạy; hoặc kéo ngang trên trang sổ: kéo đủ xa thì lật, thả sớm thì giấy trở về.
 const still = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 function copyPage(grid) { // bản chụp trang lưới (khung vẽ phải chép lại hình)
   const c = grid.cloneNode(true), from = grid.querySelectorAll('canvas'), to = c.querySelectorAll('canvas');
   to.forEach((cv, i) => cv.getContext('2d').drawImage(from[i], 0, 0));
   return c;
 }
-function turnPage(root, dir, redraw) {
+// giữ phần của đa giác nằm phía a·x + b·y + c ≤ 0
+function cut(poly, a, b, c) {
+  const out = [];
+  for (let i = 0; i < poly.length; i++) {
+    const P = poly[i], Q = poly[(i + 1) % poly.length], fp = a * P[0] + b * P[1] + c, fq = a * Q[0] + b * Q[1] + c;
+    if (fp <= 0) out.push(P);
+    if ((fp < 0 && fq > 0) || (fp > 0 && fq < 0)) { const t = fp / (fp - fq); out.push([P[0] + t * (Q[0] - P[0]), P[1] + t * (Q[1] - P[1])]); }
+  }
+  return out;
+}
+const poly = p => (p.length ? `polygon(${p.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(',')})` : 'polygon(0 0, 0 0, 0 0)');
+const ease = p => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+
+let leafing = false; // đang có một tờ lật dở
+// dir: 1 = sang tháng sau, -1 = về tháng trước; go(k) đổi tháng k bậc rồi vẽ lại trang
+function peel(root, dir, go) {
   const before = root.querySelector('.sb-grid');
-  if (!before || still()) { redraw(); return; }
+  if (!before) return null;
   const old = copyPage(before), h0 = before.offsetHeight;
-  redraw();
+  go(dir);
   const grid = root.querySelector('.sb-grid');
-  if (!grid) return;
+  if (!grid) return null;
+  leafing = true;
   const box = document.createElement('div'); box.className = 'sb-leafbox';
   grid.before(box); box.append(grid);
   box.style.minHeight = Math.max(h0, grid.offsetHeight) + 'px';
-  sfx.fx('page');
-  const leaf = document.createElement('div'); leaf.className = 'sb-leaf';
-  const front = document.createElement('div'); front.className = 'sb-side front';
-  const back = document.createElement('div'); back.className = 'sb-side back';
-  const shade = document.createElement('i'); shade.className = 'sb-shade';
-  front.append(dir > 0 ? old : copyPage(grid), shade); leaf.append(front, back);
-  if (dir < 0) box.append(Object.assign(old, { className: old.className + ' sb-under' })); // trang cũ nằm dưới cho tới khi trang kia đậy lên
-  box.append(leaf);
-  const frames = [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-180deg)' }];
-  const a = leaf.animate(dir > 0 ? frames : frames.reverse(), { duration: 720, easing: 'cubic-bezier(.5,.05,.3,1)', fill: 'forwards' });
-  shade.animate([{ opacity: 0 }, { opacity: 0.55 }, { opacity: 0 }], { duration: 720 });
-  let ended = false;
-  const end = () => { if (ended) return; ended = true; leaf.remove(); box.querySelector('.sb-under')?.remove(); if (box.isConnected) { box.before(grid); box.remove(); } };
-  a.onfinish = end; setTimeout(end, 900);
+  const W = box.offsetWidth, H = box.offsetHeight;
+  const top = dir > 0 ? old : copyPage(grid); // tờ đang cuộn
+  top.classList.add('sb-top');
+  if (dir < 0) { old.classList.add('sb-under'); box.append(old); } // trang cũ nằm dưới cho tới khi tờ kia trải lên
+  const wrap = document.createElement('div'); wrap.className = 'sb-flapwrap';
+  const flap = document.createElement('i'); flap.className = 'sb-flap'; wrap.append(flap);
+  box.append(top, wrap);
+  const nx = 0.82, ny = 0.57, len = Math.hypot(nx, ny), a = nx / len, b = ny / len, max = a * W + b * H;
+  const R = [[0, 0], [W, 0], [W, H], [0, H]];
+  let q = 0, raf = 0;
+  const set = v => { // v: 0 = chưa lật, 1 = lật xong (tính theo chiều đang đi)
+    q = Math.max(0, Math.min(1, v));
+    const p = dir > 0 ? q : 1 - q, c = max * (1 - p * 1.04); // đường gấp chạy từ góc dưới phải lên góc trên trái
+    top.style.clipPath = poly(cut(R, a, b, -c));
+    const folded = cut(R, -a, -b, c).map(([x, y]) => { const d = a * x + b * y - c; return [x - 2 * d * a, y - 2 * d * b]; });
+    flap.style.clipPath = poly(folded);
+    const pos = c / max * 100, ang = Math.atan2(b, a) * 180 / Math.PI + 90;
+    flap.style.background = `linear-gradient(${ang - 180}deg, #cbbd9b ${Math.max(0, 100 - pos - 2)}%, #fffaec ${Math.min(100, 100 - pos + 12)}%, #e9dfc4 100%)`;
+    wrap.style.opacity = p <= 0.001 ? 0 : 1;
+  };
+  const end = commit => {
+    cancelAnimationFrame(raf);
+    top.remove(); wrap.remove(); box.querySelector('.sb-under')?.remove();
+    if (box.isConnected) { box.before(grid); box.remove(); }
+    leafing = false;
+    if (!commit) go(-dir); // thả sớm: quay về tháng cũ
+  };
+  const to = (target, commit) => {
+    const from = q, t0 = performance.now(), ms = Math.max(180, 760 * Math.abs(target - from));
+    if (commit) sfx.fx('page');
+    const step = t => { const k = Math.min(1, (t - t0) / ms); set(from + (target - from) * ease(k)); if (k < 1) raf = requestAnimationFrame(step); else end(commit); };
+    raf = requestAnimationFrame(step);
+    setTimeout(() => { if (box.isConnected) end(commit); }, ms + 400); // tab bị ẩn: không kẹt giữa chừng
+  };
+  set(0);
+  return { set, width: W, finish: commit => to(commit ? 1 : 0, commit) };
+}
+function turnPage(root, dir, go) {
+  if (leafing) return;
+  if (still()) { go(dir); return; }
+  const leaf = peel(root, dir, go);
+  if (leaf) leaf.finish(true); else go(dir);
+}
+
+// kéo trang bằng ngón tay hoặc chuột; kéo xong thì không tính là bấm vào ô ngày
+function dragPages(host, canNext, go) {
+  host.onpointerdown = e => {
+    if (leafing || still() || e.button > 0 || !e.target.closest('.sb-grid')) return;
+    const x0 = e.clientX, y0 = e.clientY;
+    let leaf = null, dir = 0, last = x0, t = e.timeStamp, speed = 0;
+    const move = ev => {
+      const dx = ev.clientX - x0;
+      if (!leaf) {
+        if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(ev.clientY - y0)) return;
+        dir = dx < 0 ? 1 : -1;
+        if (dir > 0 && !canNext()) return;
+        leaf = peel(host, dir, go);
+        if (!leaf) return;
+      }
+      speed = (ev.clientX - last) / Math.max(1, ev.timeStamp - t); last = ev.clientX; t = ev.timeStamp;
+      leaf.moved = -dir * (ev.clientX - x0) / (leaf.width * 0.9);
+      leaf.set(leaf.moved);
+    };
+    const up = ev => {
+      if (ev.timeStamp - t > 110) speed = 0; // kéo rồi dừng tay: không tính là vuốt nhanh
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      if (!leaf) return;
+      const eat = ev => ev.stopPropagation();
+      host.addEventListener('click', eat, true);
+      setTimeout(() => host.removeEventListener('click', eat, true), 0);
+      leaf.finish((leaf.moved || 0) > 0.42 || -dir * speed > 0.5);
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  };
 }
 
 // “dấu tháng”: tiến độ, tỉ lệ từng mức và xu thưởng của tháng đang xem
@@ -141,10 +219,11 @@ function render() {
 export function panel(el) {
   if (!el) return;
   const draw = () => { el.innerHTML = body(); paintStamps(el, true); };
+  dragPages(el, () => month < vnDate().slice(0, 7), k => { month = shift(month, k); picked = ''; draw(); });
   el.onclick = e => {
     const m = e.target.closest('[data-m]'), day = e.target.closest('[data-day]'), tk = e.target.closest('[data-ticket]');
     if (tk) boarding.show(tk.dataset.ticket, { replay: true });
-    else if (m) turnPage(el, +m.dataset.m, () => { month = shift(month, +m.dataset.m); picked = ''; draw(); });
+    else if (m) turnPage(el, +m.dataset.m, k => { month = shift(month, k); picked = ''; draw(); });
     else if (day) { picked = day.dataset.day; draw(); }
   };
   draw();
