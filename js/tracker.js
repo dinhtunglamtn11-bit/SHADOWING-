@@ -42,6 +42,7 @@ export const tea = () => { ensure().tl++; flush(); };               // bán xong
 export const calc = () => { ensure().cm++; flush(); };              // 1 phép tính bằng máy tính TeaLab
 export const chapter = () => { ensure().st++; flush(); };           // đọc hết 1 chương Story
 export const quiz = (ok, { silent = false } = {}) => { const p = ensure(); p.q++; if (ok) p.qc++; flush(); bus.emit('lamefx', ok ? 'ok' : 'bad'); if (!silent) combo.hit(ok); }; // làm 1 câu bài tập; silent: chấm cả tờ một lượt thì không tính combo
+export const forced = () => { ensure().qc++; flush(); };            // câu vừa chấm sai được tự xác nhận là đúng
 
 export function flush() {
   const p = pend;

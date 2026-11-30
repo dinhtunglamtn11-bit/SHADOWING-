@@ -26,7 +26,6 @@ const NOTES = {
   ok: [{ f: 523, d: 0.08 }, { f: 659, d: 0.08, at: 0.07 }, { f: 784, d: 0.16, at: 0.14 }],
   bad: [{ f: 262, d: 0.12 }, { f: 196, d: 0.2, at: 0.1 }],
   reward: [{ f: 523, d: 0.08 }, { f: 659, d: 0.08, at: 0.07 }, { f: 784, d: 0.1, at: 0.14 }, { f: 1047, d: 0.3, at: 0.22 }],
-  stamp: [{ f: 190, to: 90, d: 0.14, v: 0.7 }],                              // đóng dấu: một tiếng “cộp” trầm
   unlock: [{ f: 170, to: 85, d: 0.15 }, { f: 392, d: 0.5, at: 0.28 }, { f: 587, d: 0.5, at: 0.34 }, { f: 784, d: 0.6, at: 0.4 }],
 };
 
@@ -74,6 +73,7 @@ export function play(kind = 'tap', force = false) {
   const vol = Math.max(0, Math.min(1, +prefs.sfxVol));
   if (!vol) return;
   master.gain.value = 0.5 * Math.pow(vol, 1.5);
+  if (/^stamp\d$/.test(kind)) { stampPlay(+kind.slice(5)); return; }
   const k = KINDS[prefs.sfxKind] || KINDS.glass;
   if (k.glass) { glassPlay(kind); return; }
   for (const n of NOTES[kind] || NOTES.tap) tone(n, k);
@@ -145,8 +145,41 @@ function glassPlay(kind) {
     gtick({ t: 0.11, d: 0.03, f: 2000, v: 0.28 }, out, 1.24); gv({ f: 230, to: 125, t: 0.11, d: 0.11, v: 0.4, p: [[1, 1, 'sine'], [2, 0.2, 'triangle']] }, out, 1.24);
     [392, 587.33, 783.99, 987.77].forEach((f, i) => gv({ f, t: 0.3 + i * 0.055, a: 0.05, d: 1.15, v: 0.22, p: [[1, 1, 'triangle'], [2, 0.2, 'sine']] }, out, 1.24));
     gv({ f: 1175, to: 1568, t: 0.55, a: 0.08, d: 0.5, v: 0.06 }, out, 1.24);
-  } else if (kind === 'stamp') { // “cộp” nhẹ: thân trầm tắt nhanh, thêm chút tiếng giấy
-    gv({ f: 150, to: 82, d: 0.17, v: 0.5, a: 0.006, p: [[1, 1, 'sine'], [2, 0.12, 'sine']] }, out, 1.2);
-    gtick({ t: 0, d: 0.03, f: 520, v: 0.16 }, out, 1.2);
   } else click(kind === 'back' ? 0.85 : kind === 'del' ? 0.7 : kind === 'toggle' ? 1.2 : 1);
+}
+
+// ---------- tiếng đóng dấu, mỗi mức một kiểu (không phụ thuộc kiểu tiếng nút bấm đã chọn) ----------
+// Mức 4, 5 có phần xoáy / vút phát trước, tiếng đập rơi đúng lúc dấu chạm khung (0,56 s và 0,88 s, khớp stampfx.js).
+function nz(o, out) { // tiếng nhiễu qua bộ lọc: tắt nhanh, hoặc phồng lên rồi xuống (swell); to: lọc trượt tới
+  const t0 = ac.currentTime + (o.t || 0) + 0.02, n = Math.floor(ac.sampleRate * o.d), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (o.swell ? Math.sin(Math.PI * i / n) : Math.pow(1 - i / n, 2.5));
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = b; f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(o.f, t0);
+  if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t0 + o.d);
+  f.Q.value = o.q || 1.2; g.gain.value = o.v; src.connect(f); f.connect(g); g.connect(out); src.start(t0);
+}
+function stampPlay(level) {
+  const bus = glassBus(), out = bus.input;
+  bus.wet.gain.value = 0.18;
+  const n = o => gv(o, out, 1.2), z = o => nz(o, out);
+  const thud = (t = 0, v = 0.5, deep = 1) => { n({ f: 150 / deep, to: 82 / deep, d: 0.17 * deep, v, t, p: [[1, 1, 'sine'], [2, 0.12, 'sine']] }); z({ t, d: 0.03, f: 520, v: 0.19 }); };
+  const bell = (f, t, d, v) => n({ f, t, d, v, p: BELL });
+  if (level === 1) { thud(); bell(988, 0.1, 0.3, 0.24); bell(784, 0.22, 0.5, 0.24); } // cộp, “ting-tong”
+  else if (level === 2) { // cộp, “ăn xu”
+    const sq = [[1, 1, 'square']];
+    thud(0, 0.5);
+    n({ f: 987.77, t: 0.12, d: 0.08, v: 0.09, p: sq }); n({ f: 1318.5, t: 0.2, d: 0.42, v: 0.09, p: sq }); n({ f: 1975.5, t: 0.34, d: 0.2, v: 0.05, p: sq });
+    [2637, 3136, 3951].forEach((f, i) => n({ f, t: 0.42 + i * 0.06, d: 0.2, v: 0.055 }));
+  } else if (level === 3) { thud(); [659.25, 783.99, 1046.5].forEach((f, i) => bell(f, 0.12 + i * 0.09, i === 2 ? 0.8 : 0.35, 0.27)); }
+  else if (level === 4) { // xoáy, cộp trầm, pha lê
+    z({ d: 0.56, f: 350, to: 2600, v: 0.3, q: 3, swell: true }); n({ f: 220, to: 660, d: 0.55, a: 0.3, v: 0.1 }); thud(0.56, 0.5, 1.35);
+    [2093, 2637, 3136, 2349, 3520, 2794, 4186, 3136, 2637].forEach((f, i) => n({ f, t: 0.62 + i * 0.065, d: 0.28, v: 0.085 }));
+    [523.25, 783.99, 987.77, 1318.5].forEach((f, i) => n({ f, t: 0.66 + i * 0.03, a: 0.03, d: 1.1, v: 0.14, p: BELL }));
+  } else { // vút, bùm, nhạc thắng, pháo hoa
+    z({ d: 0.9, f: 250, to: 3400, v: 0.34, q: 2.5, swell: true }); n({ f: 180, to: 880, d: 0.88, a: 0.6, v: 0.12 });
+    n({ f: 90, to: 38, t: 0.88, d: 0.6, v: 0.75, p: [[1, 1, 'sine'], [2, 0.25, 'triangle']] }); z({ t: 0.88, d: 0.35, f: 300, type: 'lowpass', v: 0.45 });
+    [[523.25, 0], [659.25, 0.11], [783.99, 0.22], [1046.5, 0.33], [783.99, 0.5], [1046.5, 0.61]].forEach(([f, t], i) => bell(f, 1.02 + t, i === 5 ? 1.2 : 0.22, 0.27));
+    [523.25, 659.25, 783.99, 1046.5].forEach(f => n({ f, t: 1.63, a: 0.05, d: 1.4, v: 0.1, p: [[1, 1, 'triangle'], [2, 0.2, 'sine']] }));
+    [1.13, 1.4, 1.66, 1.88, 2.13].forEach((t, k) => { z({ t, d: 0.12, f: 1100 + k * 220, v: 0.3, q: 0.8 }); for (let i = 0; i < 7; i++) z({ t: t + 0.08 + Math.random() * 0.28, d: 0.018, f: 3500 + Math.random() * 3000, v: 0.14, q: 2 }); });
+  }
 }

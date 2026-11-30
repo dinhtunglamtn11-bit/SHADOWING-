@@ -74,7 +74,7 @@ export function studyStats(m, goal) {
       if (!hrs(x, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9])) s.late++;
     }
     if (hrs(x, [22, 23]) >= 600) s.night++;
-    if ((x.sec || 0) >= 60) { // ngày có học
+    if (freeze.studied(x, 60)) { // ngày có học
       if (prev && prev === addDays(d, -1)) back++;
       else { afterBreak = !!prev && prev <= addDays(d, -4); back = 1; } // trống ít nhất 3 ngày ở giữa
       prev = d;
@@ -89,7 +89,7 @@ export function studyStats(m, goal) {
     for (const key of ['s', 'r', 'w', 'd', 'k', 'c', 'q', 'x', 'n', 't', 'tl', 'cm', 'st']) if (x[key] > 0) used.add(key);
     if ((x.sec || 0) >= 3600) s.longDays++;
     if (hrs(x, [4, 5, 6]) >= 600) s.early++;
-    if ((x.sec || 0) >= 60) { s.days++; const dow = new Date(date + 'T00:00:00Z').getUTCDay(); if (dow === 0 || dow === 6) s.weekend++; }
+    if (freeze.studied(x, 60)) { s.days++; const dow = new Date(date + 'T00:00:00Z').getUTCDay(); if (dow === 0 || dow === 6) s.weekend++; }
   }
   s.kinds = used.size;
   s.hours = Math.floor(sec / 3600);

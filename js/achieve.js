@@ -82,7 +82,7 @@ export function aggregate(m, from, to) {
   for (let d = from; d <= to; d = addDays(d, 1)) {
     const x = m.get(d); if (!x) continue;
     KEYS.forEach(k => { a[k] += x[k] || 0; });
-    if (x.sec > 0) a.days++;
+    if (freeze.studied(x)) a.days++;
     if (x.sec >= goal) a.goalDays++;
   }
   return a;
@@ -146,7 +146,7 @@ export function computeAchievements(m) {
     if (!nd || weekStart(nd) !== weekStart(d)) { const s = weekStart(d), a = aggregate(m, s, addDays(s, 6)); t.wq += weeklyFor(s).filter(q => isDone(q, a)).length; } // tuần này đã xong: tính các nhiệm vụ tuần đã hoàn thành
     if (!nd || monthStart(nd) !== monthStart(d)) { const s = monthStart(d), a = aggregate(m, s, monthEnd(s)); t.mq += monthlyFor(s).filter(q => isDone(q, a)).length; }
     KEYS.forEach(k => { t[k] += x[k] || 0; });
-    if (x.sec > 0) t.days++;
+    if (freeze.studied(x)) t.days++;
     if (freeze.reached(x, goal)) { run = freeze.follows(prevGoal, d, rest) ? run + 1 : 1; prevGoal = d; t.streak = Math.max(t.streak, run); }
     if (dailyFor(d).every(def => isDone(def, x))) t.cups++;
     xp += xpOf(x); t.xp = xp; t.level = levelOf(xp).L;

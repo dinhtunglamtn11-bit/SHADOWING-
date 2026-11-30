@@ -10,8 +10,25 @@ export const MAX = 2, EVERY = 7;
 
 // Một ngày được tính vào chuỗi khi đủ phút mục tiêu HOẶC đủ số câu bài tập + thẻ ôn (cách thứ hai tính từ ngày START; 0 = tắt)
 export const qGoal = () => Math.max(0, Math.round(+(prefs.goalQ ?? 20) || 0));
-export const qDone = x => (x?.q || 0) + (x?.c || 0);
-export const reached = (x, goal) => !!x && ((x.sec || 0) >= goal || (x.date >= START && qGoal() > 0 && qDone(x) >= qGoal()));
+export const qDone = x => (x?.q || 0) + (x?.c || 0) + (x?.x || 0); // câu bài tập (gồm Kho từ vựng) + thẻ ôn + chữ đã viết
+// Năm mức của một ngày (đủ phút HOẶC đủ câu + thẻ). Mức 1 là đã giữ chuỗi.
+//  mức 1–3: phút = 1, 2, 3 lần mục tiêu; câu và thẻ = 20, 50, 150 (đổi mức 1 thì mức 2, 3 đổi cùng tỉ lệ)
+//  mức 4: 2h30 hoặc 500 câu; mức 5: 3h30 hoặc 1000 câu (cố định)
+export const COINS = [15, 20, 40, 200, 400]; // xu thưởng thêm khi đạt từng mức (cộng dồn)
+export const TOP = COINS.length;
+export const coins = lv => COINS.slice(0, lv).reduce((a, b) => a + b, 0);
+const cap = (v, first, top) => Math.min(v, Math.max(first, top)); // mục tiêu lớn thì mức 2, 3 không vượt quá mức 4
+export const secTargets = goal => [goal, cap(goal * 2, goal, 9000), cap(goal * 3, goal, 9000), 9000, 12600];
+export const qTargets = () => { const g = qGoal(); return g ? [g, cap(Math.round(g * 2.5), g, 500), cap(Math.round(g * 7.5), g, 500), 500, 1000] : null; };
+export function level(x, goal) {
+  if (!x) return 0;
+  const st = secTargets(goal), qt = x.date >= START ? qTargets() : null;
+  for (let n = TOP; n > 0; n--) if ((x.sec || 0) >= st[n - 1] || (qt && qDone(x) >= qt[n - 1])) return n;
+  return 0;
+}
+export const reached = (x, goal) => level(x, goal) > 0;
+// ngày “có học”: có phút học, hoặc (từ ngày START) có làm câu bài tập / ôn thẻ; không tính ngược để khỏi nhảy xu, huy hiệu cũ
+export const studied = (x, minSec = 1) => !!x && ((x.sec || 0) >= minSec || (x.date >= START && qDone(x) > 0));
 
 // m: tracker.byDate(); goal: mục tiêu số giây mỗi ngày
 export function calc(m, goal, today) {

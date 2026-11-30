@@ -77,7 +77,7 @@ function dayParts(date, d) {
   const ds = A.dailyFor(date), done = ds.filter(q => A.isDone(q, d)).length, goal = (prefs.goalMin || 15) * 60;
   return [
     ['Thời gian học', m * 2], ['Ôn thẻ', Math.floor((d.c || 0) / 2)], ['Trả lời đúng', d.qc || 0], // không có trần mỗi ngày
-    ['Đọc, viết, nghe, nói', act * 2], ['Bài đọc Thế giới', (d.n || 0) * 13], ['Nhiệm vụ ngày', done * 8 + (ds.length && done === ds.length ? 20 : 0)], ['Đạt mục tiêu ngày', (d.sec || 0) >= goal ? 15 : 0],
+    ['Đọc, viết, nghe, nói', act * 2], ['Bài đọc Thế giới', (d.n || 0) * 13], ['Nhiệm vụ ngày', done * 8 + (ds.length && done === ds.length ? 20 : 0)], ['Đạt mục tiêu ngày', date >= freeze.START ? freeze.coins(freeze.level({ ...d, date }, goal)) : (d.sec || 0) >= goal ? 15 : 0],
   ];
 }
 function earned() {

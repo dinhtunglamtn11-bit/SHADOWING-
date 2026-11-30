@@ -76,9 +76,11 @@ const S = [
 ]],
 ['🎯 Nhiệm vụ', 'Theo dõi việc học, tính theo giờ Việt Nam.', [
   ['🔥 Ngọn lửa chuỗi ngày', 'Lửa lớn dần và đổi màu theo số ngày liên tiếp giữ được chuỗi. Mốc 3, 7, 21, 50, 80, 100, 130, 180 ngày mở một cảnh riêng.', 'Chạm vào ngọn lửa ở tab Hôm nay để xem lại các cảnh đã mở.'],
-  ['✅ Giữ chuỗi', 'Mỗi ngày đủ MỘT trong hai: số phút mục tiêu (video, ghi âm, đọc ở Thế giới), hoặc đủ số câu bài tập cộng thẻ ôn (mặc định 20).', 'Ví dụ ôn 12 thẻ và làm 8 câu là đủ. Đủ thì khung được đóng dấu ARRIVED (chạm vào dấu để đóng lại). Xem tiến độ ở khung “STREAK”; đổi mức ở cuối tab Hôm nay, đặt 0 để chỉ tính phút.'],
+  ['⭐ Năm mức dấu', 'Mức 1 (đỏ): đủ mục tiêu phút hoặc 20 câu và thẻ, +15 xu. Mức 2 (xanh): gấp đôi số phút hoặc 50, thêm 20 xu. Mức 3 (vàng): gấp ba số phút hoặc 150, thêm 40 xu. Mức 4 (ngọc lục bảo): 2 giờ 30 hoặc 500, thêm 200 xu. Mức 5 (vé galaxy): 3 giờ 30 hoặc 1000, thêm 400 xu.', 'Mức càng cao, hiệu ứng và tiếng lúc đóng dấu càng hoành tráng. Chỉ cần mức 1 là giữ được chuỗi. Đổi số câu của mức 1 thì mức 2 và 3 đổi theo cùng tỉ lệ; mức 4 và 5 cố định.'],
+  ['📘 Sổ dấu nhập cảnh', 'Bấm nửa trên của con dấu (hoặc vòng nét đứt) trong khung “STREAK” để xem dấu của từng ngày theo tháng.', 'Mỗi ngày giữ dấu ở mức cao nhất. Ngày nghỉ được vé cứu có hình vé.'],
+  ['✅ Giữ chuỗi', 'Mỗi ngày đủ MỘT trong hai: số phút mục tiêu (video, ghi âm, đọc ở Thế giới), hoặc đủ số “câu và thẻ” (mặc định 20): câu bài tập, câu luyện ở Kho từ vựng và Luyện âm, thẻ đã ôn, chữ đã viết.', 'Ví dụ ôn 10 thẻ, viết 5 chữ và làm 5 câu là đủ. Đủ là được đóng dấu ARRIVED. Xem tiến độ ở khung “STREAK”; đổi mức ở cuối tab Hôm nay, đặt 0 để chỉ tính phút.'],
   ['🎟 Vé nghỉ', 'Lỡ một ngày thì vé tự dùng, chuỗi vẫn giữ (ngày nghỉ không được cộng). Có sẵn 1 vé; chuỗi đủ 7 ngày được thêm 1 vé, giữ tối đa 2.', 'Có 2 vé thì nghỉ liền 2 ngày vẫn giữ chuỗi. Nghỉ lâu hơn số vé thì chuỗi về 0, vé vẫn còn.'],
-  ['👤 Ô vuông trên banner', 'Bấm để mở các mục Hôm nay, Lịch, Tổng kết, Nhật ký, Thành tựu.', 'Bấm lại ô vuông hoặc “← Về” để đóng.'],
+  ['👤 Ô vuông trên banner', 'Bấm để vào trang Hồ sơ, chỉ gồm các mục Hôm nay, Lịch, Tổng kết, Nhật ký, Thành tựu.', 'Bấm “← Về” hoặc nút Back để về trang Nhiệm vụ.'],
   ['🌅 Hôm nay', 'Nhiệm vụ trong ngày, chuỗi ngày liên tiếp, thói quen tự đặt.', 'Ví dụ “Ôn 10 thẻ”, “Shadow 20 câu”. Làm xong tự được tính và cộng xu.'],
   ['📆 Lịch', 'Lịch cá nhân và nhắc việc.', 'App chỉ nhắc được khi đang mở. Muốn nhắc cả khi đã đóng app: xuất file .ics vào lịch điện thoại.'],
   ['📈 Tổng kết', 'Nhiệm vụ tuần, tháng, nhìn lại, thống kê thời gian học.', ''],

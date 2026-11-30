@@ -2,6 +2,9 @@
 import { $, esc, bus, toast, vnDate, addDays } from './util.js';
 import * as freeze from './freeze.js';
 import * as stamp from './stamp.js';
+import * as stampbook from './stampbook.js';
+import { paint as paintStamps } from './stampart.js';
+import { mount as mountScene } from './scenes.js';
 import { mountFlame, openGallery, checkMilestone } from './streakfx.js';
 import * as tracker from './tracker.js';
 import { prefs, savePrefs } from './prefs.js';
@@ -16,7 +19,7 @@ import * as calendar from './calendar.js';
 import { getLang, uid } from './util.js';
 
 let range = 14, tab = 'today';
-let menu = false; // 5 mục (Hôm nay, Lịch…) nằm sau ô vuông trên banner
+let menu = false; // true: đang ở trang riêng của 5 mục (Hôm nay, Lịch…), mở bằng ô vuông trên banner
 const openG = new Set(); // nhóm nhiệm vụ đang mở (mặc định thu gọn hết)
 const xu = () => tr('xu'); // chữ không dấu nên bộ dịch tự động bỏ qua: dịch tại chỗ
 let active = false;
@@ -85,12 +88,13 @@ function heatmap(m, today, goalMin, WEEKS = 20) {
     for (let r = 0; r < 7; r++) {
       const d = addDays(first, r);
       if (d > today) { cells += '<i class="hm fut"></i>'; continue; }
-      const min = Math.round((m.get(d)?.sec || 0) / 60);
-      const l = !min ? 0 : min < goalMin * 0.5 ? 1 : min < goalMin ? 2 : min < goalMin * 2 ? 3 : 4;
-      cells += `<i class="hm l${l}${d === today ? ' today' : ''}" title="${d.slice(8)}/${d.slice(5, 7)}: ${min} phút"></i>`;
+      const x = m.get(d), min = Math.round((x?.sec || 0) / 60), qn = freeze.qDone(x);
+      let l = !min ? 0 : min < goalMin * 0.5 ? 1 : min < goalMin ? 2 : min < goalMin * 2 ? 3 : 4;
+      if (d >= freeze.START && qn) l = Math.max(l, freeze.reached(x, goalMin * 60) ? 3 : 1); // ngày chỉ làm bài, ôn thẻ cũng được tô
+      cells += `<i class="hm l${l}${d === today ? ' today' : ''}" title="${d.slice(8)}/${d.slice(5, 7)}: ${min} phút${qn ? ` · ${qn} câu và thẻ` : ''}"></i>`;
     }
   }
-  const total = [...m.values()].filter(x => x.date >= start && x.date <= today && x.sec > 0).length;
+  const total = [...m.values()].filter(x => x.date >= start && x.date <= today && freeze.studied(x)).length;
   return `<div class="heat"><div class="hmo" style="grid-template-columns:repeat(${WEEKS}, 1fr)">${months}</div>
     <div class="hmg" style="grid-template-columns:repeat(${WEEKS}, 1fr)">${cells}</div>
     <div class="hml dim"><span>Ít</span><i class="hm l0"></i><i class="hm l1"></i><i class="hm l2"></i><i class="hm l3"></i><i class="hm l4"></i><span>Nhiều</span><span class="grow"></span><span>${total} ngày có học trong ${WEEKS} tuần</span></div></div>`;
@@ -123,12 +127,13 @@ function extraGroup(m, kind, date) {
 
 // ---------- khung “Giữ chuỗi hôm nay”: đủ một trong hai là được ----------
 function keepBox(t, goalMin) {
-  const ok = freeze.reached(t, goalMin * 60), qg = freeze.qGoal();
+  const lv = freeze.level(t, goalMin * 60), next = Math.min(lv, freeze.TOP - 1), qt = freeze.qTargets(); // thanh chạy tới đích của mức kế tiếp
+  const hint = lv >= freeze.TOP ? 'mức cao nhất' : lv ? `mức kế: +${freeze.COINS[lv]} xu` : qt ? 'đủ 1 trong 2' : '';
   const line = (icon, label, v, goal, go, btn) => `<div class="keep-row"><span class="keep-l">${icon} <span>${label}</span> <b class="gt">${Math.min(v, goal)}/${goal}</b></span>
       <span class="prog"><i style="width:${Math.min(100, Math.round(100 * v / goal))}%"></i></span><button type="button" class="btn" data-keep="${go}">${btn}</button></div>`;
-  return `<div class="keep ${ok ? 'done' : ''}"><div class="keep-head"><b>🔥 <span class="gt">STREAK</span></b><b class="keep-date gt">${t.date.slice(8)}/${t.date.slice(5, 7)}</b>${!ok && qg ? '<span class="dim">đủ 1 trong 2</span>' : ''}</div>${stamp.html(ok, t.date)}
-    ${line('⏱', 'Phút học', Math.floor((t.sec || 0) / 60), goalMin, 'video', '▶ Video')}
-    ${qg ? line('🧩', 'Câu và thẻ', freeze.qDone(t), qg, 'quiz', '🧩 Làm bài') : ''}</div>`;
+  return `<div class="keep ${lv ? 'done' : ''}"><div class="keep-head"><b>🔥 <span class="gt">STREAK</span></b><b class="keep-date gt">${t.date.slice(8)}/${t.date.slice(5, 7)}</b>${hint ? `<span class="dim keep-hint">${hint}</span>` : ''}</div>${stamp.html(lv, t.date)}
+    ${line('⏱', 'Phút học', Math.floor((t.sec || 0) / 60), Math.round(freeze.secTargets(goalMin * 60)[next] / 60), 'video', '▶ Video')}
+    ${qt ? line('🧩', 'Câu và thẻ', freeze.qDone(t), qt[next], 'quiz', '🧩 Làm bài') : ''}</div>`;
 }
 const stampNow = () => stamp.once(document.querySelector('#questBody .keep'), vnDate());
 function keepGo(kind) {
@@ -195,7 +200,7 @@ function statsTab(m, today) {
   const days = Array.from({ length: range }, (_, i) => addDays(today, i - range + 1));
   const mins = days.map(d => Math.round((m.get(d)?.sec || 0) / 60)), labels = days.map(d => d.slice(8) + '/' + d.slice(5, 7));
   const week = days.slice(-7).reduce((s, d) => s + (m.get(d)?.sec || 0), 0), total = days.reduce((s, d) => s + (m.get(d)?.sec || 0), 0);
-  const activeDays = days.filter(d => (m.get(d)?.sec || 0) > 0).length;
+  const activeDays = days.filter(d => freeze.studied(m.get(d))).length;
   const hours = Array(24).fill(0);
   for (const d of days) for (const k in (m.get(d)?.h || {})) hours[+k] += m.get(d).h[k];
   const hmin = hours.map(s => Math.round(s / 60)), best = hours.some(x => x > 0) ? hours.indexOf(Math.max(...hours)) : -1;
@@ -304,31 +309,35 @@ function tabBar() {
   if (inSum) sumLast = tab;
   const btn = ([k, n]) => (k === 'sum' ? `<button data-qsum class="${inSum ? 'on' : ''}">${n}</button>` : `<button data-qt="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`);
   // hàng con đứng TRƯỚC trong mã (để nút Back nhận đúng tab đang mở) nhưng hiện ở DƯỚI nhờ CSS
-  return `<button type="button" class="btn qm-back" id="qMenuBack" data-qmback>← Về</button><div id="qTabs"><div class="seg qtabs qsub"${inSum ? '' : ' hidden'}>${SUM.map(btn).join('')}</div><div class="seg qtabs">${TABS.map(btn).join('')}</div></div>`;
+  return `<div id="qTabs"><div class="seg qtabs qsub"${inSum ? '' : ' hidden'}>${SUM.map(btn).join('')}</div><div class="seg qtabs">${TABS.map(btn).join('')}</div></div>`;
 }
 
 // đóng 5 mục: về trang hôm nay và bỏ các bước Back của chúng (nếu không nút Back còn sáng mà bấm không có gì)
-function closeMenu() { menu = false; tab = 'today'; bus.emit('steps-reset', 'quest'); render(); }
+function closeMenu() { menu = false; tab = 'today'; bus.emit('steps-reset', 'quest'); render(); $('#vQuest').scrollTop = 0; }
+function openMenu() { menu = true; tab = 'today'; render(); $('#vQuest').scrollTop = 0; }
 
 function render() {
   const m = tracker.byDate(), today = vnDate();
   const all = [...m.values()], xp = all.reduce((s, d) => s + A.xpOf(d), 0) + A.bonusXp(m), lv = A.levelOf(xp);
   const lvPct = Math.round(100 * (xp - lv.base) / (lv.next - lv.base));
-  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)).filter(d => (m.get(d)?.sec || 0) > 0).length;
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)).filter(d => freeze.studied(m.get(d))).length;
   const cups = all.filter(d => A.dailyFor(d.date).every(q => A.isDone(q, d))).length;
   const hearts = Array.from({ length: 7 }, (_, i) => `<span class="hrt ${i < weekDays ? '' : 'off'}">❤</span>`).join('');
   const body = tab === 'cal' ? calendar.html() : tab === 'review' ? reviewTab(m, today) : tab === 'journal' ? journalTab(today) : tab === 'week' ? periodTab(m, today, 'week') : tab === 'month' ? periodTab(m, today, 'month') : tab === 'ach' ? achTab(m) : tab === 'stats' ? statsTab(m, today) : todayTab(m, today);
-  $('#questBody').innerHTML = `
+  $('#vQuest').toggleAttribute('data-sub', menu); // trang riêng: ẩn tranh và banner
+  const head = menu ? `<div class="qpage-hd"><button type="button" class="btn" id="qMenuBack" data-qmback>← Về</button><h2>👤 Hồ sơ</h2></div><canvas class="scn-art" id="qArt" width="320" height="40" aria-hidden="true"></canvas>${tabBar()}` : `
     <div class="hero">
-      <button type="button" class="avatar" data-qmenu aria-expanded="${menu}" title="Lịch, tổng kết, nhật ký, thành tựu">👤</button>
+      <button type="button" class="avatar" data-qmenu title="Lịch, tổng kết, nhật ký, thành tựu">👤</button>
       <div class="hb">
         <div class="hname"><b>LV ${lv.L}</b><span class="grow"></span><span class="cups" title="Số ngày làm xong hết nhiệm vụ">🏆 ${cups}</span></div>
         <div class="xp" title="${xp} XP"><i style="width:${lvPct}%"></i></div>
         <div class="hmeta"><span>${xp - lv.base}/${lv.next - lv.base} XP</span><span class="grow"></span><span class="hearts" title="${weekDays}/7 ngày có học trong tuần">${hearts}</span></div>
       </div>
-    </div>
-    ${menu ? tabBar() : ''}
+    </div>`;
+  $('#questBody').innerHTML = `${head}
     ${body}`;
+  if (menu) mountScene($('#qArt'), 'profile');
+  paintStamps($('#questBody'));
   const fl = $('#stkFlame');
   if (fl) { const days = streak(m); mountFlame(fl, days); $('#stkBtn').onclick = () => openGallery(days, longest(m)); $('#fzBtn').onclick = () => toast(ticketInfo(fz(m)), 6500); if (active) setTimeout(() => checkMilestone(days), 300); if (active) stampNow(); }
   updateBadge();
@@ -338,11 +347,11 @@ export function init() {
   $('#questBody').addEventListener('click', e => {
     const b = e.target.closest('[data-r]');
     if (b) { range = +b.dataset.r; render(); return; }
-    if (e.target.closest('[data-qmenu]')) { menu = !menu; if (!menu) closeMenu(); else render(); return; }
+    if (e.target.closest('[data-qmenu]')) { openMenu(); return; }
     if (e.target.closest('[data-qmback]')) { closeMenu(); return; }
     if (e.target.closest('[data-qsum]')) { if (!SUM.some(([k]) => k === tab)) { tab = sumLast; render(); } return; }
     const t = e.target.closest('[data-qt]');
-    if (t) { tab = t.dataset.qt; if (tab !== 'today') menu = true; render(); return; }
+    if (t) { tab = t.dataset.qt; if (tab !== 'today' && !menu) { menu = true; render(); $('#vQuest').scrollTop = 0; return; } render(); return; }
     const wk = e.target.closest('[data-wk]');
     if (wk) { wkOff = Math.min(0, wkOff + (+wk.dataset.wk)); render(); return; }
     const jo = e.target.closest('[data-jopen]');
@@ -362,13 +371,14 @@ export function init() {
     if (e.target.matches?.('.jqs')) jqOpen = e.target.open;
     if (e.target.matches?.('.qgroup')) openG[e.target.open ? 'add' : 'delete'](e.target.dataset.qg);
   }, true);
-  $('#questBody').addEventListener('click', e => { const b = e.target.closest('[data-keep]'); if (b) keepGo(b.dataset.keep); const st = e.target.closest('[data-stamp]'); if (st) stamp.press(st.closest('.keep')); });
+  $('#questBody').addEventListener('click', e => { const b = e.target.closest('[data-keep]'); if (b) keepGo(b.dataset.keep); const st = e.target.closest('[data-stamp]'); if (st) stampbook.open(); });
   $('#questBody').addEventListener('change', e => {
     if (e.target.matches('.jq')) { const qs = [...jqs()]; qs[+e.target.dataset.jq] = e.target.value.trim(); prefs.journalQs = qs.filter(Boolean).length ? qs.filter(Boolean) : [...DEFAULT_JQ]; savePrefs(); render(); return; }
     if (e.target.id === 'goalQ') { prefs.goalQ = Math.max(0, Math.min(999, Math.round(+e.target.value || 0))); savePrefs(); render(); return; }
     if (e.target.id === 'goalMin') { prefs.goalMin = Math.max(1, Math.min(600, +e.target.value || 15)); savePrefs(); render(); }
   });
   bus.on('show', v => { active = v === 'quest'; if (active) render(); });
+  $('#nav').addEventListener('click', e => { if (menu && e.target.closest('[data-view="quest"]')) closeMenu(); }); // bấm mục Nhiệm vụ: về trang chính
   bus.on('calendar', () => { if (active && tab === 'cal') render(); });
   bus.on('quest-tab', t => { tab = t; menu = t !== 'today'; if (active) render(); });
   bus.on('habits', () => { if (active) render(); }); // tick / thêm / sửa thói quen

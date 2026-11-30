@@ -71,7 +71,60 @@ const SCENES = {
     for (let i = 0; i < 4; i++) if (Math.floor(t * 3 + i) % 4 === 0) { const x = 200 + i * 22, y = 8 + (i % 2) * 9; R(x, y - 2, 1, 5, '#ffd84d'); R(x - 2, y, 5, 1, '#ffd84d'); }
     cat(R, 24, 17, t, '#cfd6e8');
   },
+  profile(R, t) { // góc của tôi: lịch lật trang, cột tiến bộ, khung chân dung, sổ đang viết, huy chương đung đưa
+    sky(R, t); ground(R, '#c9905a', '#8a5a36');
+    // lịch
+    R(14, 8, 34, 25, INK); R(15, 9, 32, 23, '#ffffff'); R(15, 9, 32, 6, '#e8454d'); R(20, 6, 2, 5, INK); R(40, 6, 2, 5, INK);
+    for (let i = 0; i < 15; i++) R(18 + (i % 5) * 6, 18 + Math.floor(i / 5) * 5, 3, 3, i < Math.floor(t * 2) % 16 ? '#5fd068' : '#cfd6e8');
+    // biểu đồ cột lớn dần
+    R(66, 32, 42, 1, INK);
+    ['#ff8fc0', '#5ab4ff', '#ffd84d', '#5fd068', '#a98bff'].forEach((c, i) => { const h = Math.round((6 + i * 4) * (0.55 + 0.45 * Math.abs(Math.sin(t * 1.3 + i * 0.5)))); R(68 + i * 8, 32 - h, 6, h, c); });
+    // khung chân dung có người vẫy tay
+    R(138, 5, 44, 28, INK); R(140, 7, 40, 24, '#8a5a36'); R(143, 10, 34, 20, '#5ab4ff'); person(R, 155, 15, '#ff8f3a', 0);
+    const wave = Math.floor(t * 4) % 2; R(163, 18 - wave * 2, 2, 5, '#ffd3a8');
+    for (let i = 0; i < 4; i++) if (Math.floor(t * 3 + i * 2) % 5 === 0) { const x = [132, 190, 134, 188][i], y = [8, 10, 24, 25][i]; R(x, y - 2, 1, 5, '#ffd84d'); R(x - 2, y, 5, 1, '#ffd84d'); }
+    // sổ nhật ký, bút chì đang viết
+    R(208, 15, 38, 18, INK); R(209, 16, 17, 16, '#ffffff'); R(228, 16, 17, 16, '#ffffff'); R(226, 15, 2, 18, '#e8454d');
+    const p = (t * 0.45) % 1;
+    for (let i = 0; i < 4; i++) { R(212, 19 + i * 3, 11, 1, '#9aa0a8'); const w = Math.max(0, Math.min(11, (p * 4 - i) * 11)); if (w) R(231, 19 + i * 3, w, 1, '#6f55d6'); }
+    const row = Math.min(3, Math.floor(p * 4)), px = 231 + ((p * 4) % 1) * 11, py = 19 + row * 3;
+    R(px, py - 2, 2, 2, INK); R(px + 1, py - 4, 2, 2, '#ffd84d'); R(px + 2, py - 6, 2, 2, '#ffd84d'); R(px + 3, py - 8, 2, 2, '#ff8fc0');
+    // huy chương
+    ['#ffd84d', '#cfd6e8', '#c9905a'].forEach((c, i) => { const x = 266 + i * 15, sw = Math.round(Math.sin(t * 2.5 + i) * 2); R(x + 2, 6, 2, 8, '#e8454d'); R(x + 5, 6, 2, 8, '#5ab4ff'); R(x + sw + 1, 14, 7, 9, INK); R(x + sw, 15, 9, 7, INK); R(x + sw + 2, 15, 5, 7, c); R(x + sw + 1, 16, 7, 5, c); R(x + sw + 4, 17, 1, 3, '#ffffff'); });
+    cat(R, 112, 17, t, '#cfd6e8');
+  },
+  stampbook(R, t) { // hộ chiếu mở trên bàn, con dấu đóng lần lượt đỏ, xanh, vàng
+    sky(R, t); ground(R, '#c9905a', '#8a5a36');
+    R(106, 7, 108, 27, INK); R(108, 9, 51, 23, '#fff6dc'); R(161, 9, 51, 23, '#fff6dc'); R(159, 8, 2, 25, '#7a2a3a');
+    for (let i = 0; i < 4; i++) { R(113, 13 + i * 5, 30 + (i % 2) * 8, 1, '#b9a77c'); }
+    R(146, 12, 9, 10, '#5ab4ff'); R(149, 14, 3, 3, '#ffd3a8'); R(147, 18, 7, 4, '#ff8f3a');
+    const inks = ['#c8283c', '#1f5fc4', '#a86f00'], slot = i => 163 + i * 16, step = (t * 0.8) % 4, k = Math.floor(step), p = step - k;
+    const mark = (x, c) => { R(x + 3, 14, 8, 1, c); R(x + 3, 26, 8, 1, c); R(x + 1, 16, 1, 9, c); R(x + 12, 16, 1, 9, c); R(x + 2, 15, 1, 1, c); R(x + 11, 15, 1, 1, c); R(x + 2, 25, 1, 1, c); R(x + 11, 25, 1, 1, c); R(x + 2, 19, 10, 3, c); R(x + 6, 16, 2, 2, c); };
+    for (let i = 0; i < 3; i++) if (i < k || (i === k && p > 0.5)) mark(slot(i), inks[i]);
+    if (k < 3) { // thân dấu: nhấc lên, đập xuống, nhấc đi
+      const down = p < 0.5 ? (p / 0.5) ** 2 : Math.max(0, 1 - (p - 0.5) / 0.3), x = slot(k), y = Math.round(down * 15) - 6;
+      R(x + 5, y, 4, 5, '#6b4226'); R(x + 3, y - 2, 8, 3, '#8a5a36'); R(x + 1, y + 5, 12, 4, INK); R(x + 2, y + 9, 10, 2, inks[k]);
+      if (p > 0.5 && p < 0.75) for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, r = 8 + (p - 0.5) * 26; R(x + 7 + Math.cos(a) * r, 21 + Math.sin(a) * r * 0.6, 2, 2, inks[k]); }
+    }
+    // vali dán tem, máy bay bay ngang, quả địa cầu nhỏ
+    R(44, 17, 34, 16, INK); R(45, 18, 32, 14, '#e8454d'); R(55, 13, 12, 5, INK); R(57, 15, 8, 3, '#bfe6ff'); R(50, 21, 8, 6, '#ffd84d'); R(64, 23, 9, 5, '#5ab4ff'); R(66, 19, 4, 4, '#5fd068');
+    const ax = ((t * 22) % (W + 40)) - 20, ay = 5 + Math.sin(t * 2) * 2;
+    R(ax, ay, 12, 3, '#ffffff'); R(ax + 4, ay - 3, 3, 3, '#ffffff'); R(ax + 4, ay + 3, 3, 3, '#cfd6e8'); R(ax, ay - 2, 2, 2, '#e8454d'); for (let i = 1; i < 5; i++) R(ax - i * 7, ay + 1, 3, 1, '#ffffff99');
+    for (let y = -8; y <= 8; y++) { const h = Math.floor(Math.sqrt(64 - y * y)); R(250 - h, 20 + y, h * 2 + 1, 1, '#3f8fd1'); for (let x = -h; x <= h; x++) { const u = Math.floor(x + t * 5 + 200); if (Math.sin(u * 0.42) + Math.cos(y * 0.5 + u * 0.17) > 0.8) R(250 + x, 20 + y, 1, 1, '#5fd068'); } }
+    R(249, 28, 3, 4, INK); R(244, 31, 13, 2, INK);
+    cat(R, 280, 17, t);
+  },
 };
+
+// diễn một cảnh trên khung vẽ riêng (trang Hồ sơ, sổ dấu); tự dừng khi khung bị gỡ khỏi trang
+export function mount(cv, key) {
+  if (!cv || !SCENES[key]) return;
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+  const paint = () => SCENES[key](pen(g), off() ? 3 : performance.now() / 1000, g); // giờ chung: trang vẽ lại thì cảnh không giật về đầu
+  paint();
+  if (off()) return;
+  const id = setInterval(() => { if (!cv.isConnected) clearInterval(id); else if (!document.hidden && cv.offsetParent !== null) paint(); }, 83);
+}
 
 // ---------- dải tranh đầu mục ----------
 const HIDE_KEY = 'scenesHidden';

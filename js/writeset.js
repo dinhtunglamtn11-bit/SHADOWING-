@@ -138,7 +138,7 @@ export function mountSubmitWriter(host, o) {
     results.forEach((r, i) => {
       const ch = pieces[i], id = hwId(lang, ch), old = store.get('hw', id) || {};
       store.put('hw', id, { lang, char: ch, best: Math.max(old.best ?? 0, r.score), last: r.score, tries: (old.tries || 0) + 1, at: Date.now(), deleted: false });
-      tracker.hw();
+      if (boxes[i].strokes.length) tracker.hw(); // ô để trống không tính là đã viết
     });
     if (!o.exam) finishUI('', results);
     o.onGraded?.({ answer, score: Math.round(results.reduce((s, r) => s + r.score, 0) / N), results });
