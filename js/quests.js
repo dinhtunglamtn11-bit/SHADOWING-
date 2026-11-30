@@ -4,6 +4,7 @@ import * as freeze from './freeze.js';
 import * as stamp from './stamp.js';
 import * as stampbook from './stampbook.js';
 import * as badgefx from './badgefx.js';
+import * as mail from './mail.js';
 import * as rewards from './rewards.js';
 import * as gacha from './gacha.js';
 import * as combo from './combo.js';
@@ -53,6 +54,7 @@ function claimBonus(m) {
 export function updateBadge() {
   const m = tracker.byDate(), today = vnDate(), t = m.get(today) || A.blankDay(today);
   claimBonus(m);
+  mail.deliver();
   const ds = A.dailyFor(today), done = ds.filter(q => A.isDone(q, t)).length;
   $('#qBadge').textContent = `${done}/${ds.length}`;
   $('#qBadge').classList.toggle('full', done === ds.length);
@@ -130,11 +132,11 @@ function extraGroup(m, kind, date) {
 }
 
 // ---------- khung “Giữ chuỗi hôm nay”: đủ một trong hai là được ----------
-function keepBox(t, goalMin) {
+function keepBox(t, goalMin, f) {
   const lv = freeze.level(t, goalMin * 60), next = Math.min(lv, freeze.TOP - 1), qt = freeze.qTargets(); // thanh chạy tới đích của mức kế tiếp
   const line = (icon, label, v, goal, go, btn) => `<div class="keep-row"><span class="keep-l">${icon} <span>${label}</span> <b class="gt">${Math.min(v, goal)}/${goal}</b></span>
       <span class="prog"><i style="width:${Math.min(100, Math.round(100 * v / goal))}%"></i></span><button type="button" class="btn" data-keep="${go}">${btn}</button></div>`;
-  return `<div class="keep ${lv ? 'done' : ''}"><div class="keep-head"><b aria-hidden="true">🔥</b><b class="keep-date gt">${t.date.slice(8)}/${t.date.slice(5, 7)}</b></div>${stamp.html(lv, t.date)}
+  return `<div class="keep ${lv ? 'done' : ''}"><div class="keep-head"><button type="button" class="keep-flame" data-fzinfo title="${esc(ticketInfo(f))}">🔥</button><b class="keep-date gt">${t.date.slice(8)}/${t.date.slice(5, 7)}</b></div>${stamp.html(lv, t.date)}
     ${line('⏱', 'Phút học', Math.floor((t.sec || 0) / 60), Math.round(freeze.secTargets(goalMin * 60)[next] / 60), 'video', '▶ Video')}
     ${qt ? line('🧩', 'Câu và thẻ', freeze.qDone(t), qt[next], 'quiz', '🧩 Làm bài') : ''}</div>`;
 }
@@ -186,10 +188,10 @@ function todayTab(m, today) {
   const t = m.get(today) || A.blankDay(today), ds = A.dailyFor(today), done = ds.filter(q => A.isDone(q, t)).length, goalMin = prefs.goalMin || 15;
   return `<div class="qhead">
       <button type="button" class="streak stk-btn" id="stkBtn" title="Xem ngọn lửa và các mốc chuỗi ngày"><canvas id="stkFlame" width="28" height="36" aria-hidden="true"></canvas> <b>${streak(m)}</b><span class="sl">ngày liên tiếp<br><span class="dim">đạt mục tiêu ngày</span></span></button>
-      <button type="button" class="btn fz-btn" id="fzBtn" title="Vé nghỉ giữ chuỗi ngày">🎟 <b class="gt">${fz(m).tickets}/${freeze.MAX}</b> <span>vé nghỉ</span></button>
+      <button type="button" class="mail-btn" data-mailbox title="Hộp thư">${mail.boxSvg(mail.unread() > 0)}<span class="mb-name">Hộp thư</span>${mail.unread() ? `<b class="mb-count gt">${mail.unread()}</b>` : ''}</button>
     </div>
     ${fz(m).usedYesterday ? '<div class="fz-used">🎟 Hôm qua đã dùng 1 vé nghỉ, chuỗi ngày vẫn giữ.</div>' : ''}
-    ${keepBox(t, goalMin)}
+    ${keepBox(t, goalMin, fz(m))}
     ${calendar.todayHtml()}
     ${group('day-main', '📋 Nhiệm vụ chính', done, ds.length, done * 8 + (done === ds.length ? 20 : 0), ds.length * 8 + 20, ds.map(q => questCard(q, t, `+8 ${xu()}`)).join('') + allRow(done === ds.length, 20))}
     ${extraGroup(m, 'day', today)}
@@ -344,10 +346,14 @@ function openJournal(today) {
   notes.openNote(j.id);
 }
 
+const MAIL_TABS = [['ml-letters', '✉️ Thư'], ['ml-news', '📰 Bản tin']];
+const isMail = () => tab.startsWith('ml-');
+const typing = () => !!document.activeElement?.closest?.('#qMail') && document.activeElement.matches('input,textarea,select');
 const TABS = [['cal', '📆 Lịch'], ['sum', '📈 Tổng kết'], ['journal', '📓 Nhật ký'], ['ach', '🏅 Thành tựu'], ['book', '📘 Sổ dấu']]; // “Hôm nay” chính là trang Nhiệm vụ bên ngoài
 const SUM = [['week', '📅 Tuần'], ['month', '🗓 Tháng'], ['review', '🔍 Nhìn lại'], ['stats', '📊 Thống kê']]; // gom trong “Tổng kết”
 let sumLast = 'week';
 function tabBar() {
+  if (isMail()) return `<div id="qTabs"><div class="seg qtabs">${MAIL_TABS.map(([k, n]) => `<button data-qt="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>`;
   const inSum = SUM.some(([k]) => k === tab);
   if (inSum) sumLast = tab;
   const btn = ([k, n]) => (k === 'sum' ? `<button data-qsum class="${inSum ? 'on' : ''}">${n}</button>` : `<button data-qt="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`);
@@ -360,6 +366,7 @@ function closeMenu() { menu = false; tab = 'today'; bus.emit('steps-reset', 'que
 function openMenu() { menu = true; tab = 'cal'; render(); $('#vQuest').scrollTop = 0; }
 
 function render() {
+  mail.deliver(); // mỗi ngày một lá
   const m = tracker.byDate(), today = vnDate();
   const all = [...m.values()], xp = all.reduce((s, d) => s + A.xpOf(d), 0) + A.bonusXp(m), lv = A.levelOf(xp);
   const lvPct = Math.round(100 * (xp - lv.base) / (lv.next - lv.base));
@@ -367,9 +374,9 @@ function render() {
   const cups = all.filter(d => A.dailyFor(d.date).every(q => A.isDone(q, d))).length;
   const hearts = Array.from({ length: 7 }, (_, i) => `<span class="hrt ${i < weekDays ? '' : 'off'}">❤</span>`).join('');
   if (menu && tab === 'today') tab = 'cal';
-  const body = tab === 'book' ? '<div id="qBook" class="sb-page sb-inline"></div>' : tab === 'cal' ? calendar.html() : tab === 'review' ? reviewTab(m, today) : tab === 'journal' ? journalTab(today) : tab === 'week' ? periodTab(m, today, 'week') : tab === 'month' ? periodTab(m, today, 'month') : tab === 'ach' ? achTab(m) : tab === 'stats' ? statsTab(m, today) : todayTab(m, today);
+  const body = isMail() ? '<div id="qMail" class="mail-page"></div>' : tab === 'book' ? '<div id="qBook" class="sb-page sb-inline"></div>' : tab === 'cal' ? calendar.html() : tab === 'review' ? reviewTab(m, today) : tab === 'journal' ? journalTab(today) : tab === 'week' ? periodTab(m, today, 'week') : tab === 'month' ? periodTab(m, today, 'month') : tab === 'ach' ? achTab(m) : tab === 'stats' ? statsTab(m, today) : todayTab(m, today);
   $('#vQuest').toggleAttribute('data-sub', menu); // trang riêng: ẩn tranh và banner
-  const head = menu ? `<div class="qpage-hd"><button type="button" class="btn" id="qMenuBack" data-qmback>← Về</button><h2>👤 Hồ sơ</h2></div><canvas class="scn-art" id="qArt" width="320" height="40" aria-hidden="true"></canvas>${tabBar()}` : `
+  const head = menu ? `<div class="qpage-hd"><button type="button" class="btn" id="qMenuBack" data-qmback>← Về</button>${isMail() ? '<h2>📮 Hộp thư</h2></div>' : '<h2>👤 Hồ sơ</h2></div><canvas class="scn-art" id="qArt" width="320" height="40" aria-hidden="true"></canvas>'}${tabBar()}` : `
     <div class="hero">
       <button type="button" class="avatar" data-qmenu title="Lịch, tổng kết, nhật ký, thành tựu, sổ dấu">👤</button>
       <div class="hb">
@@ -380,11 +387,12 @@ function render() {
     </div>`;
   $('#questBody').innerHTML = `${head}
     ${body}`;
-  if (menu) mountScene($('#qArt'), 'profile');
+  if (menu && !isMail()) mountScene($('#qArt'), 'profile');
+  if (isMail()) mail.panel($('#qMail'), tab);
   if (tab === 'book') stampbook.panel($('#qBook'));
   paintStamps($('#questBody'));
   const fl = $('#stkFlame');
-  if (fl) { const days = streak(m); mountFlame(fl, days); $('#stkBtn').onclick = () => openGallery(days, longest(m)); $('#fzBtn').onclick = () => toast(ticketInfo(fz(m)), 6500); if (active) setTimeout(() => checkMilestone(days), 300); if (active) stampNow(); }
+  if (fl) { const days = streak(m); mountFlame(fl, days); $('#stkBtn').onclick = () => openGallery(days, longest(m)); if (active) setTimeout(() => checkMilestone(days), 300); if (active) stampNow(); }
   updateBadge();
 }
 
@@ -417,6 +425,14 @@ export function init() {
     if (e.target.matches?.('.qgroup')) openG[e.target.open ? 'add' : 'delete'](e.target.dataset.qg);
   }, true);
   $('#questBody').addEventListener('click', e => { if (e.target.closest('[data-draw]')) drawChallenge(); });
+  $('#questBody').addEventListener('click', e => {
+    if (e.target.closest('[data-fzinfo]')) { toast(ticketInfo(fz(tracker.byDate())), 6500); return; }
+    const box = e.target.closest('[data-mailbox]');
+    if (!box) return;
+    const from = box.getBoundingClientRect(), fresh = mail.inbox().find(x => !x.openedAt);
+    menu = true; tab = 'ml-letters'; render(); $('#vQuest').scrollTop = 0;
+    if (fresh) { mail.openLetter(fresh.id, from); render(); } // phong bì bay ra từ hộp thư
+  });
   $('#questBody').addEventListener('click', e => { const b = e.target.closest('[data-keep]'); if (b) keepGo(b.dataset.keep); const st = e.target.closest('[data-stamp]'); if (st) stampbook.open(); });
   $('#questBody').addEventListener('change', e => {
     if (e.target.matches('.jq')) { const qs = [...jqs()]; qs[+e.target.dataset.jq] = e.target.value.trim(); prefs.journalQs = qs.filter(Boolean).length ? qs.filter(Boolean) : [...DEFAULT_JQ]; savePrefs(); render(); return; }
@@ -432,7 +448,7 @@ export function init() {
   const claimSoon = () => { clearTimeout(claimT); claimT = setTimeout(() => claimBonus(tracker.byDate()), 1200); };
   bus.on('store', c => { if (['topiclogs', 'cards', 'hwwords', 'posts', 'items', 'events', 'days', 'prefs', '*'].includes(c)) claimSoon(); });
   bus.on('habits', claimSoon);
-  bus.on('store', c => { if (c === 'days' || c === 'prefs' || c === 'events' || c === '*') { updateBadge(); if (active) render(); } });
+  bus.on('store', c => { if (c === 'days' || c === 'prefs' || c === 'events' || c === 'mail' || c === '*') { updateBadge(); if (active && !typing()) render(); } });
   let seen = ''; // chỉ vẽ lại khi số liệu hoặc phút hiện tại thật sự đổi: vẽ lại vô ích làm giật khi đang cuộn / bấm
   setInterval(() => {
     if (document.hidden) return;
@@ -440,7 +456,7 @@ export function init() {
     if (now === seen) return;
     seen = now;
     updateBadge();
-    if (active && !document.activeElement?.matches('input')) render();
+    if (active && !document.activeElement?.matches('input,textarea,select')) render();
   }, 15000);
   updateBadge();
 }

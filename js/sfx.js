@@ -250,6 +250,10 @@ const FX = {
     for (let i = 0; i < 9; i++) n({ t: 0.05 + i * 0.045, d: 0.022, f: 2600 + Math.random() * 2600, v: 0.1 + Math.random() * 0.1, q: 1.2 });
     thock(0.62, 190, 0.14);
   },
+  plane({ g, n, BELL }) { // máy bay giấy lướt tới: gió nhẹ rồi hai tiếng “ting”
+    n({ d: 0.9, f: 500, to: 1900, v: 0.16, q: 1.6, swell: true });
+    g({ f: 1568, t: 0.5, d: 0.35, v: 0.1, p: BELL }); g({ f: 2093, t: 0.64, d: 0.5, v: 0.09, p: BELL });
+  },
   boing({ g }) { g({ f: 180, to: 520, d: 0.16, v: 0.24 }); g({ f: 520, to: 300, t: 0.14, d: 0.22, v: 0.18 }); }, // nhún nhảy
   toss({ n, thock }) { n({ d: 0.35, f: 600, to: 2200, v: 0.18, q: 2, swell: true }); thock(0.62, 300, 0.16); }, // tung đồ lên rồi chụp lại
 };

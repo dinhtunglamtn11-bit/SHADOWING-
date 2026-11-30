@@ -632,7 +632,6 @@ function buy(id) {
   if (done.length) { P.seen.push(...done); save(); }
   const story = () => { if (key) setTimeout(() => { sfx.play('reward'); toast(t('📜 Mở khóa câu chuyện mới!', '📜 New story unlocked!'), 2600); openStory(key); }, 250); };
   const shown = flipCard(root.querySelector(`.pp-card[data-id="${id}"]`), {
-    hint: t('Bấm ảnh để đọc · Bấm ngoài để đóng', 'Tap the picture to read · Tap outside to close'),
     read: () => { openCard(id); $('#passDlg').addEventListener('close', story, { once: true }); },
     close: story,
   });

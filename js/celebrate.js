@@ -124,7 +124,7 @@ export function celebrate({ ok = null, total = null, cards = null, style = null 
 
 // Mở thẻ vừa mua: bản phóng to đang đen trắng được tô màu dần từ giữa ra, rồi một vệt sáng quét qua. Xong thì thẻ nằm yên:
 // bấm vào thẻ = đọc nội dung (read), bấm ra ngoài (hoặc Back) = đóng (close). Đang diễn mà bấm thì chỉ bỏ qua hoạt cảnh, chưa đóng.
-export function flipCard(el, { hint = '', read, close } = {}) {
+export function flipCard(el, { read, close } = {}) {
   const src = el?.querySelector('canvas');
   if (!src) return false;
   const still = off();
@@ -137,8 +137,7 @@ export function flipCard(el, { hint = '', read, close } = {}) {
   art.append(gray, color, ring, sweep);
   const name = document.createElement('b'); name.textContent = el.querySelector('.nm')?.textContent || '';
   card.append(art, name);
-  const tip = document.createElement('small'); tip.className = 'rv-hint gt'; tip.textContent = hint; tip.style.visibility = 'hidden';
-  wrap.append(card, tip); document.body.append(wrap); wrap.showModal();
+  wrap.append(card); document.body.append(wrap); wrap.showModal();
 
   let ready = false, next = close, timer = 0;
   const anims = [];
@@ -146,7 +145,6 @@ export function flipCard(el, { hint = '', read, close } = {}) {
     if (ready) return;
     ready = true; clearTimeout(timer);
     anims.forEach(a => a.finish());
-    tip.style.visibility = '';
   };
   wrap.addEventListener('click', e => {
     if (!ready) { settle(); return; }
