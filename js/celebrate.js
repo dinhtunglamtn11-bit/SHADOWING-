@@ -122,12 +122,13 @@ export function celebrate({ ok = null, total = null, cards = null, style = null 
   timer = setTimeout(closeCelebrate, still ? 2600 : 4200);
 }
 
-// Mở thẻ vừa mua: bản phóng to đang đen trắng được tô màu dần từ giữa ra, rồi một vệt sáng quét qua
-export function flipCard(el) {
+// Mở thẻ vừa mua: bản phóng to đang đen trắng được tô màu dần từ giữa ra, rồi một vệt sáng quét qua. Xong thì thẻ nằm yên:
+// bấm vào thẻ = đọc nội dung (read), bấm ra ngoài (hoặc Back) = đóng (close). Đang diễn mà bấm thì chỉ bỏ qua hoạt cảnh, chưa đóng.
+export function flipCard(el, { hint = '', read, close } = {}) {
   const src = el?.querySelector('canvas');
-  if (!src || off() || document.hidden) return 0;
-  sfx.fx('reveal');
-  const wrap = document.createElement('div'); wrap.className = 'cele cele-flip';
+  if (!src) return false;
+  const still = off();
+  const wrap = document.createElement('dialog'); wrap.className = 'cele cele-flip';
   const copy = cls => { const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); cv.className = cls; return cv; };
   const card = document.createElement('div'); card.className = 'cele-card';
   const art = document.createElement('div'); art.className = 'rv-art';
@@ -135,13 +136,39 @@ export function flipCard(el) {
   ring.className = 'rv-ring'; sweep.className = 'rv-sweep';
   art.append(gray, color, ring, sweep);
   const name = document.createElement('b'); name.textContent = el.querySelector('.nm')?.textContent || '';
-  card.append(art, name); wrap.append(card); document.body.append(wrap);
-  wrap.addEventListener('click', () => wrap.remove());
-  card.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 380, easing: 'ease-out' });
-  color.animate([{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }], { duration: 1150, delay: 380, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'both' });
-  ring.animate([{ transform: 'translate(-50%,-50%) scale(0)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(.15)', opacity: 1, offset: 0.1 }, { transform: 'translate(-50%,-50%) scale(1.15)', opacity: 0 }], { duration: 1150, delay: 380, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'both' });
-  sweep.animate([{ transform: 'translateX(-160%) skewX(-18deg)' }, { transform: 'translateX(260%) skewX(-18deg)' }], { duration: 620, delay: 1540, easing: 'ease-in-out', fill: 'both' });
-  setTimeout(() => { if (card.isConnected) { card.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 300 }); confetti(card, 28); } }, 1550);
-  setTimeout(() => wrap.remove(), 2800);
-  return 2800;
+  card.append(art, name);
+  const tip = document.createElement('small'); tip.className = 'rv-hint gt'; tip.textContent = hint; tip.style.visibility = 'hidden';
+  wrap.append(card, tip); document.body.append(wrap); wrap.showModal();
+
+  let ready = false, next = close, timer = 0;
+  const anims = [];
+  const settle = () => { // hoạt cảnh xong (hoặc bị bỏ qua): thẻ đủ màu, nằm chờ người xem
+    if (ready) return;
+    ready = true; clearTimeout(timer);
+    anims.forEach(a => a.finish());
+    tip.style.visibility = '';
+  };
+  wrap.addEventListener('click', e => {
+    if (!ready) { settle(); return; }
+    next = card.contains(e.target) ? read : close;
+    wrap.close();
+  });
+  wrap.addEventListener('close', () => { clearTimeout(timer); wrap.remove(); next?.(); }, { once: true });
+  if (still) { settle(); return true; }
+
+  sfx.fx('reveal');
+  const run = (node, frames, opt) => anims.push(node.animate(frames, opt));
+  const ease = 'cubic-bezier(.45,0,.25,1)';
+  run(card, [{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 380, easing: 'ease-out' });
+  run(color, [{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }], { duration: 1150, delay: 380, easing: ease, fill: 'both' });
+  run(ring, [{ transform: 'translate(-50%,-50%) scale(0)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(.15)', opacity: 1, offset: 0.1 }, { transform: 'translate(-50%,-50%) scale(1.15)', opacity: 0 }], { duration: 1150, delay: 380, easing: ease, fill: 'both' });
+  run(sweep, [{ transform: 'translateX(-160%) skewX(-18deg)' }, { transform: 'translateX(260%) skewX(-18deg)' }], { duration: 620, delay: 1540, easing: 'ease-in-out', fill: 'both' });
+  timer = setTimeout(() => {
+    card.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 300 });
+    confetti(card, 28);
+    const layer = [...document.body.querySelectorAll(':scope > .scn-confetti')].pop();
+    if (layer) wrap.append(layer); // hộp thoại nằm trên cùng: pháo giấy phải ở trong nó mới thấy
+    timer = setTimeout(settle, 620);
+  }, 1550);
+  return true;
 }

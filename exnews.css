@@ -1459,3 +1459,9 @@ button.gc-pick:active { transform: translateY(2px) scale(.98); }
 .bdg-text { display: grid; gap: 2px; font-family: var(--pf); font-size: 20px; text-shadow: 0 2px 0 #2d1f47; }
 .bdg-name { font-size: 26px; }
 .bdg-tier { color: var(--glow, #ffd84d); font-size: 22px; }
+
+/* thẻ vừa mua: là hộp thoại phủ kín, nằm chờ đến khi người xem bấm */
+dialog.cele-flip { width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh; margin: 0; padding: 0; border: 0; box-shadow: none; clip-path: none; overflow: hidden; background: transparent; }
+dialog.cele-flip[open] { display: grid; place-content: center; justify-items: center; gap: 14px; }
+dialog.cele-flip::backdrop { background: rgba(20, 14, 40, .6); background-image: none; }
+.rv-hint { color: #fff; font-family: var(--pf); font-size: 18px; text-align: center; padding: 0 16px; }

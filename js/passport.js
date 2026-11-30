@@ -627,10 +627,16 @@ function buy(id) {
   const sub = it.shop || it.flag ? [] : K.items.filter(i => i.cc === it.cc && i.sub === it.sub), grp = it.shop || it.flag ? [] : K.items.filter(i => i.cc === it.cc && i.gr === it.gr && !i.flag);
   const done = it.shop || it.flag ? [] : [sub.every(i => own(i.id)) && kk(it.cc, 's:' + it.sub), grp.every(i => own(i.id)) && kk(it.cc, 'g' + it.gr)].filter(Boolean).filter(k => !P.seen.includes(k));
   draw();
-  const flip = flipCard(root.querySelector(`.pp-card[data-id="${id}"]`)); // thẻ tô màu từ đen trắng
-  if (!flip) sfx.play('unlock'); // không diễn hoạt cảnh thì vẫn có tiếng báo mua
-  if (it.flag) setTimeout(() => openCard(id), flip); // mua cờ xong mở luôn phần giải thích
-  if (done.length) { P.seen.push(...done); save(); const key = done[done.length - 1]; setTimeout(() => { sfx.play('reward'); toast(t('📜 Mở khóa câu chuyện mới!', '📜 New story unlocked!'), 2600); openStory(key); }, 900); }
+  // câu chuyện mới mở khóa: đợi người xem đóng thẻ (hoặc đọc xong) rồi mới bật
+  const key = done[done.length - 1];
+  if (done.length) { P.seen.push(...done); save(); }
+  const story = () => { if (key) setTimeout(() => { sfx.play('reward'); toast(t('📜 Mở khóa câu chuyện mới!', '📜 New story unlocked!'), 2600); openStory(key); }, 250); };
+  const shown = flipCard(root.querySelector(`.pp-card[data-id="${id}"]`), {
+    hint: t('Bấm ảnh để đọc · Bấm ngoài để đóng', 'Tap the picture to read · Tap outside to close'),
+    read: () => { openCard(id); $('#passDlg').addEventListener('close', story, { once: true }); },
+    close: story,
+  });
+  if (!shown) { sfx.play('unlock'); story(); } // không dựng được ảnh thì vẫn có tiếng báo mua
 }
 function openStory(key0) {
   const m = key0.match(/^(?:([a-z]{2}):)?(.*)$/), cc = m[1] || 'jp', key = m[2], g = key.startsWith('g'), data = g ? ST[cc].BIG[+key.slice(1)] : ST[cc].SUB[key.slice(2)]; if (!data) return;
