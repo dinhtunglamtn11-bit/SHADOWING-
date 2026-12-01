@@ -214,6 +214,7 @@
     leaving = true;
     if (first) { try { localStorage.setItem('splashSeen', today); } catch { /* bỏ qua */ } }
     timers.forEach(clearTimeout);
+    window.__splashOpened = true; dispatchEvent(new Event('splash-open')); // vừa chạm mở cửa: nhạc nền bắt đầu từ đây
     if (still) { remove(); return; }
     const sc = q('.sp-sc'), door = q('.sp-door'), [l, r] = door.children, flare = q('.sp-flare');
     door.style.display = 'block';

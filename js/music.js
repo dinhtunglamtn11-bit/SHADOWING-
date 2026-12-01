@@ -93,7 +93,9 @@ function recheck() {
   lastCtx = c; sync(); // giữ nguyên việc bạn đã chủ động dừng nhạc: bấm đọc toàn màn hình không tự bật nhạc lại
 }
 function next() { if (special) { endSpecial(); return; } if (want()) play(pick(ctx())); else { aud?.pause(); draw(); } }
+const doorShut = () => window.__splashOn && !window.__splashOpened; // còn ở màn chờ, chưa chạm mở cửa: chưa phát gì
 function sync() {
+  if (doorShut()) return;
   if (special) { if (muted()) { queued = ''; endSpecial(); } return; }
   if (hold && !muted()) return;
   const l = ctx(); lastCtx = l;
@@ -158,12 +160,12 @@ function streakSong() {
   if (seen === today || !ready('streak') || !streakDue(today)) return;
   hold = 'streak'; // nhạc nền đợi bài này xong
   const go = async () => {
-    if (hold !== 'streak' || window.__splashOn) return;
+    if (hold !== 'streak' || doorShut()) return;
     if (await playSpecial('streak')) { try { localStorage.setItem(SKEY, today); } catch { /* bỏ qua */ } done(); }
     else if (hold !== 'streak') done();
   };
-  const done = () => { removeEventListener('splash-done', go); document.removeEventListener('click', go, true); };
-  addEventListener('splash-done', go); // chạm vào màn chờ sân bay là bắt đầu
+  const done = () => { removeEventListener('splash-open', go); document.removeEventListener('click', go, true); };
+  addEventListener('splash-open', go); // chạm mở cửa ở màn chờ sân bay là bắt đầu
   document.addEventListener('click', go, true); // trình duyệt chặn tự phát thì lần chạm kế tiếp
 }
 
@@ -215,7 +217,7 @@ export function init() {
   bus.on('stamp-hold', stampHold);
   bus.on('stamp-music', stampSong);
   streakSong();
-  addEventListener('splash-done', () => { if (!hold && !special) sync(); }); // chạm màn chờ xong là nhạc nền chạy, không phải đợi đổi mục
+  addEventListener('splash-open', () => { if (!hold && !special) sync(); }); // chạm mở cửa là nhạc nền chạy, không phải đợi đổi mục
   aud.addEventListener('error', () => { if (cur && curL) { const id = cur, l = curL; toast('Không phát được một bài nhạc, đã bỏ qua', 2500); drop(l, id); next(); } });
   aud.addEventListener('pause', draw); aud.addEventListener('play', draw);
   dlg.addEventListener('click', e => {
