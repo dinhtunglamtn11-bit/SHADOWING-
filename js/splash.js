@@ -19,7 +19,16 @@
     ['EVERY DAY IS A DEPARTURE', 'A NEW DEPARTURE'], ['WELCOME ABOARD AGAIN', 'WELCOME ABOARD AGAIN'], ['READY FOR TAKEOFF', 'READY FOR TAKEOFF']];
   if (days >= 2) LINES.push([`DAY ${days} OF YOUR JOURNEY`, `DAY ${days} OF JOURNEY`]);
   const line = LINES[Math.floor(Date.parse(today) / 864e5) % LINES.length][phone ? 1 : 0];
-  const hello = hour < 4 ? 'GOOD EVENING' : hour < 11 ? 'GOOD MORNING' : hour < 18 ? 'GOOD AFTERNOON' : 'GOOD EVENING';
+  // năm buổi: sáng 4–11h, trưa 11–14h, chiều 14–18h, tối 18–22h, đêm 22–4h — mỗi buổi một lời chào và một cảnh
+  const period = hour >= 4 && hour < 11 ? 'morning' : hour >= 11 && hour < 14 ? 'noon' : hour >= 14 && hour < 18 ? 'afternoon' : hour >= 18 && hour < 22 ? 'evening' : 'night';
+  const P = {
+    morning: { hello: 'GOOD MORNING', sky: ['#6f9bd8', '#a9c4ee', '#ffd3c2', '#ffe3a8', '#ffe9bd'], town: ['#6b7bb0', '#5d6ba0'], win: '#fff3c4', lit: 5, ground: '#6c7390', ink: '#23305e', edge: '#fff', bird: '#34457a' },
+    noon: { hello: 'GOOD DAY', sky: ['#2f8fe8', '#4ba8f0', '#74c2f5', '#a8dcfa', '#c4e8fc'], town: ['#4f7fb5', '#46709f'], win: '#cfeaff', lit: 3, ground: '#747c92', ink: '#0d2f57', edge: '#fff', bird: '#0d2f57' },
+    afternoon: { hello: 'GOOD AFTERNOON', sky: ['#6a4a9c', '#8c559a', '#b25c93', '#ee7f6c', '#ffb45c'], town: ['#3c2656', '#33204b'], win: '#ffd86b', lit: 4, ground: '#4a3a52', ink: '#fff', edge: '#2a1840', bird: '#3a2150' },
+    evening: { hello: 'GOOD EVENING', sky: ['#171b45', '#2b2a63', '#4d3a7d', '#8a4d83', '#d9766f'], town: ['#1a1c3c', '#161735'], win: '#ffd86b', lit: 2, ground: '#2a2c40', ink: '#fff', edge: '#000', bird: '#fff' },
+    night: { hello: 'HELLO, NIGHT OWL', sky: ['#05071a', '#080b22', '#0a0e2a', '#10163a', '#1a2150'], town: ['#10122b', '#0c0e22'], win: '#ffd86b', lit: 11, ground: '#1c1e30', ink: '#fff', edge: '#000', bird: '#fff' },
+  }[period];
+  const hello = P.hello;
 
   // ---------- tiếng (trình duyệt thường chỉ cho kêu sau khi người dùng đã chạm vào app) ----------
   const quiet = ls('muteAll') === '1' || cfg.sfx === 0;
@@ -58,10 +67,12 @@
 .sp-sc{position:absolute;inset:0;display:flex;flex-direction:column;background:#171b45}
 .sp-top{position:relative;flex:1 1 0;min-height:90px;overflow:hidden}
 .sp-sky{position:absolute;inset:0;width:100%;height:100%;display:block}
-.sp-big{position:absolute;left:0;right:0;top:14%;text-align:center;opacity:0;font-size:clamp(16px,3.2vw,26px);letter-spacing:4px;text-shadow:0 2px 8px #000!important}
+.sp-big{position:absolute;left:0;right:0;top:14%;text-align:center;opacity:0;font-family:"Press Start 2P",ui-monospace,Consolas,monospace;font-size:clamp(13px,3.2vw,24px);line-height:1.6;letter-spacing:1px;color:${P.ink};text-shadow:2px 2px 0 ${P.edge}!important}
+.sp-bob{animation:spBob 3.4s ease-in-out infinite}.sp-fw{transform-box:fill-box;transform-origin:center;animation:spFw 2.6s ease-out infinite backwards}.sp-sh{animation:spSh 4.5s linear infinite}.sp-blink{animation:spBl 3.2s steps(1) infinite}
+@keyframes spBob{50%{transform:translateY(-6px)}}@keyframes spFw{0%{transform:scale(.1);opacity:0}15%{opacity:1}55%{transform:scale(1);opacity:1}80%,100%{transform:scale(1.15);opacity:0}}@keyframes spSh{0%{transform:translate(30px,-20px);opacity:0}8%{opacity:1}30%,100%{transform:translate(-90px,58px);opacity:0}}@keyframes spBl{92%{opacity:0}96%{opacity:1}}
 .sp-pl{position:absolute;left:0;bottom:6%;transform:translateX(-180px);width:clamp(100px,18vw,170px)}
 .sp-pl svg{display:block;width:100%}
-.sp-mid{flex:none;position:relative;display:flex;justify-content:center;padding:0 8px 10px;background:#2a2c40}
+.sp-mid{flex:none;position:relative;display:flex;justify-content:center;padding:0 8px 10px;background:${P.ground}}
 .sp-board{background:#14152b;border:4px solid #3a3d66;border-radius:10px;padding:8px 12px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;max-width:100%}
 .sp-bh{width:100%;display:flex;justify-content:space-between;gap:12px;color:#f0b429;font-size:13px;letter-spacing:3px;border-bottom:2px solid #3a3d66;padding-bottom:5px}
 .sp-row{display:flex;gap:var(--g);align-items:center}.sp-col{display:flex;gap:1px}
@@ -94,20 +105,46 @@
   const lame = '<svg viewBox="0 0 28 24" width="56" height="48" shape-rendering="crispEdges"><rect x="3" y="12" width="8" height="8" fill="#4f9f7b"/><rect x="5" y="9" width="1" height="3" fill="#c9d0ee"/><rect x="8" y="9" width="1" height="3" fill="#c9d0ee"/><rect x="5" y="9" width="4" height="1" fill="#c9d0ee"/><rect x="3" y="15" width="8" height="1" fill="#2f6b52"/><rect x="4" y="20" width="2" height="2" fill="#111"/><rect x="8" y="20" width="2" height="2" fill="#111"/><rect x="11" y="13" width="5" height="2" fill="#f2c9a0"/><rect x="16" y="2" width="8" height="3" fill="#6b4226"/><rect x="15" y="4" width="2" height="5" fill="#6b4226"/><rect x="17" y="5" width="7" height="6" fill="#f2c9a0"/><rect x="21" y="7" width="1" height="2" fill="#223"/><rect x="15" y="11" width="9" height="7" fill="#e8505b"/><rect class="sp-leg" x="16" y="18" width="3" height="5" fill="#2b3a82"/><rect class="sp-leg2" x="21" y="18" width="3" height="5" fill="#2b3a82"/></svg>';
   function sky() {
     const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
-    const stars = rep(52, i => `<rect class="sp-tw" style="animation-delay:${(i % 9) * 0.19}s" x="${(i * 97 + 13) % 660}" y="${phone ? (i * 67) % 380 - 300 : (i * 37 + 5) % 100 - 20}" width="${i % 7 ? 1.5 : 2.5}" height="${i % 7 ? 1.5 : 2.5}" fill="#fff"/>`);
-    const cloud = (x, y, s, o) => `<g class="sp-cl" style="animation-duration:${14 + s * 6}s" opacity="${o}"><path transform="translate(${x} ${y}) scale(${s})" fill="#8f86c9" d="M0 14c0-6 7-9 12-6 2-8 16-9 19-1 7-3 14 2 12 7z"/></g>`;
-    const city = [34, 20, 48, 28, 60, 24, 40, 52, 26, 36, 44, 22, 50, 30].map((h, i) => `<rect x="${i * 48}" y="${152 - h}" width="40" height="${h}" fill="${i % 2 ? '#1a1c3c' : '#161735'}"/>` + rep(6, j => `<rect class="${(i + j) % 5 ? '' : 'sp-tw'}" x="${i * 48 + 6 + (j % 3) * 11}" y="${158 - h + Math.floor(j / 3) * 9}" width="4" height="4" fill="#ffd86b" opacity="${(i * 3 + j) % 4 ? 0.85 : 0.15}"/>`)).join('');
+    const R = (x, y, w, h, c, o = 1) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" opacity="${o}"/>`;
+    const cloud = (x, y, s, c, o) => `<g class="sp-cl" style="animation-duration:${14 + s * 6}s" opacity="${o}"><path transform="translate(${x} ${y}) scale(${s})" fill="${c}" d="M0 14c0-6 7-9 12-6 2-8 16-9 19-1 7-3 14 2 12 7z"/></g>`;
+    const bird = (x, y) => `<g class="sp-cl" style="animation-duration:9s"><path d="M${x} ${y}h3v2h3v2h2v-2h3v-2h3" fill="none" stroke="${P.bird}" stroke-width="2"/></g>`;
+    const stars = n => rep(n, i => `<rect class="sp-tw" style="animation-delay:${(i % 9) * 0.19}s" x="${(i * 97 + 13) % 660}" y="${phone ? (i * 67) % 380 - 300 : (i * 37 + 5) % 100 - 20}" width="${i % 7 ? 1.5 : 2.5}" height="${i % 7 ? 1.5 : 2.5}" fill="#fff"/>`);
+    const L = phone ? 190 : 175, Rt = phone ? 440 : 485, Y = phone ? -40 : 44; // chỗ đặt mặt trời / trăng bên trái, bên phải
+    let art = '';
+    if (period === 'morning') {
+      art = `<circle cx="${L}" cy="102" r="30" fill="#fff2b0" opacity=".45"/><circle cx="${L}" cy="102" r="19" fill="#ffd75e"/>
+        ${cloud(250, 52, 1.1, '#fff', 0.9)}${cloud(400, 78, 0.9, '#fff', 0.8)}${bird(255, Y + 30)}${bird(282, Y + 42)}
+        <g class="sp-bob"><g transform="translate(${Rt - 12} ${Y - 14})"><ellipse cx="12" cy="14" rx="13" ry="15" fill="#e8667a"/><path d="M12 -1c-7 8-7 22 0 30 7-8 7-22 0-30z" fill="#ffd86b"/><path d="M4 26l6 12M20 26l-6 12" stroke="#5a4030"/>${R(8, 38, 8, 6, '#8a5a34')}</g></g>`;
+    } else if (period === 'noon') {
+      art = `<g transform="translate(${Rt} ${Y - 6})">${rep(8, i => `<rect x="-2" y="-30" width="4" height="11" fill="#ffe97a" transform="rotate(${i * 45})"/>`)}<circle r="15" fill="#ffdd33"/></g>
+        ${cloud(165, Y + 8, 1.5, '#fff', 1)}${cloud(280, Y + 38, 0.9, '#fff', 0.95)}${cloud(390, Y + 24, 1.2, '#fff', 0.9)}${cloud(60, 60, 1.3, '#fff', 0.9)}${cloud(560, 80, 1, '#fff', 0.9)}`;
+    } else if (period === 'afternoon') {
+      art = `<circle cx="${Rt - 20}" cy="104" r="31" fill="#ffd27a" opacity=".4"/><circle cx="${Rt - 20}" cy="104" r="22" fill="#ffcf4a"/>${R(Rt - 50, 100, 60, 3, '#ee7f6c')}${R(Rt - 52, 109, 64, 4, '#ffb45c')}
+        ${cloud(165, Y + 14, 1.4, '#ffc0a8', 0.8)}${cloud(330, Y - 6, 0.9, '#e79ac0', 0.8)}${bird(220, Y + 4)}${bird(240, Y + 16)}${bird(200, Y + 20)}`;
+    } else if (period === 'evening') {
+      const fire = [[L + 20, Y + 22, '#ffd86b', 0], [Rt - 55, Y + 32, '#7ee8a8', 0.9], [L + 75, Y + 48, '#ff9ac0', 1.7]];
+      art = `${stars(40)}<circle cx="${Rt}" cy="${Y - 10}" r="16" fill="#fdf3c8"/><circle cx="${Rt - 6}" cy="${Y - 15}" r="14" fill="#171b45" opacity=".9"/>
+        ${fire.map(([x, y, c, d]) => `<g class="sp-fw" style="animation-delay:${d}s">${rep(10, i => `<rect x="${x - 1}" y="${y - 18}" width="2.5" height="7" fill="${c}" transform="rotate(${i * 36} ${x} ${y})"/>`)}${R(x - 2, y - 2, 4, 4, '#fff')}</g>`).join('')}
+        ${cloud(150, 40, 1.1, '#8f86c9', 0.45)}${cloud(450, 58, 1.3, '#8f86c9', 0.4)}`;
+    } else { // đêm khuya
+      art = `${stars(80)}<circle cx="${L}" cy="${Y - 4}" r="26" fill="#e8ecff" opacity=".18"/><circle cx="${L}" cy="${Y - 4}" r="18" fill="#eef1ff"/>${R(L - 8, Y - 12, 6, 6, '#c3c9ea')}${R(L + 5, Y - 1, 8, 8, '#c3c9ea')}${R(L - 6, Y + 4, 4, 4, '#c3c9ea')}
+        <g class="sp-sh"><path d="M${Rt + 30} ${Y - 30}L${Rt - 20} ${Y + 2}" stroke="#fff" stroke-width="1.5" opacity=".6"/>${R(Rt - 22, Y, 4, 4, '#fff')}</g>
+        ${cloud(450, 58, 1.2, '#3a416e', 0.5)}`;
+    }
+    const city = [34, 20, 48, 28, 60, 24, 40, 52, 26, 36, 44, 22, 50, 30].map((h, i) => R(i * 48, 152 - h, 40, h, P.town[i % 2]) + rep(6, j => ((i * 3 + j) % P.lit ? '' : `<rect class="${(i + j) % 5 || period === 'noon' ? '' : 'sp-tw'}" x="${i * 48 + 6 + (j % 3) * 11}" y="${158 - h + Math.floor(j / 3) * 9}" width="4" height="4" fill="${P.win}" opacity=".85"/>`))).join('');
+    // cú đậu trên nóc nhà lúc đêm khuya
+    const owl = period === 'night' ? `<g transform="translate(345 80)">${R(4, 4, 14, 16, '#b58a5a')}${R(4, 0, 4, 5, '#b58a5a')}${R(14, 0, 4, 5, '#b58a5a')}<g class="sp-blink">${R(6, 7, 4, 4, '#fff3a0')}${R(12, 7, 4, 4, '#fff3a0')}</g>${R(10, 12, 2, 3, '#f08a24')}</g>` : '';
     // người vẫy gậy và xe hành lý đứng trong phần giữa để màn hẹp vẫn thấy
     const man = '<g transform="translate(430 168)"><rect x="6" y="0" width="7" height="7" fill="#f2c9a0"/><rect x="4" y="7" width="11" height="12" fill="#f08a24"/><rect x="5" y="19" width="3" height="9" fill="#223"/><rect x="11" y="19" width="3" height="9" fill="#223"/><rect x="-3" y="2" width="3" height="12" fill="#7ee8a8"><animateTransform attributeName="transform" type="rotate" values="-35 -1 14;35 -1 14;-35 -1 14" dur=".9s" repeatCount="indefinite"/></rect><rect x="19" y="2" width="3" height="12" fill="#7ee8a8"><animateTransform attributeName="transform" type="rotate" values="35 20 14;-35 20 14;35 20 14" dur=".9s" repeatCount="indefinite"/></rect></g>';
     const cart = `<g class="sp-cart" transform="translate(-80 0)"><rect x="0" y="186" width="18" height="10" fill="#f0b429"/><rect x="3" y="180" width="8" height="6" fill="#8ad8ff"/><rect x="22" y="189" width="14" height="7" fill="#6b6f99"/><rect x="24" y="182" width="10" height="7" fill="#c9556a"/><rect x="40" y="189" width="14" height="7" fill="#6b6f99"/><rect x="42" y="183" width="10" height="6" fill="#4f9f7b"/>${[4, 14, 25, 33, 43, 51].map(x => `<circle cx="${x}" cy="198" r="2.6" fill="#111"/>`).join('')}</g>`;
+    const [c0, c1, c2, c3, c4] = P.sky;
     return `<svg class="sp-sky" viewBox="${phone ? '150 0 360 205' : '0 0 660 205'}" preserveAspectRatio="xMidYMax ${phone ? 'meet' : 'slice'}">
-      <rect y="-900" width="660" height="970" fill="#171b45"/><rect y="70" width="660" height="34" fill="#2b2a63"/><rect y="104" width="660" height="22" fill="#4d3a7d"/><rect y="126" width="660" height="14" fill="#8a4d83"/><rect y="140" width="660" height="12" fill="#d9766f"/>
-      ${stars}<circle cx="${phone ? 440 : 560}" cy="${phone ? -40 : 34}" r="16" fill="#fdf3c8"/><circle cx="${phone ? 434 : 554}" cy="${phone ? -45 : 29}" r="14" fill="#171b45" opacity=".85"/>
-      ${cloud(150, 40, 1.1, 0.55)}${cloud(300, 18, 0.8, 0.4)}${cloud(450, 58, 1.3, 0.45)}
+      ${R(0, -900, 660, 970, c0)}${R(0, 70, 660, 34, c1)}${R(0, 104, 660, 22, c2)}${R(0, 126, 660, 14, c3)}${R(0, 140, 660, 12, c4)}
+      ${art}
       <g class="sp-far" transform="translate(-20 62)"><path d="M0 0h14l-4 3H0z" fill="#fff"/><rect class="sp-rl" x="-3" y="0" width="3" height="3" fill="#ff5a5a"/></g>
-      ${city}
+      ${city}${owl}
       <g transform="translate(${phone ? -75 : 0} 0)"><rect x="543" y="58" width="14" height="96" fill="#34376e"/><path d="M528 58h44l-7-16h-30z" fill="#4a4e8c"/><rect x="535" y="45" width="30" height="9" fill="#8ad8ff"/><rect x="549" y="26" width="2" height="16" fill="#9aa0cc"/><circle class="sp-rl" cx="550" cy="26" r="3" fill="#ff5a5a"/></g>
-      <rect y="152" width="660" height="53" fill="#2a2c40"/><rect y="152" width="660" height="3" fill="#4a4e6a"/>
+      ${R(0, 152, 660, 53, P.ground)}${R(0, 152, 660, 3, '#4a4e6a')}
       <g class="sp-dash" fill="#e8e4c8">${rep(24, i => `<rect x="${i * 36}" y="177" width="20" height="3"/>`)}</g>
       ${rep(34, i => `<circle class="sp-rl" style="animation-delay:${(i % 6) * 0.12}s" cx="${i * 20 + 6}" cy="165" r="1.8" fill="#7ec3ff"/><circle class="sp-rl" style="animation-delay:${(i % 6) * 0.12}s" cx="${i * 20 + 16}" cy="193" r="1.8" fill="#ffc93c"/>`)}
       ${man}${cart}</svg>`;
@@ -196,7 +233,7 @@
     });
     at(5900, () => {
       showLine(); bell(784, 0, 0.8, 0.2); bell(622, 0.36, 1.1, 0.2);
-      anim(q('.sp-big'), [{ opacity: 0, transform: 'translateY(14px)', letterSpacing: '14px' }, { opacity: 1, transform: 'none', letterSpacing: '4px' }], { duration: 700, fill: 'forwards', easing: 'ease-out' });
+      anim(q('.sp-big'), [{ opacity: 0, transform: 'translateY(14px)', letterSpacing: '6px' }, { opacity: 1, transform: 'none', letterSpacing: '1px' }], { duration: 700, fill: 'forwards', easing: 'ease-out' });
     });
     for (let i = 1; i < 8; i++) at(i * 1200, () => { q('.sp-clk').textContent = hm(i > 4 ? 1 : 0); });
     at(7400, () => { complete = true; });
