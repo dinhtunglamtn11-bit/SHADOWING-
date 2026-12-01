@@ -574,3 +574,4 @@ body.tapread #nPreview, body.tapread #docBody .txt { cursor: pointer; }
 .av-glow { animation: avGl 2.8s ease-in-out infinite; }
 @keyframes avGl { 50% { opacity: .45; } }
 :root[data-motion=off] .av-glow { animation: none; }
+#top .logo .av-hit { pointer-events: all; cursor: pointer; }
