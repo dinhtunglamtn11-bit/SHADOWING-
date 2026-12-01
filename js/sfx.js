@@ -267,6 +267,9 @@ const FX = {
     g({ f: 880, d: 0.09, v: 0.16 }); g({ f: 880, t: 0.18, d: 0.09, v: 0.16 });
     n({ t: 0.3, d: 1.4, f: 160, to: 900, v: 0.55, q: 0.5, swell: true }); n({ t: 0.35, d: 1.3, f: 500, to: 3200, v: 0.22, q: 0.7, swell: true }); g({ f: 55, to: 190, t: 0.3, d: 1.3, v: 0.3 });
   },
+  rip({ n }) { // một nấc giấy rách khi đang kéo cuống vé
+    for (let i = 0; i < 4; i++) n({ t: i * 0.016, d: 0.03, f: 2100 + Math.random() * 2200, v: 0.2 + Math.random() * 0.16, q: 1.2 });
+  },
   boing({ g }) { g({ f: 180, to: 520, d: 0.16, v: 0.24 }); g({ f: 520, to: 300, t: 0.14, d: 0.22, v: 0.18 }); }, // nhún nhảy
   toss({ n, thock }) { n({ d: 0.35, f: 600, to: 2200, v: 0.18, q: 2, swell: true }); thock(0.62, 300, 0.16); }, // tung đồ lên rồi chụp lại
 };

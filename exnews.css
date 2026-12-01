@@ -1810,3 +1810,38 @@ dialog.bp-dlg::backdrop { background: rgba(14, 10, 34, .82); background-image: n
 .np-icons b { color: #9c6a00; }
 /* trang nằm dưới phải là một lớp riêng, nếu không ô ngày của nó vẽ đè lên tờ đang lật */
 .sb-leafbox > .sb-grid:not(.sb-top):not(.sb-under) { position: relative; z-index: 0; isolation: isolate; }
+/* cuống vé chờ được xé bằng tay */
+.bp-stub.grab { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.bp-stub.grab:active { cursor: grabbing; }
+
+/* ---------- viền neon theo combo ---------- */
+.combo-neon { position: fixed; inset: 0; pointer-events: none; z-index: 55; box-shadow: inset 0 0 0 3px var(--nc), inset 0 0 18px 3px var(--nc); animation: neonIn .35s ease-out; }
+.combo-neon.out { opacity: 0; transition: opacity .4s; }
+.combo-neon > i { position: absolute; width: 7px; height: 7px; background: #fff; box-shadow: 0 0 8px 3px var(--nc); transform: rotate(45deg); animation: neonTw 1.1s ease-in-out infinite; }
+@keyframes neonIn { from { opacity: 0; transform: scale(1.04); } }
+@keyframes neonTw { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+.combo-neon > b { display: none; }
+.combo-neon[data-rainbow="1"] { box-shadow: inset 0 0 18px 3px rgba(255, 255, 255, .7); }
+.combo-neon[data-rainbow="1"] > b { display: block; position: absolute; background: linear-gradient(var(--dir), #ff3d6e, #ffd930, #5dff6a, #2fe9ff, #8b5cf6, #ff3df2, #ff3d6e) 0 0 / var(--sz) repeat; animation: neonRun 2.4s linear infinite; }
+.combo-neon[data-rainbow="1"] > b:nth-of-type(1) { left: 0; right: 0; top: 0; height: 5px; --dir: 90deg; --sz: 360px 100%; --to: 360px 0; }
+.combo-neon[data-rainbow="1"] > b:nth-of-type(2) { left: 0; right: 0; bottom: 0; height: 5px; --dir: 90deg; --sz: 360px 100%; --to: -360px 0; }
+.combo-neon[data-rainbow="1"] > b:nth-of-type(3) { top: 0; bottom: 0; left: 0; width: 5px; --dir: 180deg; --sz: 100% 360px; --to: 0 -360px; }
+.combo-neon[data-rainbow="1"] > b:nth-of-type(4) { top: 0; bottom: 0; right: 0; width: 5px; --dir: 180deg; --sz: 100% 360px; --to: 0 360px; }
+@keyframes neonRun { to { background-position: var(--to); } }
+:root[data-motion=off] .combo-neon, :root[data-motion=off] .combo-neon > * { animation: none; }
+:root[data-motion=off] .combo-neon > i { display: none; }
+
+/* ---------- màu thư mục ---------- */
+.fclr .pix, .fclr.nw-sec > .pxe .pix { filter: var(--ff); }
+.lf.fclr { border-left-color: var(--fi); box-shadow: inset 7px 0 0 var(--fi); }
+.lf.fclr .lfart { background-color: var(--fc); }
+.lf.fclr .lfart .pix { filter: none; }
+.fcl-ic { display: inline-block; }
+.wf.fclr .wfa { background: var(--fc); }
+.fcl-grid { display: grid; grid-template-columns: repeat(3, minmax(90px, 1fr)); gap: 8px; }
+button.fcl, button.fcl:hover { display: grid; justify-items: center; gap: 4px; margin: 0; padding: 8px 6px; background: var(--panel); border: 2px solid var(--ink); clip-path: none; box-shadow: none; cursor: pointer; color: var(--text); font-size: 13px; }
+button.fcl i { width: 40px; height: 28px; background: var(--fc); border: 3px solid var(--fi); }
+button.fcl.on, button.fcl.on:hover { outline: 3px solid var(--fi); outline-offset: 1px; }
+.lba.fclr .pix { filter: var(--ff); }
+.tp-closed { gap: 8px; }
+.tp-top { justify-content: flex-end; margin: 0; }

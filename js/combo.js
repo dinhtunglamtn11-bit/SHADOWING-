@@ -3,6 +3,7 @@
 // Không lưu gì: sai một câu, hoặc nghỉ quá 10 phút, thì đếm lại từ đầu.
 import * as sfx from './sfx.js';
 import * as store from './store.js';
+import { bus } from './util.js';
 
 const IDLE = 10 * 60000;
 export const TIERS = [5, 10, 20, 30, 50];
@@ -22,13 +23,46 @@ export function hit(ok) {
   const now = Date.now();
   if (now - last > IDLE) n = 0;
   last = now;
-  if (!ok) { before = n; n = 0; drop(); return; }
+  if (!ok) { before = n; n = 0; drop(); neon(); return; }
   before = 0; n++;
   if (n >= 3 && n > best()) store.put('prefs', 'records', { combo: n });
   if (n < 3) return;
   show();
   const tier = tierAt(n);
   if (tier) play(tier);
+  neon();
+  if (NEON.some(([k]) => k === n)) jolt();
+  if (n % 30 === 0) bus.emit('combo-music'); // mốc 30, 60, 90…: một bài trong Nhạc Combo
+}
+
+// ---------- viền neon quanh màn hình: 15 xanh ngọc, 30 xanh lá, 50 vàng, 100 hồng, từ 150 cầu vồng ----------
+export const NEON = [[15, '#2fe9ff'], [30, '#5dff6a'], [50, '#ffd930'], [100, '#ff3df2'], [150, 'rainbow']];
+let frame = null, frameT = 0;
+function neon() {
+  clearTimeout(frameT);
+  const lv = NEON.filter(([k]) => n >= k).pop();
+  if (!lv) { if (frame) { const old = frame; frame = null; old.classList.add('out'); setTimeout(() => old.remove(), 450); } return; }
+  if (!frame) {
+    frame = document.createElement('div'); frame.className = 'combo-neon'; frame.setAttribute('aria-hidden', 'true');
+    frame.innerHTML = '<b></b><b></b><b></b><b></b>' + Array.from({ length: 18 }, (_, i) => {
+      const p = (i * 53) % 100, side = i % 4, at = side === 0 ? `left:${p}%;top:2px` : side === 1 ? `left:${p}%;bottom:2px` : side === 2 ? `top:${p}%;left:2px` : `top:${p}%;right:2px`;
+      return `<i style="${at};animation-delay:${(i % 6) * 0.17}s"></i>`;
+    }).join('');
+  }
+  frame.dataset.rainbow = lv[1] === 'rainbow' ? '1' : '';
+  frame.style.setProperty('--nc', lv[1] === 'rainbow' ? '#ffffff' : lv[1]);
+  if (frame.parentNode !== host()) host().appendChild(frame);
+  frameT = setTimeout(() => { frame?.remove(); frame = null; }, IDLE);
+}
+const hideNeon = () => { clearTimeout(frameT); frame?.remove(); frame = null; };
+bus.on('show', hideNeon); // rời mục đang làm: cất viền (làm tiếp thì viền hiện lại)
+// đạt mốc màu: rung nhẹ điện thoại và giật nhẹ khung đang làm
+function jolt() {
+  try { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(35); } catch { /* máy không hỗ trợ */ }
+  if (off()) return;
+  const d = document.querySelector('dialog[open]'), target = d || document.querySelector('.view.active');
+  target?.animate([0, -7, 6, -5, 4, -2, 0].map((x, i) => ({ transform: `translate(${x}px, ${i % 2 ? 3 : -2}px)` })), { duration: 420, easing: 'ease-out' });
+  frame?.animate([{ opacity: 1, filter: 'brightness(2.2)' }, { opacity: 1, filter: 'brightness(1)' }], { duration: 600 });
 }
 // "Tính là đúng": câu vừa bị chấm sai được công nhận, nối lại chuỗi cũ
 export function undoMiss() { const k = before; before = 0; n = k; hit(true); }

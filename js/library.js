@@ -1,5 +1,6 @@
 // Thư viện: chia theo ngôn ngữ, theo loại (video / tài liệu / ghi chú) và theo mục tự tạo.
 import { $, $$, esc, fmtMB, fmtS, toast, bus, uid, pickFile, getLang, langInfo, LANGS, classifySrc, hostOf } from './util.js';
+import * as fcl from './foldercolor.js';
 import * as store from './store.js';
 import * as tracker from './tracker.js';
 import { pickAndAdd, openItem, addByLink } from './player.js';
@@ -69,9 +70,9 @@ function render() {
   const bar = ([id, name]) => {
     const list = hit.get(id), open = !!q || OPEN.has(tab + id);
     const tools = `<button class="btn" data-add="${id}" title="Thêm vào thư mục này">＋ Thêm</button>${tab === 'video' ? `<button class="btn" data-lnk="${id}" title="Thêm bằng link vào thư mục này">🔗 Link</button>` : ''}` +
-      (id ? `<button class="btn" data-ren="${id}" title="Đổi tên thư mục">✎ Đổi tên</button><button class="btn" data-del="${id}" title="Xóa thư mục (nội dung bên trong không bị xóa)">🗑 Xóa thư mục</button>` : '');
-    return `<section class="lb ${open ? 'open' : ''}" data-lb="${esc(id)}" style="--cc:${colorOf(name)}">
-      <div class="lbh" data-tg="${esc(id)}" role="button" tabindex="0" aria-expanded="${open}"><span class="lbx">${open ? '▼' : '▶'}</span><span class="lba">${id ? '📁' : '📂'}</span><b class="lbn ${id ? 'gt' : ''}">${esc(name)}</b><small class="lbc">${list.length}</small></div>
+      (id ? `<button class="btn" data-color="${id}" title="Đổi màu thư mục">🎨 Màu</button><button class="btn" data-ren="${id}" title="Đổi tên thư mục">✎ Đổi tên</button><button class="btn" data-del="${id}" title="Xóa thư mục (nội dung bên trong không bị xóa)">🗑 Xóa thư mục</button>` : '');
+    return `<section class="lb ${open ? 'open' : ''}" data-lb="${esc(id)}" style="--cc:${id ? fcl.colorOf(id, store.get('folders', id)).ink : colorOf(name)}">
+      <div class="lbh" data-tg="${esc(id)}" role="button" tabindex="0" aria-expanded="${open}"><span class="lbx">${open ? '▼' : '▶'}</span><span class="lba${id ? ' fclr' : ''}"${id ? ` style="${fcl.vars(id, store.get('folders', id))}"` : ''}>${id ? '📁' : '📂'}</span><b class="lbn ${id ? 'gt' : ''}">${esc(name)}</b><small class="lbc">${list.length}</small></div>
       ${open ? `<div class="lbt">${tools}</div><div class="cards">${list.map(card).join('')}</div>` : ''}</section>`;
   };
   $('#libItems').innerHTML = (bars.length ? bars.map(bar).join('') :
@@ -202,11 +203,12 @@ export function init() {
     else notes.newNote(id);
   };
   $('#libItems').addEventListener('click', e => {
-    const b = e.target.closest('[data-add],[data-lnk],[data-ren],[data-del]');
+    const b = e.target.closest('[data-add],[data-lnk],[data-ren],[data-del],[data-color]');
     if (b) {
       e.stopPropagation();
-      const d = b.dataset, id = d.add ?? d.lnk ?? d.ren ?? d.del, f = store.get('folders', id);
-      if (d.add !== undefined) addInto(id, false);
+      const d = b.dataset, id = d.add ?? d.lnk ?? d.ren ?? d.del ?? d.color, f = store.get('folders', id);
+      if (d.color !== undefined) fcl.pick('folders', id, render);
+      else if (d.add !== undefined) addInto(id, false);
       else if (d.lnk !== undefined) addInto(id, true);
       else if (d.ren !== undefined) { const name = (prompt('Tên mới:', f?.name) || '').trim(); if (name) { store.put('folders', id, { name }); render(); } }
       else if (confirm(`Xóa thư mục "${f?.name}"? Nội dung bên trong sẽ chuyển về “Chưa xếp thư mục” (thư mục con, nếu có, được giữ lại).`)) { tree.removeFolder(id, getLang(), false); render(); }

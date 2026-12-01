@@ -34,6 +34,7 @@ const twinkles = () => `<span class="tp-tw" aria-hidden="true">${[1, 2, 3, 4].ma
 const DURS = [15, 30];
 let root = null, bar = null, bindBar = null;
 let listOpen = false, editId = '', shown = 30, spinning = 0;
+let todayOpen = false; // bài hôm nay đã lưu: mặc định thu gọn, bấm “Xem lại” mới mở
 const openLogs = new Set(); // bài cũ đang mở trong lịch sử
 let draft = null, draftT = 0; // nội dung đang gõ, chưa kịp lưu: { id, patch }
 let drawnSig = ''; // dấu vân tay dữ liệu đang hiện: chỉ vẽ lại khi nơi khác đổi dữ liệu
@@ -198,10 +199,15 @@ function todayHtml(today) {
       <div class="row c"><button class="btn primary big" data-tp="draw" ${all.length ? '' : 'disabled'}>🎲 Quay chủ đề hôm nay</button></div>
       <div class="dim">${all.length ? 'Mỗi ngày một chủ đề, không trùng với lần trước.' : 'Hãy thêm vài chủ đề vào danh sách bên dưới trước.'}</div></div>`;
   }
-  return `<div class="tp-card"><div class="dim">Chủ đề hôm nay</div>
+  if (l.doneAt && !todayOpen && editId !== l.id) {
+    return `<div class="tp-card tp-closed" data-log="${l.id}"><div class="tp-ok">🎉 Đã lưu bài hôm nay</div>
+      <div class="tp-name tp-u">${esc(l.name)}</div>
+      <div class="row c"><span class="tp-mood">${art.mood(l.score)}</span><span class="tp-score">⭐ ${l.score}/10</span><button class="btn" data-tp="open">👁 Xem lại</button></div></div>`;
+  }
+  return `<div class="tp-card">${l.doneAt ? '<div class="row tp-top"><button class="btn" data-tp="close">✕ Đóng</button></div>' : ''}<div class="dim">Chủ đề hôm nay</div>
       <div class="tp-scene">${twinkles()}<div class="tp-float">${art.field(l.name)}</div></div>
       <div class="tp-name tp-u" id="tpName">${esc(l.name)}</div>
-      <div id="tpTimer">${timerHtml(l)}</div></div>
+      ${l.doneAt ? '' : `<div id="tpTimer">${timerHtml(l)}</div>`}</div>
     <div class="tp-card">${l.doneAt ? '<div class="tp-ok">🎉 Đã lưu bài hôm nay</div>' : ''}${bodyOf(l)}</div>`;
 }
 function historyHtml(today) {
@@ -240,11 +246,11 @@ function save(id) {
   const content = $('.tp-content', box).value.trim(), note = $('.tp-note', box).value.trim();
   if (!content) { toast('Hãy dán hoặc gõ nội dung bạn tìm được trước'); return; }
   if (!l.score) { toast('Hãy tự chấm điểm (1–10) trước khi lưu'); return; }
-  editId = '';
+  editId = ''; todayOpen = false; // lưu xong thì đóng bài lại
   store.put('topiclogs', id, { content, note, doneAt: l.doneAt || Date.now() });
   toast('Đã lưu bài Topics');
   redraw();
-  const view = $(`.tp-view[data-log="${id}"]`, root); // đóng dấu hoàn thành lên bài vừa lưu
+  const view = $(`.tp-closed[data-log="${id}"]`, root) || $(`.tp-view[data-log="${id}"]`, root); // đóng dấu hoàn thành lên bài vừa lưu
   if (view && !still()) {
     const stamp = document.createElement('div');
     stamp.className = 'tp-stamp'; stamp.setAttribute('aria-hidden', 'true'); stamp.innerHTML = art.mood(l.score);
@@ -273,7 +279,9 @@ function doAct(b) {
     const mood = $('.tp-mood', b.closest('[data-log]'));
     if (mood) { mood.innerHTML = art.mood(n); mood.classList.remove('pop'); void mood.offsetWidth; mood.classList.add('pop'); }
     starBurst(b);
-  } else if (a === 'save') keepScroll(() => save(b.closest('[data-log]').dataset.log));
+  } else if (a === 'open') { todayOpen = true; keepScroll(redraw); }
+  else if (a === 'close') { todayOpen = false; editId = ''; keepScroll(redraw); }
+  else if (a === 'save') keepScroll(() => save(b.closest('[data-log]').dataset.log));
   else if (a === 'edit') { editId = b.closest('[data-log]').dataset.log; keepScroll(redraw); }
   else if (a === 'more') { shown += 30; keepScroll(redraw); }
   else if (a === 'import') {
@@ -318,7 +326,7 @@ export function render(el, opts) {
   redraw();
   tick();
 }
-export function leave() { flushDraft(); editId = ''; stopSpin(); $('.tp-draw', root || document)?.remove(); }
+export function leave() { flushDraft(); editId = ''; todayOpen = false; stopSpin(); $('.tp-draw', root || document)?.remove(); }
 
 export function init() {
   setInterval(tick, 1000);

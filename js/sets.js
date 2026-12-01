@@ -2,6 +2,7 @@
 // Bộ bài tập có thể gắn với một video / tài liệu / ghi chú trong thư viện; danh sách chia mục theo đó.
 // Cú pháp từng dạng câu nằm ở exparse.js, phần làm bài ở exrun.js, prompt nhờ AI tạo bài ở exprompts.js.
 import { $, $$, esc, toast, uid, pickFile, getLang, langInfo, LANGS, bus, isStudying, tickNew } from './util.js';
+import * as fcl from './foldercolor.js';
 import * as store from './store.js';
 import * as cards from './cards.js';
 import * as tracker from './tracker.js';
@@ -208,8 +209,8 @@ function drawList() {
     if (!all.length && !justMade.has(f.id)) return null;
     const key = 'N:' + f.id;
     ids.set(key, { ids: all.map(s => s.id), own: own.map(s => s.id), folder: f.id, title: tree.pathLabel(f.id, lang) });
-    const html = details(key, `📁 <span class="gt">${esc(f.name)}</span>`, `${all.length} bộ · ${total(all)} câu hỏi`, '',
-      () => `<div class="row">${all.length ? `<button class="btn primary" data-grun="${esc(key)}">▶ Làm cả thư mục</button>` : ''}${own.length ? `<button class="btn" data-gmove="${esc(key)}">📁 Chuyển thư mục</button>` : ''}<button class="btn" data-gnew="${esc(key)}">＋ Bộ mới</button><button class="btn" data-gprompt="${esc(key)}">🤖 Prompt</button><button class="btn" data-fren="${f.id}">✎ Đổi tên</button><button class="btn" data-fdel="${f.id}">🗑 Xóa thư mục</button></div>
+    const html = details(key, `<span class="fclr fcl-ic" style="${fcl.vars(f.id, f)}">📁</span> <span class="gt">${esc(f.name)}</span>`, `${all.length} bộ · ${total(all)} câu hỏi`, '',
+      () => `<div class="row">${all.length ? `<button class="btn primary" data-grun="${esc(key)}">▶ Làm cả thư mục</button>` : ''}${own.length ? `<button class="btn" data-gmove="${esc(key)}">📁 Chuyển thư mục</button>` : ''}<button class="btn" data-gnew="${esc(key)}">＋ Bộ mới</button><button class="btn" data-gprompt="${esc(key)}">🤖 Prompt</button><button class="btn" data-fren="${f.id}">✎ Đổi tên</button><button class="btn" data-fcolor="${f.id}">🎨 Màu</button><button class="btn" data-fdel="${f.id}">🗑 Xóa thư mục</button></div>
         ${kids.length || linked.length ? `<div class="xsubs">${kids.map(k => k.html).join('')}${linked.map(([k, g]) => sub(k, g)).join('')}</div>` : ''}${cardsOf(direct)}${all.length ? '' : '<div class="dim">Thư mục đang trống. Bấm 📁 trên một bộ bài tập để cho vào đây.</div>'}`);
     return { sets: all, html };
   };
@@ -243,6 +244,7 @@ function drawList() {
     $$('[data-gmove]', scope).forEach(b => b.onclick = () => moveSets(ids.get(b.dataset.gmove).own || ids.get(b.dataset.gmove).ids, lang));
     $$('[data-gnew]', scope).forEach(b => b.onclick = () => { editId = null; draft = draftOf(b.dataset.gnew); mode = 'edit'; drawEditor(); });
     $$('[data-gprompt]', scope).forEach(b => b.onclick = () => { promptCtx = { itemId: ids.get(b.dataset.gprompt).itemId || '' }; mode = 'prompt'; drawPromptView(); });
+    $$('[data-fcolor]', scope).forEach(b => b.onclick = () => fcl.pick('folders', b.dataset.fcolor, drawList));
     $$('[data-fren]', scope).forEach(b => b.onclick = () => { const name = (prompt('Tên mới:', fmap.get(b.dataset.fren)?.name || '') || '').trim(); if (name) { store.put('folders', b.dataset.fren, { name }); drawList(); } });
     $$('[data-fdel]', scope).forEach(b => b.onclick = () => {
       if (!confirm('Xóa thư mục này? Thư mục dùng chung với tab Bài học: video, tài liệu và bài tập bên trong không bị xóa, chỉ chuyển về “Chưa xếp thư mục”.')) return;

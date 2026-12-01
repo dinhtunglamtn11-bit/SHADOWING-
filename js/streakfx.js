@@ -41,13 +41,14 @@ export function drawFlame(g, w, h, days, t, center) {
 function animate(cv, paint) {
   const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
   if (off()) { paint(g, 1.3); return; }
-  let last = 0, seen = false;
-  const step = now => {
-    if (!cv.isConnected) { if (seen) return; } else seen = true;
-    if (now - last > 80 && !document.hidden && cv.offsetParent !== null) { last = now; paint(g, now / 1000); }
-    requestAnimationFrame(step);
-  };
-  paint(g, 0); requestAnimationFrame(step);
+  paint(g, 0);
+  let seen = false, tries = 0;
+  // hẹn giờ 12 lần / giây thay cho vẽ theo khung hình: khung bị gỡ thì dừng hẳn, đang ở mục khác thì không vẽ
+  const id = setInterval(() => {
+    if (!cv.isConnected) { if (seen || ++tries > 40) clearInterval(id); return; }
+    seen = true;
+    if (!document.hidden && cv.offsetParent !== null) paint(g, performance.now() / 1000);
+  }, 83);
 }
 export const mountFlame = (cv, days) => animate(cv, (g, t) => drawFlame(g, cv.width, cv.height, days, t, true));
 

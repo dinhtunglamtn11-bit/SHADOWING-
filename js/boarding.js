@@ -1,4 +1,4 @@
-// Vé máy bay cuối ngày: lần đầu mở app của ngày mới, máy in in vé của ngày học trước rồi xé cuống;
+// Vé máy bay cuối ngày: lần đầu mở app của ngày mới, máy in in vé của ngày học trước; người xem tự kéo cuống để xé;
 // bấm “Bắt đầu ngày mới” thì vé cất cánh. Chuyến bay đi từ giờ mở app lần đầu đến giờ dùng app lần cuối của ngày đó.
 // Giờ vào / ra lưu ở collection 'visits' (mỗi máy một dòng mỗi ngày). Vé cũ xem lại trong Sổ dấu.
 import { vnDate, addDays, deviceId } from './util.js';
@@ -271,8 +271,8 @@ function jag(vertical) {
     : `polygon(${pts.map(([p, d]) => `${p.toFixed(1)}% ${(d + 3).toFixed(1)}px`).join(', ')}, 100% 100%, 0 100%)`;
   return [main, stub];
 }
-function scraps(layer, rect, vertical) { // vụn giấy bay ra lúc xé
-  for (let i = 0; i < 22; i++) {
+function scraps(layer, rect, vertical, n = 22) { // vụn giấy bay ra lúc xé
+  for (let i = 0; i < n; i++) {
     const bit = document.createElement('i'); bit.className = 'bp-scrap';
     bit.style.left = (vertical ? rect.left : rect.left + Math.random() * rect.width) + 'px';
     bit.style.top = (vertical ? rect.top + Math.random() * rect.height : rect.top) + 'px';
@@ -306,7 +306,7 @@ export function show(date, { replay = false } = {}) {
   document.body.append(d); d.showModal();
   const q = x => d.querySelector(x), ticket = q('.bp-ticket'), main = q('.bp-main'), stub = q('.bp-stub'), go = q('.bp-go'), feed = q('.bp-feed'), slot = q('.bp-slot');
   const timers = [], wait = (ms, f) => timers.push(setTimeout(f, ms));
-  let done = false, torn = false, leaving = false;
+  let done = false, torn = false, leaving = false, armed = false;
   const vertical = matchMedia('(min-width: 640px)').matches; // màn rộng: cuống nằm bên phải, xé theo đường dọc
   const stampIt = quiet => {
     const box = q('.bp-stamp');
@@ -320,29 +320,75 @@ export function show(date, { replay = false } = {}) {
     const sp = SPARK[kindOf(s)];
     if (sp) wait(260, () => { sparkle(d, box.getBoundingClientRect(), ...sp); sfx.fx(s.level === 5 ? 'reveal' : 'chime'); const shine = document.createElement('i'); shine.className = 'bp-shine'; main.append(shine); shine.animate([{ transform: 'translateX(-160%) skewX(-18deg)' }, { transform: 'translateX(520%) skewX(-18deg)' }], { duration: 900, easing: 'ease-in-out', fill: 'forwards' }).onfinish = () => shine.remove(); });
   };
-  const tear = animate => {
+  // ---------- xé cuống bằng tay: kéo cuống theo chiều nào cũng được, giấy rách dần theo tay ----------
+  // rev: kéo lên (vé ngang) hoặc sang trái (vé dọc) thì đường rách chạy từ đầu bên kia
+  const hinge = rev => (vertical ? (rev ? '0 0' : '0 100%') : (rev ? '100% 0' : '0 0'));
+  const endPose = vertical ? 'translate(18px, 14px) rotate(6deg)' : 'translate(6px, 16px) rotate(3deg)';
+  const pose = (p, rev) => { const k = rev ? -1 : 1; return vertical ? `translate(${p * 12}px, 0) rotate(${k * p * 10}deg)` : `translate(0, ${p * 12}px) rotate(${k * p * 7}deg)`; };
+  let cut = null;
+  const edges = on => { // mép răng cưa của hai phần (chỉ hiện khi đang rách)
+    cut ||= jag(vertical);
+    main.style.clipPath = on ? cut[0] : ''; stub.style.clipPath = on ? cut[1] : ''; ticket.classList.toggle('torn', on);
+  };
+  const tornNow = () => { torn = true; stub.classList.remove('grab'); edges(true); stub.style.transform = endPose; };
+  const after = () => { done = true; if (!off()) { wait(650, () => stampIt(false)); wait(1150, ready); } else { stampIt(true); ready(); } };
+  const rip = (from, rev) => { // đã kéo đủ: cuống đứt hẳn
     if (torn) return;
-    torn = true;
-    const [a, b] = jag(vertical), rect = stub.getBoundingClientRect();
-    main.style.clipPath = a; stub.style.clipPath = b; ticket.classList.add('torn');
-    const end = vertical ? 'translate(18px, 14px) rotate(6deg)' : 'translate(6px, 16px) rotate(3deg)';
-    stub.style.transform = end;
-    if (!animate) return;
-    sfx.fx('tear'); scraps(d, rect, vertical);
-    stub.style.transformOrigin = vertical ? '0 100%' : '0 0';
-    stub.animate([{ transform: 'none' }, { transform: vertical ? 'rotate(2.5deg)' : 'rotate(1.5deg)', offset: 0.3 }, { transform: vertical ? 'rotate(9deg) translate(6px,0)' : 'rotate(6deg) translate(0,10px)', offset: 0.65 }, { transform: end }], { duration: 620, easing: 'cubic-bezier(.45,0,.3,1.25)' });
+    const rect = stub.getBoundingClientRect();
+    stub.style.transformOrigin = hinge(rev);
+    tornNow(); sfx.fx('tear');
+    if (!off()) {
+      scraps(d, rect, vertical);
+      stub.animate([{ transform: pose(from, rev) }, { transform: pose(1.15, rev), offset: 0.55 }, { transform: endPose }], { duration: 460, easing: 'cubic-bezier(.4,0,.3,1.3)' });
+    }
+    after();
+  };
+  const arm = () => { // vé in xong: chờ người xem tự xé
+    if (torn || armed) return;
+    armed = true; stub.classList.add('grab');
+    stub.onpointerdown = e => {
+      if (torn || e.button > 0) return;
+      e.preventDefault();
+      const x0 = e.clientX, y0 = e.clientY, span = vertical ? 150 : 130;
+      let p = 0, step = 0, rev = null;
+      stub.setPointerCapture?.(e.pointerId);
+      const move = ev => {
+        if (torn) return;
+        const dx = ev.clientX - x0, dy = ev.clientY - y0;
+        p = Math.min(1, Math.hypot(dx, dy) / span);
+        if (rev === null && Math.hypot(dx, dy) > 8) rev = vertical ? dy < -Math.abs(dx) : dx < -Math.abs(dy);
+        if (p > 0.03) { stub.style.transformOrigin = hinge(rev); edges(true); stub.style.transform = pose(p, rev); }
+        if (p - step >= 0.12) { // mỗi nấc rách một tiếng, vài mẩu vụn ở đúng chỗ đang rách
+          step = p; sfx.fx('rip');
+          const r = stub.getBoundingClientRect();
+          const at = rev ? 1 - p : p;
+          if (!off()) scraps(d, { left: vertical ? r.left : r.left + r.width * at, top: vertical ? r.top + r.height * at : r.top, width: 8, height: 8 }, vertical, 3);
+        }
+        if (p >= 1) { up(); }
+      };
+      const up = () => {
+        stub.removeEventListener('pointermove', move); stub.removeEventListener('pointerup', up); stub.removeEventListener('pointercancel', up);
+        if (torn) return;
+        if (p >= 0.55) { rip(p, rev); return; }
+        if (p <= 0.03) { if (!off()) stub.animate([0, 2.5, -1, 1.5, 0].map(r => ({ transform: `rotate(${r}deg)` })), { duration: 320 }); return; } // chỉ chạm: lắc nhẹ gợi ý
+        if (!off()) stub.animate([{ transform: pose(p, rev) }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
+        stub.style.transform = ''; edges(false); step = 0; p = 0; // thả sớm: giấy liền lại
+      };
+      stub.addEventListener('pointermove', move); stub.addEventListener('pointerup', up); stub.addEventListener('pointercancel', up);
+    };
   };
   const ready = () => { go.style.visibility = ''; if (!replay) seen(date); };
-  const finish = () => { // chạm vào lúc đang in: bỏ qua đến trạng thái cuối
-    if (done) return; done = true; timers.forEach(clearTimeout);
+  const finish = () => { // chạm vào lúc đang in: bỏ qua đến lúc chờ xé
+    if (armed) return;
+    timers.forEach(clearTimeout);
     ticket.getAnimations({ subtree: true }).forEach(a => a.finish());
     feed.classList.add('out'); slot.classList.remove('on'); q('.bp-fly').style.left = '100%';
-    tear(false); stampIt(true); ready();
+    arm();
   };
   d.addEventListener('close', () => { timers.forEach(clearTimeout); d.remove(); if (!replay) seen(date); }, { once: true });
   d.onclick = e => {
-    if (!done) { finish(); return; }
-    if (!e.target.closest('[data-x]') || leaving) return;
+    if (!armed) { finish(); return; }
+    if (!done || !e.target.closest('[data-x]') || leaving) return;
     if (replay || off()) { d.close(); return; }
     leaving = true; go.style.visibility = 'hidden';
     if (s.level === 5) { // phóng tên lửa: rung bệ rồi vọt thẳng lên, để lại lửa
@@ -355,9 +401,9 @@ export function show(date, { replay = false } = {}) {
     q('.bp-wrap').animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(-30px, 16px) rotate(-4deg)', opacity: 1, offset: 0.25 }, { transform: 'translate(110vw, -70vh) rotate(-22deg) scale(.4)', opacity: 0 }], { duration: 720, easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' });
     wait(740, () => d.close());
   };
-  if (off()) { done = true; feed.classList.add('out'); q('.bp-fly').style.left = '100%'; tear(false); stampIt(true); ready(); return d; }
-
   go.style.visibility = 'hidden';
+  if (off()) { feed.classList.add('out'); q('.bp-fly').style.left = '100%'; arm(); return d; }
+
   slot.classList.add('on');
   sfx.fx('printer');
   // giấy ra từng nấc như máy in nhiệt
@@ -368,9 +414,7 @@ export function show(date, { replay = false } = {}) {
     ticket.animate([{ transform: 'translateY(-10px)' }, { transform: 'translateY(4px)' }, { transform: 'translateY(0)' }], { duration: 300 });
     d.querySelector('.bp-fly').animate([{ left: '0%' }, { left: '100%' }], { duration: 900, easing: 'cubic-bezier(.45,0,.35,1)', fill: 'forwards' });
   });
-  wait(3800, () => tear(true));
-  wait(4650, () => stampIt(false));
-  wait(5150, () => { done = true; ready(); });
+  wait(3750, arm);
   return d;
 }
 
@@ -380,6 +424,7 @@ function check() {
   const today = vnDate();
   const date = due(today);
   if (!date) { day = today; return; }
+  if (window.__splashOn) { addEventListener('splash-done', () => setTimeout(check, 700), { once: true }); return; } // màn chờ sân bay xong mới in vé
   if (busy() || document.querySelector('.pplane')) { setTimeout(check, 30e3); return; }
   day = today;
   show(date);

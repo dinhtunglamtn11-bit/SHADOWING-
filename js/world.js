@@ -4,6 +4,7 @@
 //   === Tiêu đề        @chủ đề: …   @biểu tượng: 🏮   @nguồn: …      rồi nội dung bài, các đoạn cách nhau một dòng trống
 //   --- hỏi           rồi các dòng câu hỏi (cùng cú pháp với “Bài tập của tôi”: TN, DS, S, G, Đ, K, N, NG)
 import { $, $$, esc, toast, uid, pickFile, getLang, langInfo, bus, LANGS, looksViet } from './util.js';
+import * as fcl from './foldercolor.js';
 import * as store from './store.js';
 import * as tracker from './tracker.js';
 import { rngOf } from './quiz.js';
@@ -239,8 +240,8 @@ function card(a, big) {
 
 function folderTiles(all, folders) {
   const none = all.filter(a => !folderOf(a)).length;
-  const tile = (id, name, n, art, col, user) => `<button class="wf ${filter.folder === id ? 'on' : ''}" data-wf="${esc(id)}" style="--cc:${col}"><span class="wfa">${pix(art)}</span><b class="${user ? 'gt' : ''}">${esc(name)}</b><small>${n}</small></button>`;
-  return `<div class="wfs">${tile('', 'Tất cả', all.length, 'a_world', '#7ec3ff')}${folders.map(f => tile(f.id, f.name, all.filter(a => a.folder === f.id).length, 'a_folder', colorOfName(f.name), true)).join('')}${none && folders.length ? tile('_none', 'Chưa phân loại', none, 'a_folder', '#c9c3e6') : ''}<button class="wf add" id="wfNew"><span class="wfa">${pix('a_plus')}</span><b>Thư mục mới</b></button></div>`;
+  const tile = (id, name, n, art, col, user, extra = '') => `<button class="wf ${extra ? 'fclr ' : ''}${filter.folder === id ? 'on' : ''}" data-wf="${esc(id)}" style="--cc:${col};${extra}"><span class="wfa">${pix(art)}</span><b class="${user ? 'gt' : ''}">${esc(name)}</b><small>${n}</small></button>`;
+  return `<div class="wfs">${tile('', 'Tất cả', all.length, 'a_world', '#7ec3ff')}${folders.map(f => tile(f.id, f.name, all.filter(a => a.folder === f.id).length, 'a_folder', fcl.colorOf(f.id, f).ink, true, fcl.vars(f.id, f))).join('')}${none && folders.length ? tile('_none', 'Chưa phân loại', none, 'a_folder', '#c9c3e6') : ''}<button class="wf add" id="wfNew"><span class="wfa">${pix('a_plus')}</span><b>Thư mục mới</b></button></div>`;
 }
 
 let feedN = 36, feedKey = ''; // thư viện bài đọc hàng trăm bài: chỉ dựng 36 thẻ đầu, bấm “Hiện thêm” mới dựng tiếp (đổi bộ lọc hoặc ngôn ngữ thì về 36)

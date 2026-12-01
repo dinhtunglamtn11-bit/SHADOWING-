@@ -1,4 +1,4 @@
-import { $, $$, bus, LANGS, getLang, setLang, toast, loadSimplifier } from './util.js';
+import { vnDate, $, $$, bus, LANGS, getLang, setLang, toast, loadSimplifier } from './util.js';
 import * as store from './store.js';
 import { loadPrefs, prefs, savePrefs } from './prefs.js';
 import * as player from './player.js';
@@ -30,6 +30,8 @@ import * as focusmode from './focusmode.js';
 import * as mail from './mail.js';
 import * as planes from './planes.js';
 import * as boarding from './boarding.js';
+import * as freeze from './freeze.js';
+import * as tracker from './tracker.js';
 import * as videx from './videx.js';
 import * as passport from './passport.js';
 import * as lame from './lame.js';
@@ -283,6 +285,10 @@ idle(() => { loadWorld(); idle(loadScm); });
 show('library');
 initFirebase();
 import('./contentstats.js').then(m => m.init()).catch(e => console.warn('Thống kê nội dung không tải được:', e)); // nạp riêng: thiếu file này thì chỉ mất bảng thống kê, app vẫn chạy
+// báo cho màn chờ là app đã sẵn sàng; ghi vài số cho màn chờ lần mở sau (nó chạy trước khi đọc được dữ liệu)
+window.__appReady = true; dispatchEvent(new Event('app-ready'));
+const splashCfg = () => { try { const streak = freeze.calc(tracker.byDate(), (prefs.goalMin || 15) * 60, vnDate()).days; localStorage.setItem('splashCfg', JSON.stringify({ streak, sfx: prefs.sfx ? 1 : 0, vol: prefs.sfxVol })); } catch (e) { console.warn(e); } };
+idle(splashCfg); addEventListener('pagehide', splashCfg); bus.on('prefs', splashCfg);
 performance.mark('booted'); document.documentElement.dataset.booted = '1'; // đã khởi động xong: tắt thanh báo lỗi khởi động trong index.html
 loadSimplifier(); // sẵn sàng đổi phồn thể → giản thể (chỉ ~100 KB)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

@@ -36,6 +36,10 @@
 </script>
 </head>
 <body data-view="library">
+<!-- màn chờ sân bay: nền hiện ngay, js/splash.js vẽ hoạt cảnh -->
+<div id="splash" style="position:fixed;inset:0;z-index:2147483000;background:#171b45"></div>
+<script>setTimeout(function () { var s = document.getElementById('splash'); if (s && !window.__splashLive) s.remove(); }, 8000);</script>
+<script type="module" src="js/splash.js"></script>
 
 <header id="top">
   <button id="btnBack" class="btn" title="Quay lại trang vừa xem" disabled>←</button>
@@ -590,6 +594,24 @@
       <div class="mu-sec" data-l="game">
         <div class="row"><b class="grow">🍵 Nhạc TeaLab (game)</b><button class="btn" data-on></button></div>
         <small class="dim">Phát riêng khi bạn đang chơi TeaLab; thoát game thì quay lại nhạc nền. Danh sách trống thì game dùng nhạc nền.</small>
+        <div class="row"><button class="btn primary" data-add>＋ Thêm nhạc</button><button class="btn" data-clr>🗑 Xóa hết</button></div>
+        <div class="mu-list"></div>
+      </div>
+      <div class="mu-sec" data-l="combo">
+        <div class="row"><b class="grow">🔥 Nhạc Combo</b><button class="btn" data-on></button></div>
+        <small class="dim">Trả lời đúng liên tiếp 30, 60, 90, 120… câu thì phát một bài, hết bài lại về nhạc đang nghe.</small>
+        <div class="row"><button class="btn primary" data-add>＋ Thêm nhạc</button><button class="btn" data-clr>🗑 Xóa hết</button></div>
+        <div class="mu-list"></div>
+      </div>
+      <div class="mu-sec" data-l="streak">
+        <div class="row"><b class="grow">📅 Nhạc mốc chuỗi</b><button class="btn" data-on></button></div>
+        <small class="dim">Hôm sau ngày đạt chuỗi 5, 10, 15…: bài đầu tiên nghe khi vào app, một lần trong ngày.</small>
+        <div class="row"><button class="btn primary" data-add>＋ Thêm nhạc</button><button class="btn" data-clr>🗑 Xóa hết</button></div>
+        <div class="mu-list"></div>
+      </div>
+      <div class="mu-sec" data-l="stamp">
+        <div class="row"><b class="grow">🏆 Nhạc dấu 4★, 5★</b><button class="btn" data-on></button></div>
+        <small class="dim">Vào Nhiệm vụ, dấu 4 hoặc 5 sao đóng xong thì phát một bài rồi về nhạc nền.</small>
         <div class="row"><button class="btn primary" data-add>＋ Thêm nhạc</button><button class="btn" data-clr>🗑 Xóa hết</button></div>
         <div class="mu-list"></div>
       </div>

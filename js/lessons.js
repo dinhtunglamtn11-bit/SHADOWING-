@@ -1,6 +1,7 @@
 // Bài học: thư mục lồng nhau (ví dụ HSK1 › HSK bài 1), mỗi thư mục chứa bài học (ghi chú / tài liệu), video, bài tập và bài kiểm tra.
 // Bài kiểm tra gom câu hỏi từ các bộ bài tập trong thư mục, theo nhóm hoặc ngẫu nhiên, và hiện tất cả trên MỘT trang để làm rồi nộp bài.
 import { $, $$, esc, toast, uid, bus, getLang, langInfo } from './util.js';
+import * as fcl from './foldercolor.js';
 import * as store from './store.js';
 import * as tracker from './tracker.js';
 import * as tree from './tree.js';
@@ -89,19 +90,19 @@ function drawBrowse() {
   const tests = cur ? store.list('tests').filter(t => (t.lang || 'zh') === l && t.folder === cur).sort(byOrder) : [];
   const folderCard = f => {
     const st = tree.statsOf(f.id, l), pr = progressOf(f.id, l), hasKids = st.folders > 0;
-    return `<div class="lf ${pr.total && pr.done === pr.total ? 'full' : ''}" data-lf="${f.id}" tabindex="0"><div class="lfart">${pix(hasKids ? 'a_books' : 'a_book')}</div><div class="lfb"><b class="gt">${esc(f.name)}</b><span class="dim">${esc(statLine(st))}</span>${pbar(pr)}</div></div>`;
+    return `<div class="lf fclr ${pr.total && pr.done === pr.total ? 'full' : ''}" data-lf="${f.id}" tabindex="0" style="${fcl.vars(f.id, f)}"><div class="lfart">${pix(hasKids ? 'a_books' : 'a_book')}</div><div class="lfb"><b class="gt">${esc(f.name)}</b><span class="dim">${esc(statLine(st))}</span>${pbar(pr)}</div></div>`;
   };
   const row = (art, id, title, meta, btns, done, extra = '', kind = '') => `<div class="lrow ${done ? 'done' : ''}"><span class="lart">${pix(art)}</span><div class="ci" data-open="${id}"><b class="gt">${esc(title)}</b><span class="dim">${done ? '✓ ' : ''}${esc(meta)}</span></div><span class="lbtns">${extra}${btns}${kind ? `<button class="btn" data-mv="${kind}:${id}" title="Chuyển sang thư mục khác">📁</button>` : ''}</span></div>`;
   const rootPr = progressOf('', l);
   const loose = cur ? '' : looseHtml(l, row);
   box.innerHTML = `${crumbs()}
-    <div class="row">${cur ? `<button class="btn primary" id="lsNewSub">＋ Tạo thư mục con</button><button class="btn" id="lsRen">✎ Đổi tên</button><button class="btn" id="lsDel">🗑 Xóa thư mục</button>` : '<button class="btn primary" id="lsNewSub">＋ Thư mục lớn</button>'}</div>
+    <div class="row">${cur ? `<button class="btn primary" id="lsNewSub">＋ Tạo thư mục con</button><button class="btn" id="lsRen">✎ Đổi tên</button><button class="btn" id="lsColor">🎨 Màu</button><button class="btn" id="lsDel">🗑 Xóa thư mục</button>` : '<button class="btn primary" id="lsNewSub">＋ Thư mục lớn</button>'}</div>
     ${!cur && !subs.length ? `<div class="empty"><div class="emptyart">${pix('a_books')}</div>Chưa có thư mục bài học nào.<br>Tạo một thư mục lớn (ví dụ <b>HSK1</b>), bên trong tạo các thư mục nhỏ (<b>HSK bài 1</b>, <b>HSK bài 2</b>…), rồi thêm bài học, video, bài tập và bài kiểm tra vào từng thư mục nhỏ.</div>` : ''}
     ${!cur && subs.length ? `<div class="dim" style="margin:4px 2px">Tiến độ toàn bộ:</div>${pbar(rootPr)}` : ''}
     ${cur || subs.length ? nextBar(l) : ''}
     ${subs.length ? `<div class="nw-sec">${cur ? 'Thư mục con' : 'Các thư mục lớn'}</div><div class="lfs">${subs.map(folderCard).join('')}</div>` : ''}
     ${loose}
-    ${cur ? `<div class="nw-sec gt">${pix('a_folder')} ${esc(here?.name || '')}</div>
+    ${cur ? `<div class="nw-sec gt fclr" style="${fcl.vars(cur, here)}">${pix('a_folder')} ${esc(here?.name || '')}</div>
       <div class="dim">${esc(statLine(tree.statsOf(cur, l)))}</div>${pbar(progressOf(cur, l))}
       <div class="row addbar"><span class="dim">Thêm vào thư mục này:</span><button class="btn" id="lsVideo">🎬 Video</button><button class="btn" id="lsLink">🔗 Link video</button><button class="btn" id="lsDoc">📄 Tài liệu</button><button class="btn" id="lsNote">📝 Bài học mới (ghi chú)</button><button class="btn" id="lsSet">🧩 Bài tập mới</button><button class="btn" id="lsTest">📋 Bài kiểm tra mới</button></div>
       ${items.length ? `<div class="nw-sec">Bài học và video</div>${items.map(i => row(iconOf(i), i.id, i.title || 'Không tên', i.type === 'video' ? `${i.cueCount || 0} câu phụ đề` : i.type === 'note' ? ((i.body || '').replace(/\s+/g, ' ').trim().slice(0, 50) || 'Ghi chú trống') : i.type === 'pdf' ? 'PDF' : 'Văn bản', `<button class="btn more" data-itedit="${i.id}" title="Sửa">⋯</button>`, doneItem(i), `<button class="btn tg ${doneItem(i) ? 'on' : ''}" data-tgi="${i.id}" title="Đánh dấu đã học xong / chưa">${doneItem(i) ? '☑' : '☐'}</button>`, 'item')).join('')}` : ''}
@@ -189,6 +190,7 @@ function bindBrowse() {
     const id = uid(); store.put('folders', id, { name, lang: l, parent: cur, created: Date.now() });
     cur = id; drawBrowse(); scrollTo(0, 0);
   });
+  $('#lsColor', box)?.addEventListener('click', () => fcl.pick('folders', cur, drawBrowse));
   $('#lsRen', box)?.addEventListener('click', () => {
     const f = store.get('folders', cur), name = (prompt('Tên mới:', f?.name) || '').trim();
     if (name) { store.put('folders', cur, { name }); drawBrowse(); }

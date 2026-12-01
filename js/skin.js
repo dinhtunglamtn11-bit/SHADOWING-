@@ -28,7 +28,8 @@ const FX = {
 function size() { if (!cv) return; W = innerWidth; H = innerHeight; cv.width = W; cv.height = H; }
 function frame(now) {
   raf = requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; const t = now / 1000, f = FX[kind];
+  if (now - last < 31) return; // vẽ cả màn hình 60 lần / giây là phí, máy yếu sẽ trễ tay
+  const dt = Math.min(0.07, (now - last) / 1000 || 0); last = now; const t = now / 1000, f = FX[kind];
   if (!f) return;
   ctx.clearRect(0, 0, W, H);
   parts = parts.filter(p => f.upd(p, dt, t));

@@ -4,6 +4,7 @@
 import * as sfx from './sfx.js';
 import { emerald, ticket, paint } from './stampart.js';
 import * as fx from './stampfx.js';
+import { bus } from './util.js';
 
 const KEY = 'stampSeen';
 export const INK = ['#c8283c', '#1f5fc4', '#a86f00', '#0f8f63', '#8a35b8']; // màu mức 1…5 (khớp .st-lv* trong CSS)
@@ -64,6 +65,7 @@ export function once(box, date) {
   const [md, mn] = memo.split(':');
   if (md === date) seen = Math.max(seen, +mn);
   if (level <= seen) return;
+  if (level >= 4) bus.emit('stamp-hold'); // nhạc nền nhỏ dần trong lúc dấu 4 / 5 sao đóng xuống
   st.style.visibility = 'hidden'; // chờ một nhịp cho trang hiện xong rồi mới đóng
   setTimeout(function go() {
     // trang vừa vẽ lại hoặc đã rời đi thì chưa tính là đã xem: lần vẽ sau sẽ đóng
@@ -71,6 +73,6 @@ export function once(box, date) {
     if (document.querySelector('dialog[open]')) { setTimeout(go, 600); return; } // đang có hộp thoại che (cảnh mốc chuỗi…): đợi đóng rồi mới đóng dấu
     st.style.visibility = '';
     // chỉ ghi “đã đóng” khi dấu thật sự chạm khung: trang vẽ lại giữa chừng thì lần vẽ sau đóng lại cho trọn
-    press(box, seen, () => { memo = `${date}:${level}`; try { localStorage.setItem(KEY, memo); } catch { /* bỏ qua */ } });
+    press(box, seen, () => { if (level >= 4) bus.emit('stamp-music', level); memo = `${date}:${level}`; try { localStorage.setItem(KEY, memo); } catch { /* bỏ qua */ } });
   }, 450);
 }

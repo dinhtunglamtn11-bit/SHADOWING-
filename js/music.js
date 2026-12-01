@@ -3,26 +3,31 @@
 //   world = nhạc riêng khi ĐỌC TOÀN MÀN HÌNH ở Thế giới (Article, Flash, Focus, Keyword); không bấm 📺 thì vẫn là nhạc nền, không bị ngắt (đổi được trong Cài đặt)
 //   story = nhạc riêng khi đọc toàn màn hình ở Story (sách)
 // File lưu trong máy (IndexedDB, như video), không đồng bộ, không tốn dung lượng đám mây. Danh sách + cài đặt lưu riêng từng máy.
-import { $, $$, esc, toast, bus, uid, pickFile, fmtMB } from './util.js';
+import { $, $$, esc, toast, bus, uid, pickFile, fmtMB, vnDate, addDays } from './util.js';
+import * as tracker from './tracker.js';
+import * as freeze from './freeze.js';
+import { prefs } from './prefs.js';
 import * as store from './store.js';
 import { M } from './media.js';
 import { muted, setMuted } from './sfx.js';
 
 const LKEY = 'musicLists', CKEY = 'musicCfg', PRE = 'mus_';
-const LISTS = ['bg', 'world', 'story', 'game'];
+const LISTS = ['bg', 'world', 'story', 'game', 'combo', 'streak', 'stamp']; // combo, streak, stamp: bài mừng, phát một lần rồi quay về nhạc đang nghe
 const jget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
 let lists = (() => {
   const l = jget(LKEY, null);
-  if (l) return { bg: l.bg || [], world: l.world || [], story: l.story || [], game: l.game || [] };
+  if (l) return { bg: l.bg || [], world: l.world || [], story: l.story || [], game: l.game || [], combo: l.combo || [], streak: l.streak || [], stamp: l.stamp || [] };
   const old = jget('musicList', []); // bản cũ chỉ có một danh sách: chuyển sang nhạc nền
-  return { bg: Array.isArray(old) ? old : [], world: [], story: [], game: [] };
+  return { bg: Array.isArray(old) ? old : [], world: [], story: [], game: [], combo: [], streak: [], stamp: [] };
 })();
-let cfg = { bgOn: true, worldOn: true, storyOn: true, gameOn: true, vol: 0.4, worldMode: 'full', fallback: 'bg', resume: true, fade: 0.6, ...jget(CKEY, {}) };
+let cfg = { bgOn: true, worldOn: true, storyOn: true, gameOn: true, comboOn: true, streakOn: true, stampOn: true, vol: 0.4, worldMode: 'full', fallback: 'bg', resume: true, fade: 0.6, ...jget(CKEY, {}) };
 const saveL = () => { try { localStorage.setItem(LKEY, JSON.stringify(lists)); } catch {} };
 const saveC = () => { try { localStorage.setItem(CKEY, JSON.stringify(cfg)); } catch {} };
 
-let aud = null, cur = null, curL = null, bags = { bg: [], world: [], story: [], game: [] }, forced = false, userPause = false, videoOn = false, hinted = false;
-const pos = { bg: null, world: null, story: null, game: null }; // bài và vị trí đang nghe của từng danh sách, để quay lại đúng chỗ sau khi chuyển danh sách
+let aud = null, cur = null, curL = null, bags = { bg: [], world: [], story: [], game: [], combo: [], streak: [], stamp: [] }, forced = false, userPause = false, videoOn = false, hinted = false;
+const pos = { bg: null, world: null, story: null, game: null };
+let special = null; // đang phát bài mừng: { l, ending } — trong lúc này không đổi sang danh sách khác
+let hold = '', holdT = 0, queued = ''; // hold: đang chờ bài mừng nên chưa phát nhạc nền; queued: bài mừng xếp hàng sau bài đang phát // bài và vị trí đang nghe của từng danh sách, để quay lại đúng chỗ sau khi chuyển danh sách
 let lastCtx = 'bg', rampT = 0, rampG = 0;
 
 // Danh sách nhạc theo chỗ bạn đang đứng. Mặc định chỉ khi ĐỌC TOÀN MÀN HÌNH (body.sp-reading, dùng chung cho Article / Flash / Focus / Keyword / Story)
@@ -40,7 +45,7 @@ const ctx = () => { // danh sách đọc trống hoặc đang tắt: giữ nhạ
 };
 const want = () => {
   const l = ctx();
-  return !muted() && !videoOn && lists[l].length && (forced || (!userPause && cfg[l + 'On']));
+  return !hold && !muted() && !videoOn && lists[l].length && (forced || (!userPause && cfg[l + 'On']));
 };
 
 function pick(l) { // túi trộn: mỗi bài phát một lượt rồi mới xáo lại
@@ -84,15 +89,84 @@ async function play(id) {
 function stop() { aud?.pause(); draw(); }
 // danh sách nhạc cần dùng đã đổi (vào / thoát đọc toàn màn hình, đổi cài đặt): chuyển nhạc; không đổi thì không làm gì nên nhạc không bị ngắt
 function recheck() {
-  if (!aud) return; const c = ctx(); if (c === lastCtx) return;
+  if (!aud || special) return; const c = ctx(); if (c === lastCtx) return;
   lastCtx = c; sync(); // giữ nguyên việc bạn đã chủ động dừng nhạc: bấm đọc toàn màn hình không tự bật nhạc lại
 }
-function next() { if (want()) play(pick(ctx())); else { aud?.pause(); draw(); } }
+function next() { if (special) { endSpecial(); return; } if (want()) play(pick(ctx())); else { aud?.pause(); draw(); } }
 function sync() {
+  if (special) { if (muted()) { queued = ''; endSpecial(); } return; }
+  if (hold && !muted()) return;
   const l = ctx(); lastCtx = l;
   if (want()) { if (aud.paused || curL !== l) { if (curL !== l) { aud.pause(); cur = null; } play(); } }
   else if (!aud.paused) stop(); else draw();
 }
+// ---------- bài mừng (combo): nhạc đang nghe nhỏ dần, bài mừng vào dần, gần hết thì nhỏ dần rồi trả lại nhạc cũ ----------
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const ready = l => !!aud && !muted() && !videoOn && cfg[l + 'On'] && !!lists[l]?.length;
+function release() { if (!hold) return; hold = ''; clearTimeout(holdT); sync(); }
+export async function playSpecial(l) {
+  if (hold === 'streak' && l !== 'streak') { if (l === 'stamp') queued = l; return false; } // bài mốc chuỗi đang đợi cú chạm đầu: không ai chen trước
+  if (special) { if (l === 'stamp') queued = l; return false; } // dấu 4 / 5 sao: đợi bài trước xong rồi phát
+  if (!ready(l)) { if (hold === l) release(); return false; }
+  const mine = (special = { l, ending: false });
+  const playing = !aud.paused;
+  const id = pick(l), url = id && await store.assetURL(id);
+  if (special !== mine) return false;
+  if (!url) { special = null; if (id) drop(l, id); return false; }
+  if (playing) { ramp(0, 1.4); await wait(1450); }
+  if (special !== mine) return false;
+  aud.pause(); cur = id; curL = l; aud.src = url; aud.loop = false;
+  clearInterval(rampT); clearTimeout(rampG); aud.volume = 0;
+  try { await aud.play(); ramp(cfg.vol, 2.2); } catch { special = null; cur = null; if (hold !== 'streak') { hold = ''; sync(); } return false; }
+  hold = ''; clearTimeout(holdT);
+  draw();
+  return true;
+}
+function endSpecial() {
+  if (!special) return;
+  special = null; aud.pause(); cur = null; curL = null;
+  if (queued) { const l = queued; queued = ''; playSpecial(l).then(ok => { if (!ok) sync(); }); return; }
+  const keep = cfg.fade; cfg.fade = Math.max(keep, 2); // nhạc cũ trở lại từ từ, không đột ngột
+  sync();
+  setTimeout(() => { cfg.fade = keep; }, 100);
+}
+function fadeTail() { // 2 giây cuối của bài mừng: nhỏ dần
+  if (!special || special.ending || !aud.duration || aud.duration - aud.currentTime > 2.2) return;
+  special.ending = true; ramp(0, Math.max(0.2, aud.duration - aud.currentTime - 0.1));
+}
+// ---------- dấu 4 / 5 sao: vào Nhiệm vụ thì nhạc nền nhỏ dần và tạm dừng, dấu đóng xong mới phát bài mừng ----------
+function stampHold() {
+  if (special || hold === 'streak' || !ready('stamp')) return;
+  hold = 'stamp';
+  if (!aud.paused) { ramp(0, 0.9); setTimeout(() => { if (hold === 'stamp' && !special) aud.pause(); }, 950); }
+  clearTimeout(holdT); holdT = setTimeout(() => { if (hold === 'stamp' && !special) release(); }, 20000); // dấu không đóng được (rời trang…): trả nhạc nền
+}
+const stampSong = level => setTimeout(() => playSpecial('stamp'), level >= 5 ? 2600 : 1500); // đợi tiếng đóng dấu dứt
+
+// ---------- mốc chuỗi 5, 10, 15…: sáng hôm sau khi đạt mốc, bài đầu tiên nghe trong ngày ----------
+const SKEY = 'streakSong';
+export function streakDue(today = vnDate()) {
+  const m = tracker.byDate(), goal = (prefs.goalMin || 15) * 60, y = addDays(today, -1);
+  if (!freeze.reached(m.get(y), goal)) return false;
+  const days = freeze.calc(m, goal, y).days;
+  return days > 0 && days % 5 === 0;
+}
+function streakSong() {
+  let seen = '';
+  try { seen = localStorage.getItem(SKEY) || ''; } catch { /* bỏ qua */ }
+  const today = vnDate();
+  if (seen === today || !ready('streak') || !streakDue(today)) return;
+  hold = 'streak'; // nhạc nền đợi bài này xong
+  const go = async () => {
+    if (hold !== 'streak' || window.__splashOn) return;
+    if (await playSpecial('streak')) { try { localStorage.setItem(SKEY, today); } catch { /* bỏ qua */ } done(); }
+    else if (hold !== 'streak') done();
+  };
+  const done = () => { removeEventListener('splash-done', go); document.removeEventListener('click', go, true); };
+  addEventListener('splash-done', go); // chạm vào màn chờ sân bay là bắt đầu
+  document.addEventListener('click', go, true); // trình duyệt chặn tự phát thì lần chạm kế tiếp
+}
+
 function drop(l, id) {
   lists[l] = lists[l].filter(t => t.id !== id); bags[l] = bags[l].filter(x => x !== id);
   if (cur === id) { cur = null; aud?.pause(); }
@@ -122,7 +196,7 @@ function draw() {
   const playing = !!aud && !aud.paused;
   $('#muPlay').textContent = playing ? '⏸ Dừng' : '▶ Phát';
   const t = playing && curL ? lists[curL].find(x => x.id === cur) : null;
-  $('#muNow').innerHTML = t ? `${curL === 'world' ? '🌍' : curL === 'story' ? '📖' : curL === 'game' ? '🍵' : '🎧'} Đang phát: <b class="gt mu-name">${esc(t.name)}</b>` : 'Đang dừng.';
+  $('#muNow').innerHTML = t ? `${curL === 'world' ? '🌍' : curL === 'story' ? '📖' : curL === 'game' ? '🍵' : curL === 'combo' ? '🔥' : curL === 'streak' ? '📅' : curL === 'stamp' ? '🏆' : '🎧'} Đang phát: <b class="gt mu-name">${esc(t.name)}</b>` : 'Đang dừng.';
   for (const l of LISTS) {
     const sec = $(`.mu-sec[data-l="${l}"]`, dlg), on = cfg[l + 'On'];
     const tg = $('[data-on]', sec); tg.classList.toggle('on', on); tg.textContent = on ? '☑ Bật' : '☐ Tắt';
@@ -136,7 +210,12 @@ export function init() {
   const dlg = $('#musicBox'); if (!dlg) return;
   aud = Object.assign(new Audio(), { preload: 'auto' });
   aud.addEventListener('ended', next);
-  aud.addEventListener('timeupdate', () => { if (cur && curL) pos[curL] = { id: cur, t: aud.currentTime }; });
+  aud.addEventListener('timeupdate', () => { if (special) { fadeTail(); return; } if (cur && curL) pos[curL] = { id: cur, t: aud.currentTime }; });
+  bus.on('combo-music', () => playSpecial('combo'));
+  bus.on('stamp-hold', stampHold);
+  bus.on('stamp-music', stampSong);
+  streakSong();
+  addEventListener('splash-done', () => { if (!hold && !special) sync(); }); // chạm màn chờ xong là nhạc nền chạy, không phải đợi đổi mục
   aud.addEventListener('error', () => { if (cur && curL) { const id = cur, l = curL; toast('Không phát được một bài nhạc, đã bỏ qua', 2500); drop(l, id); next(); } });
   aud.addEventListener('pause', draw); aud.addEventListener('play', draw);
   dlg.addEventListener('click', e => {
@@ -149,6 +228,7 @@ export function init() {
   });
   $('#muPlay').onclick = () => {
     if (!lists[ctx()].length) { toast('Danh sách này chưa có bài nào: bấm “＋ Thêm nhạc” bên dưới', 3000); return; }
+    hold = ''; queued = ''; // người dùng tự bấm: bỏ mọi chờ đợi bài mừng
     if (!aud.paused) { forced = false; userPause = true; stop(); } else { if (muted()) setMuted(false); forced = true; userPause = false; videoOn = false; play(); }
   };
   $('#muNext').onclick = () => { if (!lists[ctx()].length) return; forced = forced || !userPause; userPause = false; play(pick(ctx())); };
@@ -168,7 +248,7 @@ export function init() {
   // đổi mục: vào Thế giới thì chuyển sang nhạc Thế giới, ra ngoài thì về nhạc nền
   bus.on('show', () => { userPause = false; forced = false; sync(); });
   // video / âm thanh bài học đang phát thì nhạc tạm nghỉ để không lẫn tiếng
-  M.addEventListener('play', () => { videoOn = true; if (!aud.paused) aud.pause(); });
+  M.addEventListener('play', () => { videoOn = true; special = null; queued = ''; hold = ''; if (!aud.paused) aud.pause(); });
   M.addEventListener('pause', () => { videoOn = false; sync(); });
   M.addEventListener('ended', () => { videoOn = false; sync(); });
   draw();

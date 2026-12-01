@@ -534,11 +534,16 @@ function step() {
   }
 }
 // rAF cho chữ chạy mượt; bộ định giờ dự phòng cho lúc trình duyệt ngưng vẽ (thu nhỏ, khóa màn hình…)
-function loop() { if (!M.paused || document.body.dataset.view === 'player') step(); requestAnimationFrame(loop); } // đang ở trang khác và video không chạy: khỏi tính từng khung hình
+let idleT = 0;
+function loop() { // đang ở trang khác và video không chạy: nghỉ, 1/4 giây mới ngó lại một lần
+  idleT = 0;
+  if (!M.paused || document.body.dataset.view === 'player') { step(); requestAnimationFrame(loop); } else idleT = setTimeout(loop, 250);
+}
+function wake() { if (idleT) { clearTimeout(idleT); loop(); } } // video chạy hoặc vừa vào trang phát: chạy lại ngay
 
 function persistPos() {
-  if (!itemId || !cues.length) return;
   const p = M.currentTime || 0;
+  if (!itemId || (!cues.length && p < 1)) return; // video không phụ đề vẫn nhớ giây đang xem; số 0 lúc chưa tải xong thì không ghi đè
   if (Math.abs(p - lastSaved) < 1.5) return;
   lastSaved = p;
   store.put('items', itemId, { position: p });
@@ -668,5 +673,12 @@ export function init() {
   bus.on('lang', () => { if (!itemId) now.innerHTML = EMPTY; });
   applyPrefs();
   requestAnimationFrame(loop);
+  M.addEventListener('play', wake); M.addEventListener('seeking', wake); bus.on('show', wake);
+  // sang mục khác mà chưa bấm dừng: tự dừng, nhớ đúng giây đang xem để quay lại xem tiếp
+  let inPlayer = false;
+  bus.on('show', v => {
+    if (v !== 'player' && (inPlayer || !M.paused)) { M.pause(); persistPos(); setTimeout(() => { if (document.body.dataset.view !== 'player' && !M.paused) M.pause(); }, 700); } // video còn đang tải lúc rời đi: dừng thêm lần nữa
+    inPlayer = v === 'player';
+  });
   setInterval(() => { if (!M.paused || document.body.dataset.view === 'player') step(); }, 150); // dự phòng khi trình duyệt ngưng vẽ; trang khác và video không chạy thì khỏi tính
 }
