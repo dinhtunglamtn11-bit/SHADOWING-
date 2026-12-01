@@ -242,7 +242,7 @@ function times(e) { // [bắt đầu, kết thúc] theo định dạng iCalendar
   return [stamp(a), stamp(b)];
 }
 export function buildIcs(list) {
-  const out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SHADOWING//Lich//VI', 'CALSCALE:GREGORIAN'];
+  const out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AVION//Lich//VI', 'CALSCALE:GREGORIAN'];
   for (const e of list) {
     const [a, b] = times(e), val = e.time ? '' : ';VALUE=DATE', r = rrule(e);
     out.push('BEGIN:VEVENT', `UID:${e.id}@shadowing`, 'DTSTAMP:' + stamp(Date.now()), `DTSTART${val}:${a}`, `DTEND${val}:${b}`, 'SUMMARY:' + icsText(e.title));
@@ -367,8 +367,8 @@ function onClick(ev) {
   else if (a === 'edit') { editEvent(id, d); return; }
   else if (a === 'info' || a === 'me') { editInfo(); return; }
   else if (a === 'done') { const e = store.get('events', id); if (e) store.put('events', id, { done: { ...(e.done || {}), [d]: !e.done?.[d] } }); }
-  else if (a === 'perm') { Notification.requestPermission().then(p => { redraw(); if (p === 'granted') notify('SHADOWING', tr('Đã bật thông báo nhắc lịch.'), 'cal-test'); }); return; }
-  else if (a === 'test') { notify('SHADOWING', tr('Đây là thông báo thử.'), 'cal-test'); toast('Đã gửi thông báo thử'); return; }
+  else if (a === 'perm') { Notification.requestPermission().then(p => { redraw(); if (p === 'granted') notify('AVION', tr('Đã bật thông báo nhắc lịch.'), 'cal-test'); }); return; }
+  else if (a === 'test') { notify('AVION', tr('Đây là thông báo thử.'), 'cal-test'); toast('Đã gửi thông báo thử'); return; }
   else if (a === 'icsall') { saveIcs(allEvents()); return; }
   redraw();
 }

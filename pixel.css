@@ -561,3 +561,16 @@ body.tapread #nPreview, body.tapread #docBody .txt { cursor: pointer; }
 .dkmove { margin-top: 4px; max-width: 100%; min-height: 34px; align-self: flex-start; }
 .lkmt { margin: 2px 0 4px; font-size: 16px; }
 #dkForm[hidden] { display: none; }
+/* logo AVION (js/logo.js) */
+#top .logo svg { display: block; height: 42px; width: auto; overflow: visible; }
+#top .logo { position: relative; z-index: 2; gap: 0; line-height: 0; pointer-events: none; }
+@media (max-width: 900px) { #top .logo svg { height: 34px; } }
+.av-lt { animation: avTw 2.4s ease-in-out infinite; }
+@keyframes avTw { 50% { opacity: .35; } }
+:root[data-motion=off] .av-lt { animation: none; }
+/* thanh đầu trang là bầu trời, đổi ngày / đêm cùng logo AVION */
+:root[data-avsky=day] #top { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='56' shape-rendering='crispEdges'%3E%3Cpath transform='translate(18 6) scale(0.6)' fill='%23fff' opacity='0.7' d='M0 14h4v-6h8v-6h14v6h8v4h8v6H0z'/%3E%3Cpath transform='translate(130 36) scale(0.9)' fill='%23fff' opacity='0.8' d='M0 14h4v-6h8v-6h14v6h8v4h8v6H0z'/%3E%3Cpath transform='translate(252 12) scale(0.5)' fill='%23fff' opacity='0.65' d='M0 14h4v-6h8v-6h14v6h8v4h8v6H0z'/%3E%3C/svg%3E") repeat-x left top / 320px 56px, linear-gradient(#5fb0f0 0 40%, #83c5f5 40% 72%, #a9dafa 72%); }
+:root[data-avsky=night] #top { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='56' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffd86b' d='M17 5h3v3h-3z'/%3E%3Cpath fill='%23fff' d='M106 28h2v2h-2z'/%3E%3Cpath fill='%23fff' d='M195 1h2v2h-2z'/%3E%3Cpath fill='%23ffd86b' d='M284 24h2v2h-2z'/%3E%3Cpath fill='%23fff' d='M57 47h2v2h-2z'/%3E%3Cpath fill='%23fff' d='M146 20h3v3h-3z'/%3E%3Cpath fill='%23ffd86b' d='M235 43h2v2h-2z'/%3E%3Cpath fill='%23fff' d='M8 16h2v2h-2z'/%3E%3Cpath fill='%23fff' d='M97 39h2v2h-2z'/%3E%3Cpath fill='%23ffd86b' d='M186 12h2v2h-2z'/%3E%3Cpath fill='%23fff' d='M275 35h3v3h-3z'/%3E%3Cpath fill='%23fff' d='M48 8h2v2h-2z'/%3E%3Cpath fill='%23ffd86b' d='M137 31h2v2h-2z'/%3E%3Cpath fill='%23fff' d='M226 4h2v2h-2z'/%3E%3Cpath fill='%23fff' d='M315 27h2v2h-2z'/%3E%3Cpath fill='%23ffd86b' d='M88 0h3v3h-3z'/%3E%3Cpath fill='%23fff' d='M177 23h2v2h-2z'/%3E%3Cpath fill='%23fff' d='M266 46h2v2h-2z'/%3E%3Cpath fill='%23ffd86b' d='M39 19h2v2h-2z'/%3E%3Cpath fill='%23fff' d='M128 42h2v2h-2z'/%3E%3Cpath fill='%23fff' d='M217 15h3v3h-3z'/%3E%3Cpath fill='%23ffd86b' d='M306 38h2v2h-2z'/%3E%3Cpath transform='translate(150 36) scale(0.7)' fill='%234a569c' opacity='0.7' d='M0 14h4v-6h8v-6h14v6h8v4h8v6H0z'/%3E%3C/svg%3E") repeat-x left top / 320px 56px, linear-gradient(#101640 0 40%, #19215a 40% 72%, #242d70 72%); }
+.av-glow { animation: avGl 2.8s ease-in-out infinite; }
+@keyframes avGl { 50% { opacity: .45; } }
+:root[data-motion=off] .av-glow { animation: none; }

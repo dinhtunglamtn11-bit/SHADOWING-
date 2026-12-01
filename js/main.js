@@ -1,4 +1,5 @@
 import { vnDate, $, $$, bus, LANGS, getLang, setLang, toast, loadSimplifier } from './util.js';
+import './logo.js'; // logo AVION ở thanh đầu trang
 import * as store from './store.js';
 import { loadPrefs, prefs, savePrefs } from './prefs.js';
 import * as player from './player.js';
