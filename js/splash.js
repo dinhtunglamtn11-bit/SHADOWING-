@@ -145,7 +145,7 @@
   const hdr = document.createElement('div'); hdr.className = 'sp-hdr';
   hdr.innerHTML = [['sp-t', 'TIME', 5], ['sp-f', 'FLIGHT', 5], ['', 'DESTINATION', 10], ['', 'STATUS', 7]].map(([c, n, len]) => `<span class="${c}" style="width:calc(var(--cw)*${len} + ${len - 1}px);overflow:hidden">${n}</span>`).join('') + '<span style="width:8px"></span>';
   board.append(hdr);
-  const rows = ['CHINA', 'JAPAN', 'KOREA', 'ENGLAND', 'VIETNAM'].map((name, i) => {
+  const rows = ['VIETNAM', 'CHINA', 'ENGLAND', 'JAPAN', 'KOREA'].map((name, i) => {
     const r = document.createElement('div'); r.className = 'sp-row';
     r.innerHTML = cells('sp-t', 5) + cells('sp-f', 5) + cells('sp-d', 10) + cells('sp-s', 7) + '<span class="sp-dot"></span>';
     r.dataset.name = name; board.append(r);
