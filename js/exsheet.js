@@ -5,11 +5,11 @@ import { celebrate } from './celebrate.js';
 import * as tracker from './tracker.js';
 import * as cards from './cards.js';
 import { sayable, withSpeaker, say } from './tts.js';
-import { okAnswer, same, joiner, blanksOf, fullOf, cardOf, reshuffle } from './exrun.js';
+import { okAnswer, same, joiner, blanksOf, fullOf, cardOf, reshuffle, dialogHtml, passageHtml, talkOf } from './exrun.js';
 import { grabChip } from './dnd.js';
 import * as mistakes from './mistakes.js';
 import * as sfx from './sfx.js';
-import { KIND_LABEL, kindKey } from './exparse.js';
+import { KIND_LABEL, kindKey, sheetOk } from './exparse.js';
 
 // ---------- ô chọn giới hạn thời gian (dùng ở màn soạn bài kiểm tra) ----------
 export const TIME_OPTS = [0, 5, 10, 15, 20, 30, 45, 60, 90];
@@ -33,7 +33,7 @@ const initState = q => (q.kind === 'multi' ? { picks: [] } : q.kind === 'order' 
 
 // o: { qs (mỗi câu có thể có sec = tên phần), lang, title, intro, submitLabel, onDone({ok,total,pct}), onExit, exitLabel, onAgain, extra:[{label, fn}] }
 export function runSheet(box, o) {
-  const L = o.lang || 'zh', bcp = langInfo(L).bcp, J = joiner(L), qs = o.qs;
+  const L = o.lang || 'zh', bcp = langInfo(L).bcp, J = joiner(L), qs = o.qs.filter(sheetOk); // ghép cặp, hội thoại nối tiếp chỉ làm từng câu một
   const st = qs.map(initState);
   let res = null; // sau khi nộp: [{ ok, each }]
   const t0 = Date.now(), limit = (o.timeLimit || 0) * 60000, deadline = limit ? t0 + limit : 0;
@@ -55,7 +55,10 @@ export function runSheet(box, o) {
     const listenRow = `<div class="row"><button class="btn" data-say="${i}">🔊 Nghe</button><button class="btn" data-slow="${i}">🐢 Nghe chậm</button></div>`;
     let b = '';
     if (q.kind === 'mc') {
-      b = `<div class="qlabel">${esc(q.label || 'Chọn đáp án đúng')}</div>${q.listen ? listenRow : `<div class="qtext" lang="${bcp}">${q.sayPrompt || !q.label ? sayable(q.prompt, L) : esc(q.prompt)}</div>`}` +
+      const first = i === 0 || qs[i - 1].grp !== q.grp; // đoạn văn / hội thoại chỉ hiện ở câu đầu của nhóm
+      const ctx = q.passage ? (first ? passageHtml(q.passage, L, bcp) : '<div class="dim">(Dựa vào đoạn văn ở trên)</div>')
+        : q.dialog ? (first ? listenRow + (g ? dialogHtml(q.dialog, L, bcp) : '') : '<div class="dim">(Dựa vào đoạn hội thoại ở trên)</div>') : '';
+      b = `<div class="qlabel">${esc(q.label || 'Chọn đáp án đúng')}</div>${q.listen ? listenRow : `${ctx}<div class="qtext" lang="${bcp}">${q.sayPrompt || !q.label ? sayable(q.prompt, L) : esc(q.prompt)}</div>`}` +
         `<div class="qopts">${q.options.map((op, k) => `<button class="qopt ${g ? (op.ok ? 'right' : s.sel === k ? 'wrong' : '') : s.sel === k ? 'sel' : ''}" data-o="${k}" ${dis} lang="${bcp}"><i>${String.fromCharCode(65 + k)}</i><span>${withSpeaker(op.t, L)}</span></button>`).join('')}</div>`;
     } else if (q.kind === 'multi') {
       const n = q.options.filter(o => o.ok).length;
@@ -79,10 +82,11 @@ export function runSheet(box, o) {
         (g && !r.ok ? `<div class="dim">Đáp án: ${blanksOf(q).map(p => sayable(p.a[0], L) + (p.a.length > 1 ? ' <small>(hoặc ' + esc(p.a.slice(1).join(' / ')) + ')</small>' : '')).join(' · ')}</div>` : '');
     } else if (q.kind === 'order') {
       const used = new Set(s.placed), by = id => q.bank.find(x => x.id === id);
-      b = `<div class="qlabel">Sắp xếp các từ thành câu có nghĩa</div>${q.hint ? `<div class="dim">Gợi ý: <span class="qhint">${esc(q.hint)}</span></div>` : ''}` +
-        `<div class="ordzone ${g ? (r.ok ? 'okz' : 'badz') : ''}" data-drop="zone" lang="${bcp}">${s.placed.length ? s.placed.map(id => chip(by(id), 'in', g)).join('') : '<span class="dim ph">Bấm hoặc kéo các từ xuống đây</span>'}</div>` +
-        (g ? '' : `<div class="ordbank" data-drop="bank" lang="${bcp}">${q.bank.filter(x => !used.has(x.id)).map(x => chip(x, '', g)).join('')}</div><div class="row"><button class="btn exreset">↺ Xếp lại</button></div>`) +
-        (g && !r.ok ? `<div class="dim">Đáp án: ${esc(q.answers.map(a => a.join(J)).join('  /  '))}</div>` : '');
+      const ln = q.lines ? ' lines' : '';
+      b = `<div class="qlabel">${q.lines ? 'Sắp xếp các câu thành đoạn văn đúng thứ tự' : 'Sắp xếp các từ thành câu có nghĩa'}</div>${q.hint ? `<div class="dim">Gợi ý: <span class="qhint">${esc(q.hint)}</span></div>` : ''}` +
+        `<div class="ordzone${ln} ${g ? (r.ok ? 'okz' : 'badz') : ''}" data-drop="zone" lang="${bcp}">${s.placed.length ? s.placed.map(id => chip(by(id), 'in', g)).join('') : '<span class="dim ph">Bấm hoặc kéo các từ xuống đây</span>'}</div>` +
+        (g ? '' : `<div class="ordbank${ln}" data-drop="bank" lang="${bcp}">${q.bank.filter(x => !used.has(x.id)).map(x => chip(x, '', g)).join('')}</div><div class="row"><button class="btn exreset">↺ Xếp lại</button></div>`) +
+        (g && !r.ok ? (q.lines ? `<div class="dim">Thứ tự đúng:</div><ol class="seqans" lang="${bcp}">${q.answers[0].map(t => `<li>${sayable(t, L)}</li>`).join('')}</ol>` : `<div class="dim">Đáp án: ${esc(q.answers.map(a => a.join(J)).join('  /  '))}</div>`) : '');
     } else if (q.kind === 'cloze') {
       const used = new Set(s.slots.filter(x => x != null)); let n = 0;
       b = `<div class="qlabel">Kéo các từ vào chỗ trống (hoặc bấm từ rồi bấm chỗ trống)</div><div class="qtext clz" lang="${bcp}">${q.parts.map(p => {
@@ -143,14 +147,14 @@ export function runSheet(box, o) {
     $$('.slot', n).forEach(sl => sl.addEventListener('click', e => { if (e.target.closest('.wchip')) return; const k = +sl.dataset.slot; s.focus = s.focus === k ? null : k; redo(i); }));
     $$('.wchip', n).forEach(c => {
       const id = +c.dataset.b;
-      c.addEventListener('pointerdown', e => grabChip(e, c, () => tap(i, id, c), (target, x) => drop(i, id, target, x)));
+      c.addEventListener('pointerdown', e => grabChip(e, c, () => tap(i, id, c), (target, x, y) => drop(i, id, target, x, y)));
       c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(i, id, c); } });
     });
     wireSay(n, i);
   }
   function wireSay(n, i) {
-    $('[data-say]', n)?.addEventListener('click', () => say(qs[i].listen, bcp));
-    $('[data-slow]', n)?.addEventListener('click', () => say(qs[i].listen, bcp, 0.55));
+    $('[data-say]', n)?.addEventListener('click', () => say(talkOf(qs[i], L), bcp));
+    $('[data-slow]', n)?.addEventListener('click', () => say(talkOf(qs[i], L), bcp, 0.55));
   }
 
   function tap(i, id, c) {
@@ -164,14 +168,14 @@ export function runSheet(box, o) {
     }
     redo(i);
   }
-  function drop(i, id, target, x) {
+  function drop(i, id, target, x, y) {
     const q = qs[i], s = st[i];
     if (q.kind === 'order') {
       if (target?.closest('.ordzone')) {
         s.placed = s.placed.filter(v => v !== id);
         const t = target.closest('.wchip');
         let at = s.placed.length;
-        if (t && t.dataset.b != null) { const j = s.placed.indexOf(+t.dataset.b), r = t.getBoundingClientRect(); if (j >= 0) at = x < r.left + r.width / 2 ? j : j + 1; }
+        if (t && t.dataset.b != null) { const j = s.placed.indexOf(+t.dataset.b), r = t.getBoundingClientRect(); if (j >= 0) at = (q.lines ? y < r.top + r.height / 2 : x < r.left + r.width / 2) ? j : j + 1; }
         s.placed.splice(at, 0, id);
       } else if (target?.closest('.ordbank')) s.placed = s.placed.filter(v => v !== id);
     } else {

@@ -12,7 +12,7 @@ import { byOrder } from './order.js';
 import { rngOf, shuffle } from './quiz.js';
 import { zhText } from './prefs.js';
 import { trLines } from './i18n.js';
-import { parseSet, build, countKinds, buildTest } from './exparse.js';
+import { parseSet, build, countKinds, buildTest, roundSizes, shuffleQs } from './exparse.js';
 import { runSheet, timeHtml, wireTime, readTime } from './exsheet.js';
 import { pix } from './pixicons.js';
 import { plain } from './richtext.js';
@@ -84,13 +84,13 @@ const runOpts = { listen: true, count: 0, order: 'mix', skip: new Set() }; // or
 let pickArgs = null; // bộ đang chọn dạng câu để làm
 const pk = { kinds: ['TN', 'DS', 'S', 'K', 'N', 'G'], count: 5 };
 
-const SHORT = { mc: 'Trắc nghiệm', multi: 'Chọn nhiều', tf: 'Đúng/Sai', type: 'Tự luận', fill: 'Điền từ', order: 'Sắp xếp câu', listen: 'Nghe-chọn', listentype: 'Nghe-gõ', cloze: 'Kéo thả', vocab: 'Từ vựng' };
-const kindOfQ = q => (q.listen ? 'listen' : q.kind);
+const SHORT = { mc: 'Trắc nghiệm', multi: 'Chọn nhiều', tf: 'Đúng/Sai', type: 'Tự luận', fill: 'Điền từ', order: 'Sắp xếp câu', listen: 'Nghe-chọn', listentype: 'Nghe-gõ', cloze: 'Kéo thả', vocab: 'Từ vựng', seq: 'Sắp xếp đoạn', read: 'Đọc hiểu', dlisten: 'Nghe hội thoại', chain: 'Hội thoại', match: 'Ghép cặp' };
+const kindOfQ = q => q.tag || (q.listen ? 'listen' : q.kind);
 
 const setsOf = lang => store.list('sets').filter(s => (s.lang || 'zh') === lang).sort(byOrder);
 const itemsOfLang = lang => store.list('items').filter(i => (i.lang || 'zh') === lang);
 const iconOf = i => (i.type === 'video' ? '🎬' : i.type === 'note' ? '📝' : i.type === 'pdf' ? '📄' : '📃');
-const countOf = (p, listen = runOpts.listen) => p.qs.length + (p.vocab.length >= 2 ? p.vocab.length * (listen ? 3 : 2) : 0);
+const countOf = (p, listen = runOpts.listen) => p.qs.length + (p.vocab.length >= 2 ? p.vocab.length * (listen ? 3 : 2) : 0) + roundSizes((p.pairs || []).length).length;
 
 export function render(el) {
   box = el;
@@ -425,7 +425,7 @@ function run(ids, title, picked) {
   let qs = g.qs.filter(q => picked.has(kindOfQ(q)));
   if (!sets.length || !qs.length) { toast('Không có câu thuộc dạng đã chọn'); goBack(); return; }
   const lang = sets[0].lang || 'zh';
-  if (runOpts.order !== 'file') qs = shuffle(qs, rnd);
+  if (runOpts.order !== 'file') qs = shuffleQs(qs, rnd); // câu cùng đoạn văn / hội thoại vẫn đi liền nhau
   if (runOpts.count > 0) qs = qs.slice(0, runOpts.count);
   if (runOpts.order === 'kind') qs = qs.slice().sort((a, b) => order.indexOf(kindOfQ(a)) - order.indexOf(kindOfQ(b)));
   runner?.stop();

@@ -575,3 +575,5 @@ body.tapread #nPreview, body.tapread #docBody .txt { cursor: pointer; }
 @keyframes avGl { 50% { opacity: .45; } }
 :root[data-motion=off] .av-glow { animation: none; }
 #top .logo .av-hit { pointer-events: all; cursor: pointer; }
+#lkHanzii { text-decoration: none; display: inline-flex; align-items: center; }
+#lkHanzii[hidden] { display: none; }

@@ -128,7 +128,15 @@ function renderWk() {
   $('#lkMean').value = w.meaning;
 }
 
-const renderPop = () => { if (cur.wk) renderWk(); else renderZh(); paintDeck(); showVi(); };
+const renderPop = () => { if (cur.wk) renderWk(); else renderZh(); paintHanzii(); paintDeck(); showVi(); };
+
+// nút mở đúng từ đang xem trên từ điển Hanzii (chỉ tiếng Trung; mở tab mới, cần mạng)
+function paintHanzii() {
+  const w = curWord(), a = $('#lkHanzii');
+  if (!a) return;
+  a.hidden = !w || w.lang !== 'zh';
+  if (!a.hidden) a.href = `https://hanzii.net/search/word/${encodeURIComponent(w.say)}?hl=vi`;
+}
 
 // ---------- nghĩa tiếng Việt (hiện dưới nghĩa tiếng Anh) ----------
 async function showVi() {

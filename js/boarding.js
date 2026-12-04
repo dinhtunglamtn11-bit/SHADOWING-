@@ -70,7 +70,7 @@ const cell = (k, v) => `<div class="bp-f"><small>${k}</small><b class="gt">${v}<
 // ---------- mỗi hạng một bộ vé ----------
 const ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ROCKET = ico('<path d="M22 12c-3-3-8-5-13-4L5 4H3l2 6-2 2 2 2-2 6h2l4-4c5 1 10-1 13-4zm-7 1.8a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6z"/>');
-const PROP = ico('<path d="M3 10h5l3-6h2l-1 6h6l2-3h1.5L21 12l.5 5H20l-2-3h-6l1 6h-2l-3-6H3c-2 0-2-4 0-4z"/><path d="M22.4 8h1.2v8h-1.2z"/>');
+const PROP = ico('<path transform="matrix(-1 0 0 1 23.5 0)" d="M3 10h5l3-6h2l-1 6h6l2-3h1.5L21 12l.5 5H20l-2-3h-6l1 6h-2l-3-6H3c-2 0-2-4 0-4z"/><path d="M22.6 8h1.2v8h-1.2z"/>'); // mũi và cánh quạt ở bên phải: bay từ trái sang phải
 const UMB = ico('<path d="M12 3C6.5 3 2.5 7 2 12h4c.4-1 1.4-1 2 0h3v6c0 2-3 2-3 0H6c0 4.5 7 4.5 7 0v-6h3c.6-1 1.6-1 2 0h4c-.5-5-4.5-9-10-9z"/>');
 const SAND = ico('<path d="M6 2h12v2h-1c0 4-2 6-4 8 2 2 4 4 4 8h1v2H6v-2h1c0-4 2-6 4-8-2-2-4-4-4-8H6zm3 2c0 3 1.5 4.5 3 6 1.5-1.5 3-3 3-6z"/>');
 const BOLT = ico('<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>');
@@ -237,7 +237,7 @@ export function ticketHtml(s) {
   const k = kindOf(s), K = KINDS[k];
   const code = k === 'l3' ? qr(s.date) : k === 'l4' ? '<span class="bp-wax gt">L</span>' + bars(s.date + 'LAME') : bars(s.date + 'LAME');
   return `<div class="bp-main">${deco(k)}
-      <div class="bp-head"><span class="bp-brand">${PLANE}<span class="gt">LAME AIR</span></span><span class="bp-tag">${K.badge}<span class="gt">${K.tag}</span></span></div>
+      <div class="bp-head"><span class="bp-brand">${PLANE}<span class="gt">AVION</span></span><span class="bp-tag">${K.badge}<span class="gt">${K.tag}</span></span></div>
       <div class="bp-body">
         <div class="bp-route">
           <div class="bp-end"><b class="gt">${at(s.from, s.fromH)}</b><small>Mở app lần đầu</small></div>

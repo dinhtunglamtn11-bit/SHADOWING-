@@ -17,9 +17,15 @@ export const joiner = lang => (lang === 'zh' || lang === 'ja' ? '' : ' ');
 export const blanksOf = q => q.parts.filter(p => typeof p !== 'string');
 export const fullOf = (q, lang) => {
   if (q.kind === 'fill' || q.kind === 'cloze') return q.parts.map(p => (typeof p === 'string' ? p : p.a[0])).join('');
-  if (q.kind === 'order') return q.answers[0].join(joiner(lang));
+  if (q.kind === 'order') return q.answers[0].join(q.lines ? ' ' : joiner(lang));
   return q.listen || '';
 };
+// hội thoại: bỏ tên người nói khi đọc, thêm dấu ngắt để máy đọc có nghỉ giữa các lời
+const who = /^\s*([^\s:：|]{1,10})\s*[:：]\s*/;
+export const dialogSpeech = (lines, lang) => lines.map(l => { const t = l.replace(who, '').trim(); return /[。？！.?!…]$/.test(t) ? t : t + (lang === 'zh' || lang === 'ja' ? '。' : '.'); }).join(' ');
+export const dialogHtml = (lines, lang, bcp) => `<div class="dlgbox" lang="${bcp}">${lines.map(l => { const m = l.match(who); return `<div class="dlgline">${m ? `<b>${esc(m[1])}</b>` : ''}<span>${sayable(m ? l.slice(m[0].length) : l, lang)}</span></div>`; }).join('')}</div>`;
+export const passageHtml = (text, lang, bcp) => `<div class="pasbox" lang="${bcp}">${text.split('\n').map(p => `<p>${sayable(p, lang)}</p>`).join('')}</div>`;
+export const talkOf = (q, lang) => (q.dialog ? dialogSpeech(q.dialog, lang) : q.listen);
 
 // Nội dung thẻ ôn cho một câu sai
 export function cardOf(q, lang) {
@@ -31,10 +37,15 @@ export function cardOf(q, lang) {
   if (q.kind === 'type') return { front: q.prompt || q.listen, back: [q.listen ? '' : q.answers.join(' / '), ...ex] };
   if (q.kind === 'fill' || q.kind === 'cloze') return { front: fullOf(q, lang), back: [q.hint, ...ex] };
   if (q.kind === 'order') return { front: fullOf(q, lang), back: [q.hint, ...ex] };
+  if (q.kind === 'match') return { front: q.pairs.map(p => p.a).join(' · '), back: [q.pairs.map(p => `${p.a} = ${p.b}`).join('; ')] };
+  if (q.kind === 'chain') return { front: q.prompt, back: [q.steps.map(s => s.options.find(o => o.ok).t).join(' → '), ...ex] };
   return null;
 }
 
 function summaryText(q, lang) {
+  if (q.kind === 'match') return 'Ghép cặp: ' + q.prompt;
+  if (q.kind === 'chain') return '💬 ' + q.prompt;
+  if (q.tag === 'dlisten') return '🎧 ' + q.prompt;
   if (q.kind === 'fill' || q.kind === 'cloze') return q.parts.map(p => (typeof p === 'string' ? p : `[${p.a[0]}]`)).join('');
   if (q.kind === 'order') return fullOf(q, lang);
   if (q.listen) return '🔊 ' + (q.kind === 'type' ? q.listen : q.options.find(o => o.ok).t);
@@ -45,6 +56,8 @@ export const reshuffle = q => {
   const rnd = rngOf('r' + Date.now() + Math.random());
   if (q.options) return { ...q, options: shuffle(q.options, rnd) };
   if (q.bank) return { ...q, bank: shuffle(q.bank, rnd) };
+  if (q.kind === 'match') return { ...q, left: shuffle(q.left, rnd), right: shuffle(q.right, rnd) };
+  if (q.kind === 'chain') return { ...q, steps: q.steps.map(s => ({ ...s, options: shuffle(s.options, rnd) })) };
   return q;
 };
 
@@ -57,11 +70,14 @@ export function runQuiz(box0, o) {
   let S = null;
   const me = { get S() { return S; }, get box() { return box; } };
   const begin = qs => { S = { qs, i: 0, res: [], st: [], done: false }; cur = me; draw(); };
-  const stOf = (q, i) => (S.st[i] ??= q.kind === 'multi' ? { picks: [] } : q.kind === 'order' ? { placed: [] } : { slots: blanksOf(q).map(() => null), focus: null });
+  const stOf = (q, i) => (S.st[i] ??= q.kind === 'multi' ? { picks: [] } : q.kind === 'order' ? { placed: [] } : q.kind === 'match' ? { done: [], sel: null, miss: 0, bad: null }
+    : q.kind === 'chain' ? { step: 0, picks: [] } : { slots: blanksOf(q).map(() => null), focus: null });
 
   function promptOf(q) {
     if (q.kind === 'mc') {
       if (q.listen) return `<div class="qlabel">${esc(q.label)}</div>${listenRow()}`;
+      if (q.passage) return `<div class="qlabel">${esc(q.label)}</div>${passageHtml(q.passage, L, bcp)}<div class="qtext" lang="${bcp}">${sayable(q.prompt, L)}</div>`;
+      if (q.dialog) return `<div class="qlabel">${esc(q.label)}</div>${listenRow()}${S.res[S.i] != null ? dialogHtml(q.dialog, L, bcp) : ''}<div class="qtext" lang="${bcp}">${sayable(q.prompt, L)}</div>`;
       return `<div class="qlabel">${esc(q.label || 'Chọn đáp án đúng')}</div><div class="qtext" lang="${bcp}">${q.sayPrompt || !q.label ? sayable(q.prompt, L) : esc(q.prompt)}</div>`;
     }
     if (q.kind === 'multi') return `<div class="qlabel">Chọn TẤT CẢ đáp án đúng (có ${q.options.filter(o => o.ok).length} đáp án đúng)</div><div class="qtext" lang="${bcp}">${sayable(q.prompt, L)}</div>`;
@@ -99,12 +115,38 @@ export function runQuiz(box0, o) {
       if (!answered) body += '<div class="row"><button class="btn primary" id="msSubmit">Trả lời</button></div>';
       else if (!r.ok) body += `<div class="dim">Đáp án: ${blanksOf(q).map(p => sayable(p.a[0], L) + (p.a.length > 1 ? ' <small>(hoặc ' + esc(p.a.slice(1).join(' / ')) + ')</small>' : '')).join(' · ')}</div>`;
     } else if (q.kind === 'order') {
-      const st = stOf(q, i), used = new Set(st.placed), by = id => q.bank.find(b => b.id === id);
-      body += `<div class="qlabel">Sắp xếp các từ thành câu có nghĩa</div>${q.hint ? `<div class="dim">Gợi ý: <span class="qhint">${esc(q.hint)}</span></div>` : ''}` +
-        `<div class="ordzone ${answered ? (r.ok ? 'okz' : 'badz') : ''}" data-drop="zone" lang="${bcp}">${st.placed.length ? st.placed.map(id => chip(by(id), 'in', answered)).join('') : '<span class="dim ph">Bấm hoặc kéo các từ xuống đây</span>'}</div>` +
-        `<div class="ordbank" data-drop="bank" lang="${bcp}">${q.bank.filter(b => !used.has(b.id)).map(b => chip(b, '', answered)).join('')}</div>`;
+      const st = stOf(q, i), used = new Set(st.placed), by = id => q.bank.find(b => b.id === id), ln = q.lines ? ' lines' : '';
+      body += `<div class="qlabel">${q.lines ? 'Sắp xếp các câu thành đoạn văn đúng thứ tự' : 'Sắp xếp các từ thành câu có nghĩa'}</div>${q.hint ? `<div class="dim">Gợi ý: <span class="qhint">${esc(q.hint)}</span></div>` : ''}` +
+        `<div class="ordzone${ln} ${answered ? (r.ok ? 'okz' : 'badz') : ''}" data-drop="zone" lang="${bcp}">${st.placed.length ? st.placed.map(id => chip(by(id), 'in', answered)).join('') : `<span class="dim ph">Bấm hoặc kéo các ${q.lines ? 'câu' : 'từ'} xuống đây</span>`}</div>` +
+        `<div class="ordbank${ln}" data-drop="bank" lang="${bcp}">${q.bank.filter(b => !used.has(b.id)).map(b => chip(b, '', answered)).join('')}</div>`;
       if (!answered) body += '<div class="row"><button class="btn primary" id="msSubmit">Kiểm tra</button><button class="btn" id="exReset">↺ Xếp lại</button></div>';
-      else if (!r.ok) body += `<div class="dim">Đáp án: ${esc(q.answers.map(a => a.join(J)).join('  /  '))}</div>`;
+      else if (!r.ok) body += q.lines ? `<div class="dim">Thứ tự đúng:</div><ol class="seqans" lang="${bcp}">${q.answers[0].map(t => `<li>${sayable(t, L)}</li>`).join('')}</ol>` : `<div class="dim">Đáp án: ${esc(q.answers.map(a => a.join(J)).join('  /  '))}</div>`;
+    } else if (q.kind === 'match') {
+      const st = stOf(q, i), done = new Set(answered ? q.pairs.map((_, k) => k) : st.done);
+      const cell = (side, k) => {
+        const p = q.pairs[k], on = st.sel && st.sel.side === side && st.sel.k === k, bad = st.bad && st.bad[side] === k;
+        return `<button class="mtc ${done.has(k) ? 'ok' : bad ? 'bad' : on ? 'sel' : ''}" data-mt="${side}" data-k="${k}" ${done.has(k) || answered ? 'disabled' : ''} ${side === 'a' ? `lang="${bcp}"` : ''}>${side === 'a' ? `${esc(p.a)}${p.pron ? `<small>${esc(p.pron)}</small>` : ''}` : esc(p.b)}</button>`;
+      };
+      body += `<div class="qlabel">Ghép mỗi từ với nghĩa đúng (bấm một ô bên trái rồi một ô bên phải)</div>` +
+        `<div class="mtgrid"><div class="mtcol">${q.left.map(k => cell('a', k)).join('')}</div><div class="mtcol">${(answered ? q.left : q.right).map(k => cell('b', k)).join('')}</div></div>` +
+        (answered ? `<div class="dim">${r.miss ? `Ghép nhầm ${r.miss} lần` : 'Không ghép nhầm lần nào'}</div>` : `<div class="dim">Đã ghép ${st.done.length}/${q.pairs.length}${st.miss ? ` · nhầm ${st.miss} lần` : ''}</div>`);
+    } else if (q.kind === 'chain') {
+      const st = stOf(q, i), upto = answered ? q.steps.length : st.step;
+      let talk = '';
+      for (let s = 0; s < q.steps.length; s++) {
+        const step = q.steps[s], right = step.options.findIndex(o => o.ok);
+        if (s > upto) break;
+        if (step.them) talk += `<div class="bub them" lang="${bcp}">${sayable(step.them, L)}</div>`;
+        if (s < st.picks.length) talk += `<div class="bub me ok" lang="${bcp}">${sayable(step.options[st.picks[s]].t, L)}</div>`;
+        else if (answered) {
+          if (s === r.reached && r.wrong != null) talk += `<div class="bub me bad" lang="${bcp}"><s>${esc(step.options[r.wrong].t)}</s></div>`;
+          talk += `<div class="bub me miss" lang="${bcp}">${sayable(step.options[right].t, L)}${step.explain ? `<small>${esc(step.explain)}</small>` : ''}</div>`;
+        }
+      }
+      if (answered && q.end) talk += `<div class="bub them" lang="${bcp}">${sayable(q.end, L)}</div>`;
+      body += `<div class="qlabel">Chọn câu đáp hợp lý để hội thoại tiếp diễn${answered ? '' : ` · lượt ${st.step + 1}/${q.steps.length}`}</div><div class="chat">${talk}</div>`;
+      if (answered) body += `<div class="dim">Đúng ${r.reached}/${q.steps.length} lượt${r.ok ? '' : ': chọn sai một lượt là hỏng cả đoạn hội thoại'}</div>`;
+      else body += `<div class="qopts">${q.steps[st.step].options.map((op, k) => `<button class="qopt" data-c="${k}" lang="${bcp}"><i>${k + 1}</i><span>${esc(op.t)}</span></button>`).join('')}</div>`;
     } else if (q.kind === 'cloze') {
       const st = stOf(q, i), used = new Set(st.slots.filter(x => x != null)); let b = 0;
       body += `<div class="qlabel">Kéo các từ vào chỗ trống (hoặc bấm từ rồi bấm chỗ trống)</div><div class="qtext clz" lang="${bcp}">${q.parts.map(p => {
@@ -141,11 +183,39 @@ export function runQuiz(box0, o) {
       if (k < inputs.length - 1) inputs[k + 1].focus(); else submit();
     }));
     $('#msNext', box)?.addEventListener('click', () => { S.i++; draw(); });
-    $('#msListenBtn', box)?.addEventListener('click', () => say(q.listen, bcp));
-    $('#msSlowBtn', box)?.addEventListener('click', () => say(q.listen, bcp, 0.55));
-    if (q.listen && !answered) setTimeout(() => { if (S.qs[S.i] === q && box.isConnected) say(q.listen, bcp); }, 250);
+    $('#msListenBtn', box)?.addEventListener('click', () => say(talkOf(q, L), bcp));
+    $('#msSlowBtn', box)?.addEventListener('click', () => say(talkOf(q, L), bcp, 0.55));
+    // nghe: tự đọc khi mới vào câu (hội thoại chỉ tự đọc ở câu đầu của đoạn)
+    if ((q.listen || (q.dialog && (i === 0 || qs[i - 1].grp !== q.grp))) && !answered) setTimeout(() => { if (S.qs[S.i] === q && box.isConnected) say(talkOf(q, L), bcp); }, 250);
     if (!answered) autoFocus(inputs[0]);
     if (!answered && (q.kind === 'order' || q.kind === 'cloze')) wire(q);
+    if (!answered && q.kind === 'match') $$('[data-mt]', box).forEach(b => b.onclick = () => matchTap(q, b.dataset.mt, +b.dataset.k));
+    if (!answered && q.kind === 'chain') $$('[data-c]', box).forEach(b => b.onclick = () => chainPick(q, +b.dataset.c));
+  }
+
+  // ---------- ghép cặp ----------
+  function matchTap(q, side, k) {
+    const st = stOf(q, S.i);
+    if (side === 'a') say(q.pairs[k].a, bcp);
+    if (!st.sel || st.sel.side === side) { st.sel = st.sel && st.sel.side === side && st.sel.k === k ? null : { side, k }; draw(); return; }
+    if (st.sel.k === k) {
+      st.done.push(k); st.sel = null;
+      if (st.done.length === q.pairs.length) { finish(st.miss === 0, { miss: st.miss }); return; }
+    } else {
+      st.miss++;
+      st.bad = { [st.sel.side]: st.sel.k, [side]: k }; st.sel = null;
+      setTimeout(() => { if (st.bad && S.qs[S.i] === q) { st.bad = null; draw(); } }, 450);
+    }
+    draw();
+  }
+  // ---------- hội thoại nối tiếp: chọn sai một lượt là dừng, các lượt sau tính sai ----------
+  function chainPick(q, k) {
+    const st = stOf(q, S.i), step = q.steps[st.step];
+    if (step.options[k].ok) {
+      st.picks.push(k); st.step++;
+      if (st.step >= q.steps.length) { finish(true, { reached: q.steps.length }); return; }
+      draw();
+    } else finish(false, { reached: st.step, wrong: k });
   }
 
   // ---------- chạm / kéo thả cho sắp xếp câu và điền khuyết ----------
@@ -163,7 +233,7 @@ export function runQuiz(box0, o) {
   }
   function grab(e, chip, q, st) {
     const id = +chip.dataset.b;
-    grabChip(e, chip, () => tap(q, st, id, chip), (el, x) => drop(q, st, id, el, x));
+    grabChip(e, chip, () => tap(q, st, id, chip), (el, x, y) => drop(q, st, id, el, x, y));
   }
   function tap(q, st, id, chip) {
     const placed = !!chip.closest('.ordzone, .slot');
@@ -178,7 +248,7 @@ export function runQuiz(box0, o) {
     }
     draw();
   }
-  function drop(q, st, id, el, x) {
+  function drop(q, st, id, el, x, y) {
     if (q.kind === 'order') {
       const zone = el?.closest('.ordzone');
       if (zone) {
@@ -187,7 +257,7 @@ export function runQuiz(box0, o) {
         let at = st.placed.length;
         if (t && t.dataset.b != null) {
           const j = st.placed.indexOf(+t.dataset.b), r = t.getBoundingClientRect();
-          if (j >= 0) at = x < r.left + r.width / 2 ? j : j + 1;
+          if (j >= 0) at = (q.lines ? y < r.top + r.height / 2 : x < r.left + r.width / 2) ? j : j + 1; // câu xếp dọc: so theo chiều cao
         }
         st.placed.splice(at, 0, id);
       } else if (el?.closest('.ordbank')) st.placed = st.placed.filter(v => v !== id);
@@ -277,5 +347,6 @@ document.addEventListener('keydown', e => {
     if (q.kind === 'multi' && +e.key <= q.options.length) $$('[data-m]', box)[+e.key - 1]?.click();
     else if (q.kind === 'mc' && +e.key <= q.options.length) $$('[data-o]', box)[+e.key - 1]?.click();
     else if (q.kind === 'tf' && (e.key === '1' || e.key === '2')) $$('[data-tf]', box)[+e.key - 1]?.click();
+    else if (q.kind === 'chain') $$('[data-c]', box)[+e.key - 1]?.click();
   } else if (e.key === 'Enter' && (q.kind === 'order' || q.kind === 'cloze' || q.kind === 'multi')) $('#msSubmit', box)?.click();
 });

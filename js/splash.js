@@ -12,6 +12,7 @@
   const cfg = json('splashCfg'), ui = json('ui');
   const still = ui.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const phone = innerWidth < 640;
+  window.__splashFirst = first && !still; // lần đầu trong ngày: app đợi bảng giờ bay lật xong mới nạp, để hoạt cảnh không bị giật
 
   // ---------- câu cuối bảng: mỗi ngày một câu ----------
   const days = Math.max(0, +cfg.streak || 0);
@@ -34,21 +35,32 @@
   const quiet = ls('muteAll') === '1' || cfg.sfx === 0;
   const vol = cfg.vol == null ? 0.6 : +cfg.vol;
   let ac = null, out = null;
-  function audio() {
-    if (quiet || !vol) return false;
+  // Bật bộ phát âm thanh tốn gần 100 ms, làm khựng hình nếu bật giữa hoạt cảnh. Trình duyệt cũng chỉ cho kêu sau khi
+  // người dùng chạm, nên chỉ bật đúng lúc chạm (lúc đó cửa mở bằng hiệu ứng chạy riêng, không bị khựng).
+  function makeAc() {
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return false;
-    if (!ac) { ac = new AC(); out = ac.createGain(); out.gain.value = Math.min(1, vol * 1.1); out.connect(ac.destination); }
+    if (ac || !AC) return;
+    ac = new AC(); out = ac.createGain(); out.gain.value = Math.min(1, vol * 1.1); out.connect(ac.destination);
+  }
+  function audio(now) {
+    if (quiet || !vol) return false;
+    if (!window.AudioContext && !window.webkitAudioContext) return false;
+    if (!ac) { if (now) makeAc(); else return false; }
     if (ac.state === 'suspended') ac.resume().catch(() => {});
     return ac.state === 'running';
   }
+  // Tiếng ồn: tạo MỘT đoạn nhiễu trắng 2 giây rồi dùng lại, độ to lên xuống bằng đường cong âm lượng.
+  // (Trước đây mỗi tiếng lật chữ / gió máy bay tính lại hàng trăm nghìn mẫu, làm khựng hình lúc mở intro và lúc mở cửa.)
+  let base = null;
+  const curve = (swell, v) => Float32Array.from({ length: 32 }, (_, i) => { const x = i / 31; return v * (swell ? Math.sin(Math.PI * x) : Math.pow(1 - x, 2)); });
   function noise(d, f, v, delay = 0, swell = false, to = 0, q = 1.2) {
     if (!audio()) return;
-    const n = Math.floor(ac.sampleRate * d), b = ac.createBuffer(1, n, ac.sampleRate), x = b.getChannelData(0), t = ac.currentTime + delay;
-    for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (swell ? Math.sin(Math.PI * i / n) : Math.pow(1 - i / n, 2));
-    const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
-    s.buffer = b; fl.type = 'bandpass'; fl.frequency.setValueAtTime(f, t); if (to) fl.frequency.exponentialRampToValueAtTime(to, t + d); fl.Q.value = q; g.gain.value = v;
-    s.connect(fl); fl.connect(g); g.connect(out); s.start(t);
+    if (!base) { const n = ac.sampleRate * 2; base = ac.createBuffer(1, n, ac.sampleRate); const x = base.getChannelData(0); for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1; }
+    const t = ac.currentTime + delay, s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = base; s.loop = true;
+    fl.type = 'bandpass'; fl.frequency.setValueAtTime(f, t); if (to) fl.frequency.exponentialRampToValueAtTime(to, t + d); fl.Q.value = q;
+    g.gain.value = 0; g.gain.setValueCurveAtTime(curve(swell, v), t, Math.max(0.01, d));
+    s.connect(fl); fl.connect(g); g.connect(out); s.start(t, Math.random() * 1.5); s.stop(t + d + 0.05);
   }
   function bell(f, delay, d, v) {
     if (!audio()) return;
@@ -87,6 +99,7 @@
 .sp-pg{position:absolute;left:0;top:46px;height:6px;width:0;background:#f0b429;box-shadow:0 0 8px #f0b429}
 .sp-lm{position:absolute;left:0;top:-2px;width:56px;height:48px}
 .sp-leg{animation:spLg .28s steps(2) infinite}.sp-leg2{animation:spLg .28s steps(2) infinite reverse}
+.sp-f1{animation:spFa 58ms linear}.sp-f2{animation:spFb 58ms linear}@keyframes spFa{from{transform:scaleY(.12)}}@keyframes spFb{from{transform:scaleY(.12)}}
 .sp-tw{animation:spBk 1.6s ease-in-out infinite}.sp-rl{animation:spBk .7s steps(2) infinite}
 .sp-cl{animation:spDr 18s ease-in-out infinite alternate}
 @keyframes spBk{50%{opacity:.15}}@keyframes spLg{50%{transform:translateY(-3px)}}@keyframes spDr{from{transform:translateX(-30px)}to{transform:translateX(90px)}}
@@ -155,6 +168,48 @@
       <div class="sp-mid"><div class="sp-board"><div class="sp-bh"><span>DEPARTURES</span><span class="sp-clk"></span></div></div></div>
       <div class="sp-floor"><s></s><div class="sp-pg"></div><div class="sp-lm">${lame}</div></div></div>
     <div class="sp-door"><i><u></u></i><i><u></u></i></div><div class="sp-flare"></div>`;
+  splitSky();
+
+  // Cảnh nền tĩnh (trời, mặt trời / trăng, thành phố, tháp, đường băng) vẽ MỘT lần thành ảnh. Chỉ những thứ chuyển động
+  // (sao, đèn, mây, xe, máy bay xa, người vẫy) nằm ở lớp SVG mỏng phía trên, gom sao và đèn nhấp nháy thành vài nhóm:
+  // máy yếu không phải vẽ lại cả cảnh mấy trăm hình mỗi khung hình.
+  function splitSky() {
+    const live = root.querySelector('svg.sp-sky');
+    if (!live || !window.XMLSerializer) return;
+    try {
+      const MOVING = '.sp-tw,.sp-rl,.sp-cl,.sp-bob,.sp-fw,.sp-sh,.sp-blink,.sp-far,.sp-cart,.sp-dash';
+      const isMoving = n => n.matches?.(MOVING) || !!n.querySelector?.('animateTransform');
+      const roots = [];
+      const walk = (n, tf) => {
+        for (const c of [...n.children]) {
+          if (isMoving(c) && (c.matches(MOVING) || c.tagName === 'g')) roots.push({ n: c, tf });
+          else walk(c, c.getAttribute('transform') ? [...tf, c.getAttribute('transform')] : tf);
+        }
+      };
+      walk(live, []);
+      // bản tĩnh: đánh dấu mọi thứ chuyển động TRƯỚC khi sao chép, rồi xóa chúng trên bản sao
+      roots.forEach((r, i) => r.n.setAttribute('data-mv', i));
+      const stat = live.cloneNode(true);
+      stat.querySelectorAll('[data-mv]').forEach(n => n.remove());
+      stat.removeAttribute('class');
+      // lớp chuyển động: giữ thứ tự, bọc lại phép dời của nhóm cha (tháp, cú mèo…)
+      const NS = 'http://www.w3.org/2000/svg', frag = document.createDocumentFragment();
+      const tw = [0, 1, 2].map(k => { const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'sp-tw'); g.style.animationDelay = (k * 0.55) + 's'; return g; });
+      const rl = [0, 1].map(k => { const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'sp-rl'); g.style.animationDelay = (k * 0.35) + 's'; return g; });
+      roots.forEach(({ n, tf }) => {
+        n.removeAttribute('data-mv');
+        const simple = !tf.length && !n.children.length; // một chấm sao / ô cửa / bóng đèn: gom vào nhóm nhấp nháy chung
+        if (simple && n.classList.contains('sp-tw')) { const k = Math.round(parseFloat(n.style.animationDelay || 0) / 0.55) % 3; n.removeAttribute('class'); n.removeAttribute('style'); tw[k].append(n); return; }
+        if (simple && n.classList.contains('sp-rl') && n.tagName === 'circle') { const k = Math.round(parseFloat(n.style.animationDelay || 0) / 0.12) % 2; n.removeAttribute('class'); n.removeAttribute('style'); rl[k].append(n); return; }
+        if (tf.length) { const g = document.createElementNS(NS, 'g'); g.setAttribute('transform', tf.join(' ')); g.append(n); frag.append(g); } else frag.append(n);
+      });
+      const img = new Image();
+      img.className = 'sp-sky'; img.alt = ''; img.decoding = 'sync';
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(stat));
+      live.replaceChildren(...tw, ...rl, frag);
+      live.before(img);
+    } catch (err) { /* lỗi thì giữ nguyên cảnh SVG đầy đủ như cũ */ }
+  }
 
   const q = s => root.querySelector(s), board = q('.sp-board');
   const timers = [], at = (ms, f) => timers.push(setTimeout(f, ms));
@@ -168,15 +223,30 @@
   function set(list, text, color, delay, spin = 4, silent = false) {
     const ch = [...text.toUpperCase().padEnd(list.length).slice(0, list.length)];
     if (still) { list.forEach((c, i) => { c.textContent = ch[i].trim(); c.style.color = color; }); return; }
+    const t0 = performance.now() + delay;
+    flips.splice(0, fp); fp = 0;
     list.forEach((c, i) => {
       const n = spin + (i % 3);
-      for (let k = 0; k <= n; k++) at(delay + i * 34 + k * 60, () => {
-        c.textContent = k === n ? ch[i].trim() : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[(Math.random() * 36) | 0];
-        c.style.color = k === n ? color : '#8f93c8';
-        anim(c, [{ transform: 'scaleY(.12)' }, { transform: 'scaleY(1)' }], { duration: 58 });
-        if (!silent) clack();
-      });
+      for (let k = 0; k <= n; k++) flips.push({ t: t0 + i * 34 + k * 60, c, ch: k === n ? ch[i].trim() : null, col: k === n ? color : '#8f93c8', silent });
     });
+    flips.sort((a, b) => a.t - b.t);
+    if (!flipRaf) flipRaf = requestAnimationFrame(flipTick);
+  }
+  // Mọi ô lật chung MỘT vòng vẽ theo khung hình (trước đây mỗi lần lật một hẹn giờ + một hiệu ứng riêng: hơn 1.200 cái).
+  // Máy chậm bị lỡ khung thì mỗi ô chỉ vẽ lần lật mới nhất, không dồn việc.
+  const flips = []; let fp = 0, flipRaf = 0;
+  function flipTick(now) {
+    flipRaf = 0;
+    if (leaving) { flips.length = 0; fp = 0; return; }
+    const due = new Map(); let sound = false;
+    while (fp < flips.length && flips[fp].t <= now) { const f = flips[fp++]; due.set(f.c, f); if (!f.silent) sound = true; }
+    due.forEach(f => {
+      f.c.textContent = f.ch ?? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[(Math.random() * 36) | 0];
+      f.c.style.color = f.col;
+      const a = f.c.classList.contains('sp-f1'); f.c.classList.toggle('sp-f1', !a); f.c.classList.toggle('sp-f2', a); // đổi qua lại hai lớp để hiệu ứng lật chạy lại
+    });
+    if (sound) clack();
+    if (fp < flips.length) flipRaf = requestAnimationFrame(flipTick); else { flips.length = 0; fp = 0; }
   }
 
   const hdr = document.createElement('div'); hdr.className = 'sp-hdr';
@@ -255,7 +325,7 @@
     if (still) { remove(); return; }
     const sc = q('.sp-sc'), door = q('.sp-door'), [l, r] = door.children, flare = q('.sp-flare');
     door.style.display = 'block';
-    noise(0.4, 260, 0.28, 0, true, 700);
+    setTimeout(() => { audio(true); noise(0.4, 260, 0.28, 0, true, 700); }, 0);
     const shut = { duration: 340, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'both' };
     anim(l, [{ transform: 'translateX(-101%)' }, { transform: 'none' }], shut); anim(r, [{ transform: 'translateX(101%)' }, { transform: 'none' }], shut);
     // dùng hẹn giờ riêng: các hẹn giờ của hoạt cảnh đã bị hủy
@@ -270,10 +340,9 @@
     }, 620);
   }
   function tap() {
-    audio();
-    if (first && !complete) return; // lần đầu trong ngày: xem hết đã
-    if (!ready) { wanted = true; return; }
-    open();
+    if (first && !complete) { audio(true); return; } // lần đầu trong ngày: xem hết đã (chạm sớm thì bật sẵn âm thanh)
+    if (!ready) { audio(true); wanted = true; return; }
+    open(); // cửa đóng ngay, âm thanh bật ngay sau đó để hình không phải chờ
   }
   function onKey(e) {
     e.stopPropagation();

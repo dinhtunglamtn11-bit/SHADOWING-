@@ -84,7 +84,7 @@ function renderHome() {
     ${off ? `<div class="dim">${off} thẻ thuộc thư mục chưa tick “Đang học” nên không đưa ra ôn (tick ở mục Đang học).</div>` : ''}
     ${n ? `<label class="dim"><input type="checkbox" id="rvListen" ${prefs.cardListen ? 'checked' : ''}> Chế độ nghe: ẩn chữ ở mặt trước, nghe câu rồi nhớ lại (cần video có file trong máy)</label>
     <div class="row"><button class="btn primary big" id="rvStart">▶ Bắt đầu ôn</button></div>` :
-    `<div class="dim">Muốn thêm thẻ: ở màn 🎧 Học bấm <b>📒 Lưu câu</b>, hoặc thêm tay ở mục <b>Sổ thẻ</b>. Câu bạn chép hoặc nói sai nhiều cũng tự vào đây.</div>`}
+    `<div class="dim">Muốn thêm thẻ: khi xem video bấm <b>🔖 Lưu câu</b>, hoặc thêm tay ở mục <b>Sổ thẻ</b>. Câu bạn chép hoặc nói sai nhiều cũng tự vào đây.</div>`}
     ${hard ? `<div class="row"><button class="btn" id="rvHard">🧗 Thẻ khó (${hard})</button></div><div class="dim">Thẻ bạn đã quên từ 3 lần trở lên. Nhớ được 3 lần liền thì thẻ rời nhóm này.</div>` : ''}
   </div>`;
   $('#rvDeck')?.addEventListener('change', e => { setDeckFilter(e.target.value); renderHome(); });
@@ -179,7 +179,7 @@ function renderDeck() {
       <div class="row"><button class="btn primary" id="dkSave">Lưu thẻ</button><button class="btn" id="dkCancel">Hủy</button></div>
     </div>
     <div class="cards">${list.length ? list.map(c => `<div class="card" style="cursor:default"><div class="ci"><b lang="${langInfo(c.lang).bcp}" style="white-space:normal">${sayable(c.front, c.lang)}</b><span class="dim">${esc((c.back || []).join(' · '))}</span><span class="dim">${c.weak ? '<span class="bad">câu yếu</span> · ' : ''}${when(c)}${c.title ? ' · ' + esc(c.title) : ''}</span>${decks.list(lang).length ? `<select class="dkmove" data-move="${c.id}" title="Chuyển sang mục khác">${decks.options(lang, decks.exists(c.deck) ? c.deck : '')}</select>` : ''}</div><button class="btn" data-del="${c.id}" title="Xóa thẻ">🗑</button></div>`).join('')
-      : `<div class="empty">${f === '*' ? 'Chưa có thẻ nào. Bấm “＋ Thêm thẻ”, hoặc ở màn 🎧 Học bấm “📒 Lưu câu”.' : 'Thư mục này chưa có thẻ nào.'}</div>`}</div>
+      : `<div class="empty">${f === '*' ? 'Chưa có thẻ nào. Bấm “＋ Thêm thẻ”, hoặc khi xem video bấm “🔖 Lưu câu”.' : 'Thư mục này chưa có thẻ nào.'}</div>`}</div>
     ${all.length > list.length ? `<div class="row c"><button class="btn" id="dkMore">▼ Hiện thêm ${Math.min(60, all.length - list.length)} thẻ (còn ${all.length - list.length})</button></div>` : ''}`;
   $('#dkMore')?.addEventListener('click', () => { deckN += 60; const y = scrollY; renderDeck(); scrollTo(0, y); });
   const choose = v => { setDeckFilter(v); deckN = 60; renderDeck(); };

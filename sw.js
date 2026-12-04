@@ -1,6 +1,6 @@
 // Service worker: vÃ¡Â»Â app (Ã„â€˜ÃƒÂºng danh sÃƒÂ¡ch SHELL) lÃ¡ÂºÂ¥y tÃ¡Â»Â« bÃ¡Â»â„¢ nhÃ¡Â»â€º Ã„â€˜Ã¡Â»â€¡m ngay (mÃ¡Â»Å¸ app tÃ¡Â»Â©c thÃƒÂ¬, khÃƒÂ´ng chÃ¡Â»Â mÃ¡ÂºÂ¡ng) vÃƒÂ  luÃƒÂ´n cÃƒÂ¹ng MÃ¡Â»ËœT phiÃƒÂªn bÃ¡ÂºÂ£n (bÃ¡Â»â„¢ nhÃ¡Â»â€º Ã„â€˜Ã¡Â»â€¡m Ã„â€˜Ã†Â°Ã¡Â»Â£c tÃ¡ÂºÂ¡o nguyÃƒÂªn khÃ¡Â»â€˜i khi cÃƒÂ i;
 // thiÃ¡ÂºÂ¿u mÃ¡Â»â„¢t file trÃƒÂªn mÃƒÂ¡y chÃ¡Â»Â§ thÃƒÂ¬ bÃ¡ÂºÂ£n mÃ¡Â»â€ºi khÃƒÂ´ng cÃƒÂ i, app giÃ¡Â»Â¯ nguyÃƒÂªn bÃ¡ÂºÂ£n cÃ…Â© nhÃ¡ÂºÂ¥t quÃƒÂ¡n). CÃƒÂ¡c yÃƒÂªu cÃ¡ÂºÂ§u cÃƒÂ²n lÃ¡ÂºÂ¡i Ã†Â°u tiÃƒÂªn mÃ¡ÂºÂ¡ng, mÃ¡ÂºÂ¥t mÃ¡ÂºÂ¡ng thÃƒÂ¬ dÃƒÂ¹ng bÃ¡ÂºÂ£n Ã„â€˜ÃƒÂ£ lÃ†Â°u.
-const CACHE = 'shadowing-v313';
+const CACHE = 'shadowing-v316';
 const DICT_CACHE = 'shadowing-dict'; // tÃ¡Â»Â« Ã„â€˜iÃ¡Â»Æ’n ~9 MB: giÃ¡Â»Â¯ riÃƒÂªng Ã„â€˜Ã¡Â»Æ’ khÃƒÂ´ng bÃ¡Â»â€¹ xÃƒÂ³a mÃ¡Â»â€”i lÃ¡ÂºÂ§n cÃ¡ÂºÂ­p nhÃ¡ÂºÂ­t app
 const SHELL = [
   './', 'index.html', 'styles.css', 'pixel.css', 'exnews.css', 'tealab.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
@@ -14,7 +14,25 @@ const netFirst = (req, url) => fetch(req, url.origin === location.origin ? { cac
   .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; })
   .catch(() => caches.match(req).then(r => r || caches.match('index.html')));
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'no-cache' })))).then(() => c.put('__installed', new Response('1'))))); // dÃ¡ÂºÂ¥u hiÃ¡Â»â€¡u cÃƒÂ i Ã„â€˜Ã¡Â»Â§: trang dÃƒÂ¹ng nÃƒÂ³ Ã„â€˜Ã¡Â»Æ’ biÃ¡ÂºÂ¿t bÃ¡ÂºÂ£n mÃ¡Â»â€ºi Ã„â€˜ÃƒÂ£ cÃƒÂ i xong; // hÃ¡Â»Âi lÃ¡ÂºÂ¡i mÃƒÂ¡y chÃ¡Â»Â§ tÃ¡Â»Â«ng file (ETag: file khÃƒÂ´ng Ã„â€˜Ã¡Â»â€¢i chÃ¡Â»â€° tÃ¡Â»â€˜n mÃ¡Â»â„¢t phÃ¡ÂºÂ£n hÃ¡Â»â€œi 304); thiÃ¡ÂºÂ¿u mÃ¡Â»â„¢t file thÃƒÂ¬ cÃ¡ÂºÂ£ lÃ¡ÂºÂ§n cÃƒÂ i thÃ¡ÂºÂ¥t bÃ¡ÂºÂ¡i vÃƒÂ  bÃ¡ÂºÂ£n cÃ…Â© vÃ¡ÂºÂ«n chÃ¡ÂºÂ¡y
+  // Tải từng file, mỗi lúc 6 file, lỗi thì thử lại 3 lần. File đã tải ở lần cài trước (cùng phiên bản) được giữ lại,
+  // nên mạng chập chờn hay máy chủ vừa đăng chưa xong cũng chỉ cần mở app lại là cài tiếp phần còn thiếu.
+  // Thiếu file thật sự thì KHÔNG cài (app chạy bản cũ cho nhất quán) và ghi lại tên file thiếu để app báo cho người dùng.
+  e.waitUntil(caches.open(CACHE).then(async c => {
+    const miss = [], list = SHELL.slice();
+    const one = async u => {
+      if (await c.match(u)) return;
+      for (let k = 0; k < 3; k++) {
+        try { const r = await fetch(new Request(u, { cache: k ? 'reload' : 'no-cache' })); if (r.ok) { await c.put(u, r); return; } if (r.status === 404) break; } catch (err) { /* mạng lỗi: thử lại */ }
+        await new Promise(res => setTimeout(res, 600 * (k + 1)));
+      }
+      miss.push(u);
+    };
+    const worker = async () => { while (list.length) await one(list.shift()); };
+    await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
+    if (miss.length) { await c.put('__missing', new Response(JSON.stringify(miss))); throw new Error('thieu ' + miss.length + ' file'); }
+    await c.delete('__missing');
+    await c.put('__installed', new Response('1'));
+  }));
   self.skipWaiting();
 });
 

@@ -11,7 +11,7 @@ import { rngOf } from './quiz.js';
 import { zhText } from './prefs.js';
 import { parseSet, build, countKinds, flat, buildTest } from './exparse.js';
 import { runSheet, timeHtml, wireTime, readTime } from './exsheet.js';
-import { setPrompt, newsPrompt, promptPanel, NEWS_SYNTAX } from './exprompts.js';
+import { setPrompt, newsPrompt, promptPanel, NEWS_SYNTAX, ARTICLE_KINDS } from './exprompts.js';
 import { pix } from './pixicons.js';
 import * as wvocab from './wvocab.js';
 import * as social from './social.js';
@@ -23,7 +23,7 @@ const DAY = 864e5;
 const WD = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 const COLORS = ['#ff8f3a', '#5fd068', '#ff8fc0', '#7ec3ff', '#a98bff', '#ffd84d', '#ff7b88', '#4fd1c5'];
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu;
-const SHORT = { mc: 'Trắc nghiệm', multi: 'Chọn nhiều', tf: 'Đúng/Sai', type: 'Tự luận', fill: 'Điền từ', order: 'Sắp xếp câu', listen: 'Nghe-chọn', listentype: 'Nghe-gõ', cloze: 'Kéo thả', vocab: 'Từ vựng' };
+const SHORT = { mc: 'Trắc nghiệm', multi: 'Chọn nhiều', tf: 'Đúng/Sai', type: 'Tự luận', fill: 'Điền từ', order: 'Sắp xếp câu', listen: 'Nghe-chọn', listentype: 'Nghe-gõ', cloze: 'Kéo thả', vocab: 'Từ vựng', seq: 'Sắp xếp đoạn', read: 'Đọc hiểu', dlisten: 'Nghe hội thoại', chain: 'Hội thoại', match: 'Ghép cặp' };
 
 let root = null, mode = 'feed', curId = null, editId = null;
 const filter = { folder: '', unread: false }; // folder: '' = tất cả, '_none' = chưa phân loại, hoặc id thư mục
@@ -538,7 +538,7 @@ function drawEditor() {
   $('#edAiHost').closest('details').addEventListener('toggle', e => {
     if (!e.target.open || panel) return;
     panel = promptPanel($('#edAiHost'), {
-      state: pkQ, source: async () => plain(body.value).trim(),
+      state: pkQ, kinds: ARTICLE_KINDS, source: async () => plain(body.value).trim(),
       build: o => setPrompt({ lang, kinds: o.kinds, count: o.count, title: $('#edTitle').value.trim(), source: o.source }),
       onPaste: text => { q.value = q.value.trim() ? q.value.replace(/\s+$/, '') + '\n' + text : text; check(); toast('Đã dán vào ô câu hỏi ✓'); },
     });

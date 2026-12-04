@@ -1845,3 +1845,31 @@ button.fcl.on, button.fcl.on:hover { outline: 3px solid var(--fi); outline-offse
 .lba.fclr .pix { filter: var(--ff); }
 .tp-closed { gap: 8px; }
 .tp-top { justify-content: flex-end; margin: 0; }
+
+/* bài tập: sắp xếp đoạn, đọc hiểu, nghe hội thoại, ghép cặp, hội thoại nối tiếp */
+.ordzone.lines, .ordbank.lines { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+.ordzone.lines .wchip, .ordbank.lines .wchip { display: flex; justify-content: flex-start; text-align: left; white-space: normal; font-size: 17px; }
+.ordzone.lines .ph { align-self: center; }
+.seqans { margin: 4px 0 6px 22px; padding: 0; }
+.pasbox { margin: 6px 0 10px; padding: 10px 12px; background: var(--field); border: var(--px) solid var(--line); font-size: 18px; line-height: 1.7; }
+.pasbox p { margin: 0 0 6px; } .pasbox p:last-child { margin: 0; }
+.dlgbox { margin: 6px 0 10px; padding: 8px 12px; background: var(--field); border: var(--px) dashed var(--line); font-size: 17px; line-height: 1.6; }
+.dlgline b { margin-right: 6px; color: var(--h3); }
+.mtgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
+.mtcol { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.mtc { min-height: 48px; padding: 6px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow-wrap: anywhere; cursor: pointer;
+  background: var(--bn); color: var(--bnt); border: var(--px) solid var(--ink); clip-path: var(--np); font: inherit; font-size: 18px; line-height: 1.25; }
+.mtc small { font-size: 12px; opacity: .75; }
+.mtc.sel { background: #ffe27a; color: #3a2a00; }
+.mtc.ok { background: #5fd068; color: #11361a; cursor: default; }
+.mtc.bad { background: #ff7b88; color: #3a0a14; animation: mtShake .35s; }
+@keyframes mtShake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+:root[data-motion=off] .mtc.bad { animation: none; }
+.chat { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 10px; }
+.bub { max-width: 85%; padding: 8px 12px; font-size: 18px; line-height: 1.5; border: var(--px) solid var(--ink); }
+.bub.them { align-self: flex-start; background: var(--field); }
+.bub.me { align-self: flex-end; background: #dff5e1; color: #11361a; }
+.bub.me.bad { background: #ffd9dd; color: #3a0a14; }
+.bub.me.miss { background: #fff1c2; color: #3a2a00; }
+.bub small { display: block; font-size: 13px; opacity: .8; margin-top: 2px; }
+@media (max-width: 520px) { .mtc { font-size: 16px; } .bub { max-width: 92%; } }

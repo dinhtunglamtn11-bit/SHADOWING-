@@ -356,7 +356,7 @@
     <div id="lkVi"></div>
     <label class="dim lkdeck">Mục thẻ<select id="lkDeck"></select></label>
     <label class="dim lkmean">Nghĩa (bạn có thể sửa trước khi thêm)<input id="lkMean" type="text"></label>
-    <div class="row"><button class="btn" id="lkSay">🔊 Nghe</button><button class="btn primary" id="lkAdd">＋ Thêm vào thẻ</button></div>
+    <div class="row"><button class="btn" id="lkSay">🔊 Nghe</button><button class="btn primary" id="lkAdd">＋ Thêm vào thẻ</button><a class="btn gt" id="lkHanzii" target="_blank" rel="noopener" hidden>Hanzii ↗</a></div>
     <div class="row"><button class="btn primary" id="lkWorld" hidden title="Lưu từ kèm câu chứa nó vào danh sách từ vựng riêng của Thế giới của tôi">🌍 Lưu vào Thế giới</button></div>
     <small class="dim" id="lkSrc">Từ điển CC-CEDICT (CC BY-SA 4.0), nghĩa tiếng Anh.</small>
   </div>
@@ -548,7 +548,7 @@
     <div class="uirow"><span>Tốc độ đọc</span><div class="seg uiseg" data-k="ttsRate"><button data-v="0.7">Chậm</button><button data-v="0.9">Vừa</button><button data-v="1.1">Nhanh</button></div></div>
 
     <div class="uirow"><span>Tốc độ phát mặc định</span><div class="seg uiseg" data-k="rate"><button data-v="0.75">0.75×</button><button data-v="0.9">0.9×</button><button data-v="1">1×</button><button data-v="1.25">1.25×</button></div></div>
-    <small class="dim">Mỗi video nhớ tốc độ riêng khi bạn đổi ở ⚙ trong màn Học; video chưa chọn thì dùng tốc độ này.</small>
+    <small class="dim">Mỗi video nhớ tốc độ riêng khi bạn đổi ở ⚙ lúc xem video; video chưa chọn thì dùng tốc độ này.</small>
     </div></details>
     <details class="uigrp"><summary>🔊 Âm thanh & nhạc</summary><div class="uigb"><h4>Âm thanh</h4>
     <div class="uirow"><span>Tất cả âm thanh</span><div class="seg uiseg" data-k="mute" data-nosfx><button data-v="0">Bật</button><button data-v="1">Tắt</button></div></div>
@@ -783,10 +783,16 @@
     }).catch(function () {});
   }
   window.__bootCheck = function (force) { if (force || !document.documentElement.dataset.booted) show(); };
-  setTimeout(function () { window.__bootCheck(false); }, 6000);
+  (function chk() { var s = window.__bootStart; if (!s) return setTimeout(chk, 1000); var left = 6000 - (Date.now() - s); if (left > 0) return setTimeout(chk, left); window.__bootCheck(false); })();
 })();
 </script>
-<script type="module" src="js/main.js"></script>
+<script type="module">
+// Màn chờ vẽ xong khung đầu rồi mới nạp app. Lần đầu trong ngày (phải xem hết hoạt cảnh) thì đợi bảng giờ bay lật xong,
+// để việc nạp gần 2 MB code không tranh máy với hoạt cảnh; app vẫn kịp sẵn sàng trước khi chạm được.
+const go = () => { window.__bootStart = Date.now(); import('./js/main.js'); };
+const frame = () => new Promise(r => { requestAnimationFrame(() => r()); setTimeout(r, 150); });
+frame().then(frame).then(() => setTimeout(go, window.__splashFirst ? 2600 : 0));
+</script>
 </body>
 </html>
 

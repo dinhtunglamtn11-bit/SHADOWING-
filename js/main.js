@@ -309,7 +309,11 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     document.body.append(bar);
   });
   setTimeout(async () => { // máy chủ đã có bản mới mà chưa cài được (thường do chưa tải lên đủ file): báo để bạn biết, app vẫn chạy bản cũ nhất quán
-    try { const v = ((await (await fetch('sw.js', { cache: 'no-store' })).text()).match(/CACHE = '([^']+)'/) || [])[1]; if (v && !((await caches.has(v)) && await (await caches.open(v)).match('__installed'))) toast('Có bản cập nhật nhưng chưa cài xong (máy chủ có thể còn thiếu file). Hãy thử mở lại sau vài phút.', 9000); } catch { /* offline */ }
+    try { const v = ((await (await fetch('sw.js', { cache: 'no-store' })).text()).match(/CACHE = '([^']+)'/) || [])[1]; if (v && !((await caches.has(v)) && await (await caches.open(v)).match('__installed'))) {
+      const m = (await caches.has(v)) && await (await caches.open(v)).match('__missing'), miss = m ? await m.json() : [];
+      toast(miss.length ? `Bản cập nhật đang thiếu ${miss.length} file trên máy chủ (${miss.slice(0, 3).join(', ')}${miss.length > 3 ? '…' : ''}). Hãy tải các file này lên GitHub; app vẫn chạy bản cũ.` : 'Bản cập nhật đang tải dở (mạng chập chờn). Mở lại app là cài tiếp phần còn lại.', 9000);
+      navigator.serviceWorker?.getRegistration().then(r => r?.update()).catch(() => {}); // thử cài tiếp ngay
+    } } catch { /* offline */ }
   }, 30000);
 }
 
