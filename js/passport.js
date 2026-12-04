@@ -773,6 +773,7 @@ export function init() {
   bus.on('store', c => { if (c === 'days' || c === '*') ttSoon(2500); });
   ttSoon(5000);
   bus.on('pomocoins', n => { n = Math.max(0, Math.min(1000, Math.round(+n || 0))); if (!n) return; P.extra = (P.extra || 0) + n; save(); sfx.play('reward'); if (active && K) draw(); }); // xong một phiên Pomodoro
+  bus.on('jlcoins', n => { n = Math.max(0, Math.min(60, Math.round(+n || 0))); if (!n) return; P.extra = (P.extra || 0) + n; save(); if (active && K) draw(); }); // xu từ game JETLAG (trần 60 xu/ngày)
   bus.on('worldpass', () => { P.extra = (P.extra || 0) + 10; save(); toast(t('📖 Bài đọc đạt từ 80% lần đầu: +10 🪙', '📖 First 80%+ on an article: +10 🪙'), 3000); if (active && K) draw(); });
   bus.on('show', v => { active = v === 'passport'; if (active) open(); if (v === 'review') renderContinue(); });
   bus.on('store', c => { if ((c === 'items' || c === '*') && document.body.dataset.view === 'review') renderContinue(); });

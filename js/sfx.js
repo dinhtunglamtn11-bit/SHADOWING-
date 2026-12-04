@@ -293,6 +293,23 @@ const FX = {
   },
   boing({ g }) { g({ f: 180, to: 520, d: 0.16, v: 0.24 }); g({ f: 520, to: 300, t: 0.14, d: 0.22, v: 0.18 }); }, // nhún nhảy
   toss({ n, thock }) { n({ d: 0.35, f: 600, to: 2200, v: 0.18, q: 2, swell: true }); thock(0.62, 300, 0.16); }, // tung đồ lên rồi chụp lại
+  // ---- JETLAG ----
+  jl_takeoff({ g, n }) { // động cơ phản lực gầm lên, máy bay rời đường băng rồi vút xa
+    n({ d: 2.2, f: 140, to: 520, v: 0.5, q: 0.6, swell: true, type: 'lowpass' }); n({ t: 0.2, d: 2, f: 900, to: 3800, v: 0.16, q: 1.2, swell: true });
+    g({ f: 70, to: 140, d: 2, v: 0.12, a: 0.6, p: [[1, 1, 'sawtooth']] });
+  },
+  jl_land({ n, thock }) { // hạ độ cao, bánh chạm đường băng “két” hai lần, phanh gió
+    n({ d: 1.3, f: 2400, to: 500, v: 0.18, q: 1, swell: true }); n({ t: 1.05, d: 0.12, f: 3200, v: 0.3, q: 6 }); thock(1.08, 120, 0.3);
+    n({ t: 1.25, d: 0.1, f: 2900, v: 0.22, q: 6 }); n({ t: 1.3, d: 1, f: 380, to: 160, v: 0.35, q: 0.7, swell: true, type: 'lowpass' });
+  },
+  jl_ding({ g, BELL }) { g({ f: 1046.5, d: 0.9, v: 0.2, p: BELL }); g({ f: 784, t: 0.42, d: 1.2, v: 0.2, p: BELL }); }, // chuông loa trên máy bay “ding-dong”
+  jl_beep({ g }, hi) { g({ f: hi ? 1318.5 : 659.25, d: hi ? 0.45 : 0.16, v: 0.2, p: [[1, 1, 'square'], [2, 0.2, 'sine']] }); },
+  jl_tick({ g, n }) { n({ d: 0.03, f: 3800, v: 0.35, q: 4 }); g({ f: 2000, d: 0.04, v: 0.05 }); },
+  jl_gold({ g, BELL }) { [1568, 2093, 2637].forEach((f, i) => g({ f, t: i * 0.06, d: 0.35, v: 0.14, p: BELL })); },
+  jl_streak({ g, TRI }, lv = 1) { const base = 523.25 * Math.pow(2, Math.min(lv, 4) / 6); [1, 1.25, 1.5, 2].forEach((r, i) => g({ f: base * r, t: i * 0.07, d: i === 3 ? 0.5 : 0.18, v: 0.16, p: TRI })); },
+  jl_ice({ n, g }) { n({ d: 0.07, f: 5200, v: 0.45, q: 3 }); n({ t: 0.05, d: 0.3, f: 2600, to: 7000, v: 0.2, q: 2 }); g({ f: 2637, t: 0.04, d: 0.25, v: 0.06 }); },
+  jl_turb({ n }) { for (let i = 0; i < 5; i++) n({ t: i * 0.09, d: 0.12, f: 110 + i * 15, v: 0.42, q: 0.8, type: 'lowpass' }); n({ d: 0.6, f: 300, v: 0.15, q: 0.6, swell: true }); },
+  jl_alarm({ g }) { for (let i = 0; i < 3; i++) { g({ f: 880, t: i * 0.36, d: 0.16, v: 0.13, p: [[1, 1, 'square']] }); g({ f: 660, t: i * 0.36 + 0.17, d: 0.16, v: 0.13, p: [[1, 1, 'square']] }); } },
 };
 export function fx(name, opt) {
   if (muted() || !prefs.sfx || !FX[name] || !ctx()) return;

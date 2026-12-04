@@ -285,7 +285,7 @@ Thuật ngữ này không có tác giả nên bỏ dòng @tác giả.
 @thuật ngữ: Dòng tiền
 Giải thích thuật ngữ thứ ba.`;
 
-// Prompt lập danh sách từ cho Kho từ vựng (Ôn tập → Từ vựng → Nhập từ): từ | phiên âm | nghĩa | câu ví dụ | ghi chú, có nhóm
+// Prompt lập danh sách từ cho Kho từ vựng (Ôn tập → Từ và chữ → Thẻ và từ → Kho từ vựng → Nhập từ): từ | phiên âm | nghĩa | câu ví dụ | ghi chú, có nhóm
 export const VOCAB_BANK_SYNTAX = `# Bài 1: Chào hỏi
 你好 | nǐ hǎo | xin chào | 你好，我叫小明。 | lời chào thông dụng
 谢谢 | xièxie | cảm ơn
@@ -304,8 +304,9 @@ export function vocabBankPrompt({ lang, topic = '', n = 20, level = '' }) {
 từ | phiên âm (${pr}) | nghĩa tiếng Việt | câu ví dụ bằng ${nm} (ngắn) | ghi chú (không bắt buộc)
 
 QUY TẮC:
-- Dòng bắt đầu bằng “# ” là tên nhóm; các từ nằm dưới nhóm đó.
-- Cột nghĩa ngắn gọn bằng tiếng Việt; nhiều nghĩa thì cách nhau bằng dấu chấm phẩy ;
+- Dòng bắt đầu bằng “# ” là tên nhóm (ngắn, 1–4 chữ); các từ nằm dưới nhóm đó. Mỗi nhóm ít nhất 4 từ.
+- Cột nghĩa ngắn gọn bằng tiếng Việt (tối đa khoảng 25 ký tự); nhiều nghĩa thì cách nhau bằng dấu chấm phẩy ;
+- Hai từ khác nhau không được có nghĩa giống hệt nhau (thêm chữ phân biệt nếu cần), không lặp lại từ.
 - Cột ví dụ và ghi chú có thể bỏ trống; nếu bỏ cột cuối thì không cần thêm dấu |.
 ${lang === 'zh' ? '- Chữ Hán dùng GIẢN THỂ.\n' : ''}- Không đánh số thứ tự, không thêm bảng hay lời dẫn.`;
 }

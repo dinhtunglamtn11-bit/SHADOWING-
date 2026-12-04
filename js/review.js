@@ -54,6 +54,7 @@ function render() {
   if (tab === 'mine') { sets.render(body()); return; }
   if (tab === 'study') { study.render(body()); return; }
   if (tab === 'write') { writing.render(body()); return; }
+  if (tab === 'jetlag') { const el = body(); el.innerHTML = '<div class="dim">✈ …</div>'; import('./jetlag.js').then(m => { if (tab === 'jetlag') m.render(el); }); return; }
   if (tab === 'vocab') { vocab.render(body()); return; }
   if (tab === 'mistakes') { mistakeui.render(body()); return; }
   if (tab === 'deck') { renderDeck(); return; }

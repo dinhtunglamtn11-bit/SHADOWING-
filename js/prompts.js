@@ -127,7 +127,7 @@ const TYPES = [
   { id: 'keyword', name: '🔑 Thuật ngữ + tác giả (Thế giới → Keyword)', build: lang => head + socialPrompt({ lang, kind: 'keyword', fields: '{chủ_đề}', posts: '{số_bài}', level: '{trình_độ}', source: '{nguồn}' }) },
   { id: 'subs', name: '💬 Phụ đề / câu 3 phần (chữ gốc | phiên âm | nghĩa)', build: SUB_SYNTAX },
   { id: 'timeline', name: '⏱ Gắn giờ [mm:ss] cho script (từ transcript YouTube)', build: TIMELINE },
-  { id: 'vocabbank', name: '🔠 Kho từ vựng (Ôn tập → Từ vựng → Nhập từ)', build: lang => head + vocabBankPrompt({ lang, topic: '{chủ_đề}', n: '{số_lượng}', level: '{trình_độ}' }) + '\n\nNGUỒN (nếu có, chỉ lấy từ trong đây):\n{nguồn}' },
+  { id: 'vocabbank', name: '🔠 Kho từ vựng (Ôn tập → Từ và chữ → Thẻ và từ → Kho từ vựng → Nhập từ)', build: lang => head + vocabBankPrompt({ lang, topic: '{chủ_đề}', n: '{số_lượng}', level: '{trình_độ}' }) + '\n\nNGUỒN (nếu có, chỉ lấy từ trong đây):\n{nguồn}' },
   { id: 'vocab', name: '🔤 Từ vựng cho bài tập (dòng T: từ | phiên âm | nghĩa)', build: VOCAB },
   { id: 'newwords', name: '🖊 Từ mới để luyện viết (chữ | phiên âm | nghĩa)', build: NEWWORDS },
   { id: 'scmcase', name: '📦 Thêm bộ case mới vào SCM', build: () => SCMCASE },
