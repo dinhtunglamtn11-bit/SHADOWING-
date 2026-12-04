@@ -2,7 +2,9 @@
 // Dùng cho “Bài tập của tôi” (từng video / tài liệu) và “Tin tức”.
 import { $, $$, esc, toast, LANGS } from './util.js';
 
-export const KIND_ORDER = ['TN', 'NN', 'DS', 'S', 'G', 'Đ', 'K', 'N', 'NG', 'T'];
+export const KIND_ORDER = ['TN', 'NN', 'DS', 'S', 'SC', 'G', 'Đ', 'K', 'DV', 'N', 'NG', 'NH', 'HT', 'GC', 'T'];
+// câu hỏi dưới bài đọc làm trên một trang: không có ghép cặp, hội thoại nối tiếp, và không cần thêm đoạn văn riêng
+export const ARTICLE_KINDS = KIND_ORDER.filter(k => !['HT', 'GC', 'DV', 'T'].includes(k));
 export const KIND_INFO = {
   TN: { name: 'Trắc nghiệm (4 đáp án)', syntax: 'TN: câu hỏi | *đáp án đúng | đáp án sai | đáp án sai | đáp án sai', rule: 'đúng 4 đáp án, chỉ MỘT đáp án có dấu * ở đầu; đáp án sai phải hợp lý, dễ nhầm; đổi vị trí đáp án đúng ngẫu nhiên' },
   NN: { name: 'Chọn nhiều đáp án', syntax: 'NN: câu hỏi | *đáp án đúng | *đáp án đúng | đáp án sai | đáp án sai', rule: '4–6 đáp án, có từ 2 đáp án đúng trở lên (mỗi đáp án đúng có dấu * ở đầu) và ít nhất 1 đáp án sai; người học phải chọn đủ mọi đáp án đúng mới được điểm; nên ghi rõ trong câu hỏi là chọn nhiều đáp án' },
@@ -13,6 +15,11 @@ export const KIND_INFO = {
   K: { name: 'Đoạn văn khuyết, kéo thả từ vào chỗ trống', syntax: 'K: đoạn văn có [từ đúng] nằm trong ngoặc vuông | từ gây nhiễu / từ gây nhiễu | gợi ý', rule: 'dùng đoạn văn 2–4 câu, khuyết 3–6 chỗ; từ đúng để trong [ ]; phần sau dấu | thứ nhất là các từ gây nhiễu (cách nhau bằng /); phần thứ hai là gợi ý (không bắt buộc)' },
   N: { name: 'Nghe và chọn đáp án đúng', syntax: 'N: từ hoặc câu để máy đọc | *đáp án đúng | đáp án sai | đáp án sai | đáp án sai', rule: 'phần đầu là từ/câu tiếng đang học (máy sẽ đọc thành tiếng, người học không nhìn thấy chữ); các đáp án là nghĩa tiếng Việt, đúng một đáp án có dấu *' },
   NG: { name: 'Nghe và gõ đáp án', syntax: 'NG: từ hoặc câu để máy đọc | đáp án / đáp án khác', rule: 'người học nghe rồi gõ lại; nếu bỏ phần sau dấu | thì đáp án chính là câu được đọc (chép chính tả)' },
+  SC: { name: 'Sắp xếp đoạn văn (xếp các câu theo thứ tự)', syntax: 'SC: câu 1 | câu 2 | câu 3 | câu 4', rule: 'viết 3–6 câu liền mạch thành một đoạn, theo ĐÚNG thứ tự (phần mềm tự xáo trộn); thứ tự phải suy ra được nhờ từ nối, mốc thời gian hoặc logic, chỉ có MỘT cách xếp hợp lý; các câu dài gần bằng nhau' },
+  DV: { name: 'Đọc đoạn văn rồi chọn đáp án', syntax: 'DV: đoạn văn   rồi ngay dòng dưới:   ?: câu hỏi | *đáp án đúng | đáp án sai | đáp án sai | đáp án sai', rule: 'đoạn văn 3–8 câu viết bằng tiếng đang học, nằm trên MỘT dòng; ngay bên dưới là 2–4 dòng bắt đầu bằng “?:”, mỗi dòng 4 đáp án và chỉ MỘT đáp án có dấu *; hỏi ý chính, chi tiết và suy luận từ đoạn văn' },
+  NH: { name: 'Nghe đoạn hội thoại rồi chọn đáp án', syntax: 'NH: A: lời thoại | B: lời thoại | A: lời thoại   rồi ngay dòng dưới:   ?: câu hỏi | *đúng | sai | sai | sai', rule: 'hội thoại 2–6 lượt trên MỘT dòng, các lời cách nhau bằng dấu |, đầu mỗi lời là tên người nói và dấu hai chấm (máy đọc to, người học không nhìn thấy chữ); ngay bên dưới là 1–3 dòng “?:” hỏi về nội dung vừa nghe' },
+  HT: { name: 'Hội thoại nối tiếp (chọn câu đáp phù hợp)', syntax: 'HT: lời người kia   rồi   >: *câu đáp đúng | sai | sai | sai   rồi   <: lời tiếp theo của người kia   rồi   >: …', rule: '2–4 lượt đáp, mỗi dòng “>:” có 4 câu đáp và chỉ MỘT câu có dấu *; câu sai phải đúng ngữ pháp, cùng chủ đề nhưng không hợp với lời vừa nói; giữa hai dòng “>:” là một dòng “<:” cho lời tiếp của người kia; người học chọn sai một lượt là hỏng cả đoạn' },
+  GC: { name: 'Ghép cặp từ và nghĩa', syntax: 'GC: từ | nghĩa tiếng Việt   (hoặc GC: từ | phiên âm | nghĩa)', rule: 'mỗi dòng MỘT cặp, tạo 5, 10 hoặc 15 cặp (phần mềm bốc ngẫu nhiên 5 cặp một lượt); các nghĩa không trùng nhau, dài gần bằng nhau và cùng loại từ để không đoán được theo hình thức' },
   T: { name: 'Từ vựng', syntax: 'T: từ | phiên âm | nghĩa tiếng Việt', rule: 'phần mềm tự sinh câu hỏi từ→nghĩa, nghĩa→từ, nghe→nghĩa; có thể bỏ phiên âm: T: từ | nghĩa; chỉ lấy những từ quan trọng, không trùng lặp' },
 };
 
@@ -28,6 +35,11 @@ export const EX = {
     K: 'K: 我每天[早上]喝[咖啡]，不喝茶。 | 晚上 / 牛奶 | Tôi uống cà phê mỗi sáng',
     N: 'N: 谢谢 | *Cảm ơn | Xin chào | Tạm biệt | Xin lỗi',
     NG: 'NG: 你好吗？ | 你好吗',
+    SC: 'SC: 我早上七点起床。 | 起床以后，我先洗脸刷牙。 | 然后我吃了一碗面条。 | 吃完早饭，我坐公交车去学校。',
+    DV: 'DV: 小明每天早上六点半起床。他先跑步二十分钟，然后回家吃早饭。他喜欢喝牛奶，不太喜欢喝咖啡。\n   ?: 小明早上做什么运动？ | *跑步二十分钟 | 游泳半个小时 | 打一会儿篮球 | 骑自行车上学\n   ?: 小明不太喜欢喝什么？ | *咖啡 | 牛奶 | 果汁 | 绿茶',
+    NH: 'NH: 男：你周末想去哪儿？ | 女：我想去公园走走。 | 男：好啊，我们一起去吧。\n   ?: 女的周末想去哪儿？ | *公园 | 商店 | 图书馆 | 电影院',
+    HT: 'HT: 你好，请问你叫什么名字？\n   >: *我叫小明，你呢？ | 我今年二十岁了。 | 我每天都很忙。 | 我很喜欢喝茶。\n   <: 我叫王丽。你是哪国人？\n   >: *我是越南人。 | 我叫李明。 | 我在北京学习。 | 我今天不上班。',
+    GC: 'GC: 你好 | Xin chào\n   GC: 谢谢 | Cảm ơn\n   GC: 再见 | Tạm biệt',
     T: 'T: 你好 | nǐ hǎo | Xin chào',
   },
   en: {
@@ -40,6 +52,11 @@ export const EX = {
     K: 'K: Every [morning] I drink [coffee] before [work]. | evening / tea / school | Mỗi sáng tôi uống cà phê trước giờ làm',
     N: 'N: breakfast | *Bữa sáng | Thư viện | Thời tiết | Hàng xóm',
     NG: 'NG: How are you today?',
+    SC: 'SC: I woke up late this morning. | Then I missed the early bus. | So I took a taxi to work. | I still arrived ten minutes late.',
+    DV: 'DV: Tom works at a small bakery. He starts at five in the morning and bakes bread for the whole town. He goes home at noon.\n   ?: When does Tom start work? | *At five in the morning | At nine in the morning | At twelve o\'clock noon | Late in the evening',
+    NH: 'NH: A: Are you free on Saturday? | B: Sorry, I have to visit my grandmother. | A: Maybe next week then.\n   ?: What will B do on Saturday? | *Visit her grandmother | Go to the cinema | Stay at home alone | Work at the office',
+    HT: 'HT: Hi! Can I help you?\n   >: *Yes, I\'m looking for a jacket. | I bought this jacket last year. | It\'s very cold outside today. | My friend also works here.\n   <: What size do you need?\n   >: *Medium, please. | It costs fifty. | Blue, I think. | By card, please.',
+    GC: 'GC: breakfast | bữa sáng\n   GC: library | thư viện\n   GC: weather | thời tiết',
     T: 'T: breakfast | bữa sáng',
   },
   ko: {
@@ -52,6 +69,11 @@ export const EX = {
     K: 'K: 저는 [매일] [학교]에 갑니다. | 집 / 가끔 | Tôi đi học mỗi ngày',
     N: 'N: 감사합니다 | *Cảm ơn | Xin chào | Xin lỗi | Tạm biệt',
     NG: 'NG: 안녕하세요',
+    SC: 'SC: 아침 7시에 일어났어요. | 그리고 아침을 먹었어요. | 버스를 타고 학교에 갔어요. | 9시에 수업이 시작했어요.',
+    DV: 'DV: 민수는 매일 아침 공원에서 운동해요. 운동 후에 집에서 커피를 마셔요.\n   ?: 민수는 어디에서 운동해요? | *공원에서 | 학교에서 | 회사에서 | 체육관에서',
+    NH: 'NH: 남: 주말에 뭐 해요? | 여: 친구하고 영화를 볼 거예요.\n   ?: 여자는 주말에 뭐 해요? | *영화를 봐요 | 운동을 해요 | 요리를 해요 | 공부를 해요',
+    HT: 'HT: 안녕하세요? 이름이 뭐예요?\n   >: *저는 민수예요. | 저는 학생이에요. | 날씨가 좋아요. | 커피가 좋아요.\n   <: 어느 나라 사람이에요?\n   >: *베트남 사람이에요. | 서울에 살아요. | 한국어를 배워요. | 내일 시간이 있어요.',
+    GC: 'GC: 감사합니다 | Cảm ơn\n   GC: 학교 | trường học\n   GC: 친구 | bạn bè',
     T: 'T: 안녕하세요 | annyeonghaseyo | Xin chào',
   },
   ja: {
@@ -64,6 +86,11 @@ export const EX = {
     K: 'K: 私は[毎日]、[学校]に行きます。 | 家 / 時々 | Tôi đi học mỗi ngày',
     N: 'N: ありがとう | *Cảm ơn | Xin chào | Xin lỗi | Tạm biệt',
     NG: 'NG: こんにちは',
+    SC: 'SC: 朝7時に起きました。 | それから朝ご飯を食べました。 | 電車で学校へ行きました。 | 9時に授業が始まりました。',
+    DV: 'DV: 田中さんは毎朝公園で走ります。そのあと、家でコーヒーを飲みます。\n   ?: 田中さんは毎朝どこで走りますか。 | *公園で | 学校で | 会社で | 駅前で',
+    NH: 'NH: 男：週末は何をしますか。 | 女：友達と映画を見に行きます。\n   ?: 女の人は週末何をしますか。 | *映画を見ます | 料理をします | 勉強をします | 買い物をします',
+    HT: 'HT: こんにちは。お名前は？\n   >: *田中です。よろしく。 | 毎日学校へ行きます。 | 今日はとても暑いです。 | コーヒーが好きです。\n   <: どこから来ましたか。\n   >: *ベトナムから来ました。 | 日本語を勉強しています。 | 東京に住んでいます。 | 明日は休みです。',
+    GC: 'GC: ありがとう | Cảm ơn\n   GC: 学校 | trường học\n   GC: 友達 | bạn bè',
     T: 'T: こんにちは | konnichiwa | Xin chào',
   },
   vi: { // mục VN: nội dung đã là tiếng Việt nên ví dụ không cần phần dịch
@@ -76,6 +103,11 @@ export const EX = {
     K: 'K: Mỗi [sáng] tôi uống [cà phê] trước giờ làm. | tối / trà / trưa | Điền từ còn thiếu',
     N: 'N: Hà Nội | *Thủ đô của Việt Nam | Một loại cà phê | Một món ăn | Một con sông',
     NG: 'NG: Xin chào các bạn',
+    SC: 'SC: Sáng nay tôi dậy muộn. | Vì vậy tôi lỡ chuyến xe buýt. | Tôi đành đi taxi đến công ty. | Cuối cùng tôi vẫn đến trễ mười phút.',
+    DV: 'DV: Hội An là phố cổ ở Quảng Nam. Ban đêm, phố cổ thắp đèn lồng nhiều màu và người dân thả đèn hoa đăng trên sông Hoài.\n   ?: Ban đêm phố cổ Hội An có gì đặc biệt? | *Đèn lồng nhiều màu | Chợ nổi trên sông | Pháo hoa mỗi tối | Hội chợ sách cũ',
+    NH: 'NH: Lan: Cuối tuần bạn đi đâu? | Minh: Mình về quê thăm bà.\n   ?: Cuối tuần Minh làm gì? | *Về quê thăm bà | Đi xem phim với bạn | Ở nhà ôn bài thi | Đi làm thêm ca tối',
+    HT: 'HT: Chào bạn, bạn cần mua gì?\n   >: *Tôi muốn mua một cân cam. | Hôm nay trời nắng đẹp quá. | Tôi đang học tiếng Anh. | Nhà tôi ở gần chợ này.\n   <: Cam ở đây 40 nghìn một cân.\n   >: *Vậy cho tôi hai cân nhé. | Tôi thích màu xanh hơn. | Tôi đi bộ đến đây. | Bạn tên là gì vậy?',
+    GC: 'GC: bánh mì | món bánh nướng kẹp nhân\n   GC: phở | món nước với bánh và thịt\n   GC: nem rán | món cuốn chiên giòn',
     T: 'T: cà phê | thức uống làm từ hạt cà phê rang',
   },
 };
@@ -88,7 +120,8 @@ function kindBlock(kinds, lang) {
   return kinds.map((k, n) => `${n + 1}) ${KIND_INFO[k].name}\n   Cú pháp: ${KIND_INFO[k].syntax}\n   Quy tắc: ${KIND_INFO[k].rule}.\n   Ví dụ: ${ex[k]}`).join('\n');
 }
 const common = lang => [
-  '- Mỗi dòng là MỘT câu hỏi, bắt đầu bằng ký hiệu loại rồi dấu hai chấm; các phần trong dòng cách nhau bằng dấu | .',
+  '- Mỗi dòng là MỘT câu hỏi, bắt đầu bằng ký hiệu loại rồi dấu hai chấm; các phần trong dòng cách nhau bằng dấu | . Riêng DV, NH, HT có thêm các dòng con “?:”, “>:”, “<:” viết ngay bên dưới.',
+  '- Yêu cầu đáp án không được ngắn quá hay dài quá để nhìn vào mà chọn: các đáp án (cả đúng lẫn sai) trong cùng một câu phải có độ dài gần tương đồng, cùng kiểu câu và cùng chủ đề. Đáp án sai phải hợp lý, có liên quan, dễ nhầm, đòi hỏi hiểu biết thật và phân tích rồi mới chọn được, thay vì chọn theo mẹo độ dài ngắn, hoặc đáp án quá thiếu logic, không liên quan.',
   '- Nếu trong chữ cần viết dấu | thì viết \\| ; muốn xuống dòng trong một câu thì viết \\n .',
   '- Lời giải thích (không bắt buộc, nên có ở câu khó) đặt ở cuối dòng sau dấu ~ , ví dụ: ~ vì … .',
   '- Chỉ dùng nội dung có trong NGUỒN, không bịa thêm. Câu hỏi, gợi ý, nghĩa và lời giải thích viết bằng tiếng Việt; nội dung đang học giữ nguyên ' + lname(lang) + '.',
@@ -114,7 +147,7 @@ ${source || '(dán nội dung bài học / phụ đề / đoạn văn vào đây
 
 // Prompt tạo bài đọc + câu hỏi cho Tin tức. opts: { lang, kinds, count, topic, level, articles, source }
 export function newsPrompt({ lang, kinds, count = 4, topic = '', level = '', articles = 1, source = '' }) {
-  const ks = KIND_ORDER.filter(k => kinds.includes(k) && k !== 'T');
+  const ks = KIND_ORDER.filter(k => kinds.includes(k) && ARTICLE_KINDS.includes(k));
   const ex = EX[lang] || EX.zh;
   const intro = source
     ? `Hãy đọc phần NGUỒN ở cuối, chia thành ${articles > 1 ? articles + ' bài đọc ngắn' : 'một bài đọc'} (mỗi bài khoảng 150–400 từ/chữ, có thể cắt gọn và viết lại cho dễ đọc) rồi tạo câu hỏi cho từng bài.`

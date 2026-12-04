@@ -11,6 +11,11 @@
 //   NG: từ hoặc câu để máy đọc | đáp án / khác    nghe rồi gõ đáp án (bỏ phần đáp án thì là chép chính tả)
 //   K:  Đoạn văn có [từ] bị khuyết | từ nhiễu / từ nhiễu    kéo thả từ vào chỗ trống
 //   T:  từ | phiên âm | nghĩa                     từ vựng (tự sinh câu từ→nghĩa, nghĩa→từ, nghe→nghĩa)
+//   SC: câu 1 | câu 2 | câu 3                     sắp xếp các CÂU thành đoạn đúng thứ tự (viết đúng thứ tự, phần mềm tự xáo)
+//   DV: đoạn văn          rồi các dòng  ?: câu hỏi | *đúng | sai | sai | sai      đọc đoạn văn rồi chọn đáp án
+//   NH: A: lời | B: lời   rồi các dòng  ?: câu hỏi | *đúng | sai | sai | sai      nghe đoạn hội thoại (máy đọc) rồi chọn
+//   HT: lời người kia     rồi  >: *đáp đúng | sai | sai | sai   và  <: lời tiếp của người kia   (lặp lại)   hội thoại nối tiếp: chọn sai một lượt là hỏng cả đoạn
+//   GC: từ | nghĩa   (hoặc từ | phiên âm | nghĩa)  ghép cặp: mỗi dòng một cặp, phần mềm bốc ngẫu nhiên 5 cặp một lượt
 //   thêm  ~ lời giải thích   ở cuối dòng      # Tên bộ   dòng tiêu đề      // ghi chú   dòng bị bỏ qua      \|  để viết dấu |      \n  xuống dòng
 import { shuffle } from './quiz.js';
 
@@ -22,7 +27,24 @@ const ALIAS = {
   n: 'listen', nghe: 'listen', ng: 'listentype', ngg: 'listentype',
   k: 'cloze', kt: 'cloze', cloze: 'cloze', keo: 'cloze',
   nn: 'multi', nhieu: 'multi', multi: 'multi', cn: 'multi',
+  sc: 'seq', sapcau: 'seq', dv: 'read', doc: 'read', nh: 'dlisten', ht: 'chain', hoithoai: 'chain', gc: 'match', ghep: 'match',
 };
+const CODES = 'TN, NN, DS, G, Đ, S, SC, N, NG, K, DV, NH, HT, GC hoặc T';
+// ghép cặp: chia thành từng lượt khoảng 5 cặp (dư 1 cặp thì gộp vào lượt trước)
+export const roundSizes = n => { if (n < 2) return []; const r = []; for (let k = n; k > 0;) { const take = k <= 6 ? k : 5; r.push(take); k -= take; } return r; };
+// trộn câu nhưng giữ các câu cùng một đoạn văn / hội thoại đi liền nhau
+export function shuffleQs(qs, rnd) {
+  const units = [], at = new Map();
+  for (const q of qs) {
+    if (q.grp == null) { units.push([q]); continue; }
+    if (!at.has(q.grp)) { at.set(q.grp, units.length); units.push([]); }
+    units[at.get(q.grp)].push(q);
+  }
+  return shuffle(units, rnd).flat();
+}
+// dạng chỉ làm được từng câu một (không đưa vào bài làm một trang)
+export const sheetOk = q => q.kind !== 'match' && q.kind !== 'chain';
+const optsOf = list => list.map(x => ({ t: x.replace(/^\*\s*/, ''), ok: x.startsWith('*') }));
 export const flat = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
 const kindOf = k => ALIAS[flat(k)];
 
@@ -53,24 +75,67 @@ export function parseSet(text) {
   return r;
 }
 function parseSetRaw(text) {
-  const qs = [], vocab = [], errors = [];
-  let title = '';
+  const qs = [], vocab = [], pairs = [], errors = [];
+  let title = '', ctx = null, chain = null, grp = 0; // ctx: đoạn văn / hội thoại đang chờ câu hỏi ?: ; chain: hội thoại nối tiếp đang viết
+  const closeCtx = () => { if (ctx && !ctx.n) errors.push({ line: ctx.line, msg: 'đoạn này chưa có câu hỏi: thêm các dòng “?: câu hỏi | *đúng | sai | sai | sai” ngay bên dưới' }); ctx = null; };
+  const closeChain = () => { if (chain && !chain.steps.length) errors.push({ line: chain.line, msg: 'hội thoại cần ít nhất một dòng “>: *câu đáp đúng | sai | sai | sai”' }); if (chain && !chain.steps.length) qs.splice(qs.indexOf(chain), 1); chain = null; };
   text.split(/\r?\n/).forEach((raw, li) => {
     const line = raw.trim(), n = li + 1;
     if (!line || line.startsWith('//')) return;
     if (line.startsWith('#')) { if (!title) title = line.replace(/^#+\s*/, ''); return; }
-    const m = line.match(/^([A-Za-zĐđ]{1,6})\s*[:：]\s*(.*)$/);
-    if (!m) { errors.push({ line: n, msg: 'thiếu “LOẠI:” ở đầu dòng (TN:, DS:, G:, Đ:, S:, N:, NG:, K: hoặc T:)' }); return; }
-    const kind = kindOf(m[1]);
-    if (!kind) { errors.push({ line: n, msg: `không biết loại “${m[1]}” (dùng TN, DS, G, Đ, S, N, NG, K hoặc T)` }); return; }
+    const sub = line.match(/^([?？><＞＜])\s*[:：]\s*(.*)$/); // dòng con: câu hỏi của đoạn (?:), lượt đáp (>:), lời người kia (<:)
+    const m = sub ? null : line.match(/^([A-Za-zĐđ]{1,8})\s*[:：]\s*(.*)$/);
+    if (!m && !sub) { errors.push({ line: n, msg: `thiếu “LOẠI:” ở đầu dòng (${CODES})` }); return; }
+    const kind = sub ? { '?': 'q', '？': 'q', '>': 'say', '＞': 'say', '<': 'them', '＜': 'them' }[sub[1]] : kindOf(m[1]);
+    if (!kind) { errors.push({ line: n, msg: `không biết loại “${m[1]}” (dùng ${CODES})` }); return; }
+    if (kind !== 'q') closeCtx();
+    if (kind !== 'say' && kind !== 'them') closeChain();
     // lời giải thích: phần sau dấu ~ (đứng sau khoảng trắng hoặc dấu |)
-    let rest = m[2], explain = '';
+    let rest = (sub || m)[2], explain = '';
     const ex = rest.match(/(?:^|[\s|｜])~\s*(.*)$/);
     if (ex) { explain = nl(ex[1].trim()); rest = rest.slice(0, ex.index); }
     const f = splitBy(rest, '|').filter((x, k, a) => x || k < a.length - 1);
     const err = msg => errors.push({ line: n, msg });
+    const fourOpts = (list, what) => {
+      if (list.length < 2) { err(`${what} cần ít nhất 2 đáp án, đánh dấu * trước đáp án đúng`); return null; }
+      const options = optsOf(list);
+      if (options.some(o => !o.t)) { err('có đáp án bị trống'); return null; }
+      if (options.filter(o => o.ok).length !== 1) { err('phải đánh dấu * đúng một đáp án đúng'); return null; }
+      return options;
+    };
 
-    if (kind === 'vocab') {
+    if (kind === 'seq') {
+      const lines = f.map(nl).filter(Boolean);
+      if (lines.length < 3) return err('sắp xếp đoạn cần ít nhất 3 câu, viết đúng thứ tự: SC: câu 1 | câu 2 | câu 3');
+      qs.push({ kind: 'order', tag: 'seq', lines: true, answers: [lines], decoys: [], hint: '', explain, line: n });
+    } else if (kind === 'read' || kind === 'dlisten') {
+      const body = kind === 'read' ? [nl(f.join(' '))] : f.map(nl).filter(Boolean);
+      if (!body.join('').trim()) return err(kind === 'read' ? 'đọc hiểu cần đoạn văn: DV: đoạn văn' : 'nghe hội thoại cần các lời thoại: NH: A: … | B: …');
+      ctx = { kind, body, grp: ++grp, n: 0, line: n };
+    } else if (kind === 'q') {
+      if (!ctx) return err('dòng “?:” phải nằm ngay dưới một dòng DV: (đoạn văn) hoặc NH: (hội thoại)');
+      if (!f[0]) return err('thiếu câu hỏi: ?: câu hỏi | *đúng | sai | sai | sai');
+      const options = fourOpts(f.slice(1), 'câu hỏi'); if (!options) return;
+      ctx.n++;
+      qs.push(ctx.kind === 'read'
+        ? { kind: 'mc', tag: 'read', passage: ctx.body[0], prompt: nl(f[0]), label: 'Đọc đoạn văn rồi chọn đáp án đúng', options, explain, grp: 'g' + ctx.grp, line: n }
+        : { kind: 'mc', tag: 'dlisten', dialog: ctx.body, prompt: nl(f[0]), label: 'Nghe đoạn hội thoại rồi chọn đáp án đúng', options, explain, grp: 'g' + ctx.grp, line: n });
+    } else if (kind === 'chain') {
+      if (!f[0]) return err('hội thoại cần câu mở đầu của người kia: HT: lời người kia');
+      chain = { kind: 'chain', tag: 'chain', prompt: nl(f[0]), steps: [], pending: nl(f[0]), end: '', explain, line: n };
+      qs.push(chain);
+    } else if (kind === 'them') {
+      if (!chain) return err('dòng “<:” phải nằm trong một hội thoại HT:');
+      chain.pending = nl(f.join(' '));
+    } else if (kind === 'say') {
+      if (!chain) return err('dòng “>:” phải nằm ngay dưới một dòng HT: (hoặc dưới dòng <:)');
+      const options = fourOpts(f, 'lượt đáp'); if (!options) return;
+      chain.steps.push({ them: chain.pending, options, explain });
+      chain.pending = '';
+    } else if (kind === 'match') {
+      if (f.length < 2 || f.length > 3 || f.some(x => !x)) return err('ghép cặp cần dạng “GC: từ | nghĩa” hoặc “GC: từ | phiên âm | nghĩa”');
+      pairs.push({ a: f[0], pron: f.length === 3 ? f[1] : '', b: f[f.length - 1], line: n });
+    } else if (kind === 'vocab') {
       if (f.length < 2 || f.length > 3 || f.some(x => !x)) return err('từ vựng cần dạng “T: từ | nghĩa” hoặc “T: từ | phiên âm | nghĩa”');
       vocab.push({ word: f[0], pron: f.length === 3 ? f[1] : '', meaning: f[f.length - 1], line: n });
     } else if (kind === 'mc' || kind === 'listen') {
@@ -128,8 +193,12 @@ function parseSetRaw(text) {
       qs.push({ kind: 'cloze', parts, decoys: splitBy(f[1] || '', '/').filter(Boolean), hint: f[2] || '', explain, line: n });
     }
   });
+  closeCtx();
+  closeChain();
+  for (const q of qs) if (q.kind === 'chain') { delete q.pending; if (q.steps.length && !q.steps[0].them) q.steps[0].them = q.prompt; }
   if (vocab.length === 1) errors.push({ line: vocab[0].line, msg: 'cần ít nhất 2 từ vựng để tạo câu trắc nghiệm' });
-  return { title, qs, vocab, errors };
+  if (pairs.length === 1) errors.push({ line: pairs[0].line, msg: 'ghép cặp cần ít nhất 2 cặp' });
+  return { title, qs, vocab, pairs, errors };
 }
 
 function mcFrom(prompt, correct, pool, rnd, extra = {}) {
@@ -141,6 +210,7 @@ function mcFrom(prompt, correct, pool, rnd, extra = {}) {
 export function build(parsed, opts, rnd) {
   const out = parsed.qs.map(q => {
     if (q.kind === 'mc' || q.kind === 'multi') return { ...q, options: shuffle(q.options, rnd) };
+    if (q.kind === 'chain') return { ...q, steps: q.steps.map(s => ({ ...s, options: shuffle(s.options, rnd) })) };
     if (q.kind === 'order') return { ...q, bank: shuffle([...q.answers[0], ...q.decoys].map((t, id) => ({ t, id })), rnd) };
     if (q.kind === 'cloze') {
       const words = q.parts.filter(p => typeof p !== 'string').map(p => p.a[0]);
@@ -159,29 +229,41 @@ export function build(parsed, opts, rnd) {
       if (opts.listen) out.push(mcFrom('', v.meaning, meanings, rnd, { label: 'Nghe và chọn nghĩa đúng', listen: v.word, explain: info, card }));
     }
   }
-  const res = opts.shuffle ? shuffle(out, rnd) : out;
+  // ghép cặp: bốc ngẫu nhiên, mỗi lượt khoảng 5 cặp
+  const P = shuffle(parsed.pairs || [], rnd);
+  let at = 0;
+  for (const size of roundSizes(P.length)) {
+    const pairs = P.slice(at, at + size).map(({ a, b, pron }) => ({ a, b, pron })); at += size;
+    const idx = pairs.map((_, k) => k);
+    out.push({ kind: 'match', tag: 'match', pairs, prompt: pairs.map(p => p.a).join('、'), left: shuffle(idx, rnd), right: shuffle(idx, rnd) });
+  }
+  const res = opts.shuffle ? shuffleQs(out, rnd) : out;
   return opts.count > 0 ? res.slice(0, opts.count) : res;
 }
 
 // Đếm số câu theo loại để hiện trong danh sách
 export function countKinds(parsed) {
   const c = {};
-  parsed.qs.forEach(q => { const k = q.listen ? (q.kind === 'type' ? 'listentype' : 'listen') : q.kind; c[k] = (c[k] || 0) + 1; });
+  parsed.qs.forEach(q => { const k = q.tag || (q.listen ? (q.kind === 'type' ? 'listentype' : 'listen') : q.kind); c[k] = (c[k] || 0) + 1; });
   if (parsed.vocab.length >= 2) c.vocab = parsed.vocab.length;
+  const rounds = roundSizes((parsed.pairs || []).length).length;
+  if (rounds) c.match = rounds;
   return c;
 }
 
 // Bài kiểm tra từ nhiều bộ bài tập. mode: 'group' = giữ theo từng bộ (mỗi bộ một phần, count = số câu mỗi bộ, 0 = tất cả);
 // 'random' = trộn mọi câu rồi lấy ngẫu nhiên count câu (0 = tất cả). Mỗi lần gọi ra một đề khác.
 export function buildTest(sets, { mode = 'random', count = 0, listen = true } = {}, rnd) {
-  const per = sets.map(s => ({ s, qs: build(parseSet(s.text || ''), { shuffle: false, listen, count: 0 }, rnd) })).filter(x => x.qs.length);
+  // bài làm một trang: bỏ các dạng chỉ làm được từng câu một (ghép cặp, hội thoại nối tiếp)
+  const per = sets.map(s => ({ s, qs: build(parseSet(s.text || ''), { shuffle: false, listen, count: 0 }, rnd).filter(sheetOk) })).filter(x => x.qs.length);
   if (mode === 'group') {
-    return per.flatMap(({ s, qs }) => (count > 0 ? shuffle(qs, rnd).slice(0, count) : qs).map(q => ({ ...q, sec: s.title || 'Bộ bài tập' })));
+    return per.flatMap(({ s, qs }) => (count > 0 ? shuffleQs(qs, rnd).slice(0, count) : qs).map(q => ({ ...q, sec: s.title || 'Bộ bài tập' })));
   }
-  const all = shuffle(per.flatMap(x => x.qs), rnd);
+  const all = shuffleQs(per.flatMap(x => x.qs), rnd);
   return count > 0 ? all.slice(0, count) : all;
 }
 
 // Phân loại một câu đã dựng theo “dạng câu” (để thống kê điểm theo dạng và lọc trong Sổ lỗi)
-export const KIND_LABEL = { mc: 'Trắc nghiệm', multi: 'Chọn nhiều đáp án', tf: 'Đúng/Sai', type: 'Tự luận', fill: 'Điền từ', order: 'Sắp xếp câu', listen: 'Nghe-chọn', listentype: 'Nghe-gõ', cloze: 'Kéo thả', vocab: 'Từ vựng' };
-export const kindKey = q => (q.kind === 'mc' ? (q.listen ? 'listen' : q.card ? 'vocab' : 'mc') : q.kind === 'type' ? (q.listen ? 'listentype' : 'type') : q.kind);
+export const KIND_LABEL = { mc: 'Trắc nghiệm', multi: 'Chọn nhiều đáp án', tf: 'Đúng/Sai', type: 'Tự luận', fill: 'Điền từ', order: 'Sắp xếp câu', listen: 'Nghe-chọn', listentype: 'Nghe-gõ', cloze: 'Kéo thả', vocab: 'Từ vựng',
+  seq: 'Sắp xếp đoạn', read: 'Đọc hiểu', dlisten: 'Nghe hội thoại', chain: 'Hội thoại nối tiếp', match: 'Ghép cặp' };
+export const kindKey = q => q.tag || (q.kind === 'mc' ? (q.listen ? 'listen' : q.card ? 'vocab' : 'mc') : q.kind === 'type' ? (q.listen ? 'listentype' : 'type') : q.kind);

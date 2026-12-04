@@ -18,7 +18,7 @@ export function grabChip(e, chip, onTap, onDrop) {
     off();
     if (!ghost) { onTap(); return; }
     ghost.remove();
-    onDrop(document.elementFromPoint(ev.clientX, ev.clientY), ev.clientX);
+    onDrop(document.elementFromPoint(ev.clientX, ev.clientY), ev.clientX, ev.clientY);
   };
   document.addEventListener('pointermove', move, { passive: false });
   document.addEventListener('pointerup', up);
