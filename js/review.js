@@ -48,6 +48,7 @@ function setTab(t) {
 
 function render() {
   updateBadge();
+  document.body.classList.toggle('jl-on', tab === 'jetlag'); // đang mở JETLAG: music.js đổi sang nhạc JETLAG
   if (tab !== 'quiz' && tab !== 'free') quiz.deactivate();
   if (tab === 'free') { quiz.renderFree(body()); return; }
   if (tab === 'quiz') { quiz.render(body()); return; }

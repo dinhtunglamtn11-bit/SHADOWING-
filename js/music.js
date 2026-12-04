@@ -2,6 +2,7 @@
 //   bg    = nhạc nền ở mọi mục NGOÀI Thế giới (Học, Thư viện, Ôn tập, Soạn, Nhiệm vụ)
 //   world = nhạc riêng khi ĐỌC TOÀN MÀN HÌNH ở Thế giới (Article, Flash, Focus, Keyword); không bấm 📺 thì vẫn là nhạc nền, không bị ngắt (đổi được trong Cài đặt)
 //   story = nhạc riêng khi đọc toàn màn hình ở Story (sách)
+//   game = nhạc TeaLab, jetlag = nhạc khi mở JETLAG trong Ôn tập (body.jl-on do review.js bật)
 // File lưu trong máy (IndexedDB, như video), không đồng bộ, không tốn dung lượng đám mây. Danh sách + cài đặt lưu riêng từng máy.
 import { $, $$, esc, toast, bus, uid, pickFile, fmtMB, vnDate, addDays } from './util.js';
 import * as tracker from './tracker.js';
@@ -12,20 +13,20 @@ import { M } from './media.js';
 import { muted, setMuted } from './sfx.js';
 
 const LKEY = 'musicLists', CKEY = 'musicCfg', PRE = 'mus_';
-const LISTS = ['bg', 'world', 'story', 'game', 'combo', 'streak', 'stamp']; // combo, streak, stamp: bài mừng, phát một lần rồi quay về nhạc đang nghe
+const LISTS = ['bg', 'world', 'story', 'game', 'jetlag', 'combo', 'streak', 'stamp']; // combo, streak, stamp: bài mừng, phát một lần rồi quay về nhạc đang nghe
 const jget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
 let lists = (() => {
   const l = jget(LKEY, null);
-  if (l) return { bg: l.bg || [], world: l.world || [], story: l.story || [], game: l.game || [], combo: l.combo || [], streak: l.streak || [], stamp: l.stamp || [] };
+  if (l) return { bg: l.bg || [], world: l.world || [], story: l.story || [], game: l.game || [], jetlag: l.jetlag || [], combo: l.combo || [], streak: l.streak || [], stamp: l.stamp || [] };
   const old = jget('musicList', []); // bản cũ chỉ có một danh sách: chuyển sang nhạc nền
-  return { bg: Array.isArray(old) ? old : [], world: [], story: [], game: [], combo: [], streak: [], stamp: [] };
+  return { bg: Array.isArray(old) ? old : [], world: [], story: [], game: [], jetlag: [], combo: [], streak: [], stamp: [] };
 })();
-let cfg = { bgOn: true, worldOn: true, storyOn: true, gameOn: true, comboOn: true, streakOn: true, stampOn: true, vol: 0.4, worldMode: 'full', fallback: 'bg', resume: true, fade: 0.6, ...jget(CKEY, {}) };
+let cfg = { bgOn: true, worldOn: true, storyOn: true, gameOn: true, jetlagOn: true, comboOn: true, streakOn: true, stampOn: true, vol: 0.4, worldMode: 'full', fallback: 'bg', resume: true, fade: 0.6, ...jget(CKEY, {}) };
 const saveL = () => { try { localStorage.setItem(LKEY, JSON.stringify(lists)); } catch {} };
 const saveC = () => { try { localStorage.setItem(CKEY, JSON.stringify(cfg)); } catch {} };
 
-let aud = null, cur = null, curL = null, bags = { bg: [], world: [], story: [], game: [], combo: [], streak: [], stamp: [] }, forced = false, userPause = false, videoOn = false, hinted = false;
-const pos = { bg: null, world: null, story: null, game: null };
+let aud = null, cur = null, curL = null, bags = { bg: [], world: [], story: [], game: [], jetlag: [], combo: [], streak: [], stamp: [] }, forced = false, userPause = false, videoOn = false, hinted = false;
+const pos = { bg: null, world: null, story: null, game: null, jetlag: null };
 let special = null; // đang phát bài mừng: { l, ending } — trong lúc này không đổi sang danh sách khác
 let hold = '', holdT = 0, queued = ''; // hold: đang chờ bài mừng nên chưa phát nhạc nền; queued: bài mừng xếp hàng sau bài đang phát // bài và vị trí đang nghe của từng danh sách, để quay lại đúng chỗ sau khi chuyển danh sách
 let lastCtx = 'bg', rampT = 0, rampG = 0;
@@ -35,13 +36,15 @@ let lastCtx = 'bg', rampT = 0, rampG = 0;
 const reading = () => document.body.classList.contains('sp-reading');
 const where = () => {
   if (document.body.dataset.view === 'tealab') return 'game'; // đang chơi TeaLab: nhạc riêng của game (trống thì dùng nhạc nền)
+  if (document.body.dataset.view === 'review' && document.body.classList.contains('jl-on')) return 'jetlag'; // đang mở JETLAG trong Ôn tập: nhạc riêng (trống thì dùng nhạc nền)
   if (document.body.dataset.view !== 'world') return 'bg';
   if (cfg.worldMode !== 'enter' && !reading()) return 'bg';
   return document.body.dataset.wsec === 'story' ? 'story' : 'world';
 };
 const ctx = () => { // danh sách đọc trống hoặc đang tắt: giữ nhạc nền (hoặc im lặng nếu bạn chọn Tắt nhạc)
   const l = where();
-  return l !== 'bg' && cfg.fallback !== 'off' && (!lists[l].length || !cfg[l + 'On']) ? 'bg' : l;
+  const game = l === 'game' || l === 'jetlag'; // game chưa có nhạc riêng (hoặc tắt): luôn dùng tạm nhạc nền; “Tắt nhạc” chỉ áp dụng cho nhạc đọc
+  return l !== 'bg' && (game || cfg.fallback !== 'off') && (!lists[l].length || !cfg[l + 'On']) ? 'bg' : l;
 };
 const want = () => {
   const l = ctx();
@@ -198,7 +201,7 @@ function draw() {
   const playing = !!aud && !aud.paused;
   $('#muPlay').textContent = playing ? '⏸ Dừng' : '▶ Phát';
   const t = playing && curL ? lists[curL].find(x => x.id === cur) : null;
-  $('#muNow').innerHTML = t ? `${curL === 'world' ? '🌍' : curL === 'story' ? '📖' : curL === 'game' ? '🍵' : curL === 'combo' ? '🔥' : curL === 'streak' ? '📅' : curL === 'stamp' ? '🏆' : '🎧'} Đang phát: <b class="gt mu-name">${esc(t.name)}</b>` : 'Đang dừng.';
+  $('#muNow').innerHTML = t ? `${curL === 'world' ? '🌍' : curL === 'story' ? '📖' : curL === 'game' ? '🍵' : curL === 'jetlag' ? '✈️' : curL === 'combo' ? '🔥' : curL === 'streak' ? '📅' : curL === 'stamp' ? '🏆' : '🎧'} Đang phát: <b class="gt mu-name">${esc(t.name)}</b>` : 'Đang dừng.';
   for (const l of LISTS) {
     const sec = $(`.mu-sec[data-l="${l}"]`, dlg), on = cfg[l + 'On'];
     const tg = $('[data-on]', sec); tg.classList.toggle('on', on); tg.textContent = on ? '☑ Bật' : '☐ Tắt';
