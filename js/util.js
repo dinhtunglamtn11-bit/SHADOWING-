@@ -182,3 +182,14 @@ export const studyNew = tickNew;
 // Tự đưa con trỏ vào ô gõ chỉ khi dùng chuột (máy tính). Trên điện thoại / máy tính bảng việc này làm bàn phím ảo bật lên
 // dù người học chưa chạm vào ô trả lời, nên ở đó chỉ focus khi người học tự chạm vào ô.
 export const autoFocus = el => { try { if (el && matchMedia('(hover: hover) and (pointer: fine)').matches) el.focus(); } catch { /* bỏ qua */ } };
+
+// Khung vẽ có đang nằm trên màn hình không: trình duyệt tự báo (IntersectionObserver), không phải hỏi offsetParent
+// mỗi 80 ms — câu hỏi đó bắt trình duyệt dàn lại trang. Khung cuộn khỏi màn hình / bị ẩn cũng tính là không thấy.
+const visIO = typeof IntersectionObserver === 'function' ? new IntersectionObserver(list => {
+  for (const e of list) { e.target.__vis = e.isIntersecting; if (!e.target.isConnected) visIO.unobserve(e.target); }
+}) : null;
+export function onScreen(el) {
+  if (!visIO) return el.offsetParent !== null;
+  if (!el.__visW) { el.__visW = true; el.__vis = true; visIO.observe(el); }
+  return el.__vis;
+}

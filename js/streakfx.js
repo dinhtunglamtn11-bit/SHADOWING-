@@ -2,6 +2,7 @@
 // Mốc đã xem lưu ở prefs/streakfx (đồng bộ) nên mỗi mốc chỉ tự bật một lần.
 import * as store from './store.js';
 import { confetti } from './scenes.js';
+import { onScreen } from './util.js';
 
 const off = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const MILES = [3, 7, 21, 50, 80, 100, 130, 180];
@@ -47,7 +48,7 @@ function animate(cv, paint) {
   const id = setInterval(() => {
     if (!cv.isConnected) { if (seen || ++tries > 40) clearInterval(id); return; }
     seen = true;
-    if (!document.hidden && cv.offsetParent !== null) paint(g, performance.now() / 1000);
+    if (!document.hidden && onScreen(cv)) paint(g, performance.now() / 1000);
   }, 83);
 }
 export const mountFlame = (cv, days) => animate(cv, (g, t) => drawFlame(g, cv.width, cv.height, days, t, true));

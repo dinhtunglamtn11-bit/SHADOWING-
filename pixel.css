@@ -577,3 +577,6 @@ body.tapread #nPreview, body.tapread #docBody .txt { cursor: pointer; }
 #top .logo .av-hit { pointer-events: all; cursor: pointer; }
 #lkHanzii { text-decoration: none; display: inline-flex; align-items: center; }
 #lkHanzii[hidden] { display: none; }
+/* v326: điện thoại cũng hiện logo AVION (nhỏ); nút TeaLab chỉ còn 🍵 để đủ chỗ; màn rất hẹp vẫn ẩn */
+@media (max-width: 520px) { #top .logo { display: inline-flex; flex: none; } #top .logo svg { height: 22px; } #btnTeaLab .tlx { display: none; } }
+@media (max-width: 359px) { #top .logo { display: none; } }

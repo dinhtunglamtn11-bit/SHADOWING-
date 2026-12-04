@@ -535,9 +535,9 @@ function step() {
 }
 // rAF cho chữ chạy mượt; bộ định giờ dự phòng cho lúc trình duyệt ngưng vẽ (thu nhỏ, khóa màn hình…)
 let idleT = 0;
-function loop() { // đang ở trang khác và video không chạy: nghỉ, 1/4 giây mới ngó lại một lần
+function loop() { // video chạy: theo nhịp màn hình; dừng: ngó lại thưa (seeking / play / vào trang gọi wake() chạy lại ngay)
   idleT = 0;
-  if (!M.paused || document.body.dataset.view === 'player') { step(); requestAnimationFrame(loop); } else idleT = setTimeout(loop, 250);
+  if (!M.paused) { step(); requestAnimationFrame(loop); } else { if (document.body.dataset.view === 'player') step(); idleT = setTimeout(loop, document.body.dataset.view === 'player' ? 100 : 250); } // video dừng: 10 lần/giây là đủ (trước đây 60 lần/giây suốt lúc đọc phụ đề)
 }
 function wake() { if (idleT) { clearTimeout(idleT); loop(); } } // video chạy hoặc vừa vào trang phát: chạy lại ngay
 

@@ -1,5 +1,6 @@
 // Logo AVION trên thanh đầu trang: máy bay giấy kéo chữ ra lúc mở app, sau đó chữ đứng yên, chỉ máy bay bay vòng quanh trái đất.
 // Ban ngày (4h–18h giờ Việt Nam): mặt trời, mây, trái đất xanh. Ban đêm: mặt trăng, sao, trái đất có đèn thành phố.
+import { onScreen } from './util.js';
 const NS = 'http://www.w3.org/2000/svg', TAU = Math.PI * 2, N = '#1d2456';
 const R = (x, y, w, h, c, extra = '') => `<rect x="${+x.toFixed(2)}" y="${+y.toFixed(2)}" width="${+w.toFixed(2)}" height="${+h.toFixed(2)}" fill="${c}" ${extra}/>`;
 
@@ -183,8 +184,8 @@ function flyState(e) {
     fly.emit = c.p;
     const q = smoke[fly.n++ % smoke.length], red = c.red && fly.n % 2 === 0, layer = c.z >= 0 ? front : back;
     q.born = e; q.life = c.red ? (red ? 2200 : 1900) : 1400; q.x = c.p[0] - f[0] * 9; q.y = c.p[1] - f[1] * 9;
-    q.r.setAttribute('fill', red ? '#ff8a94' : '#fff');
-    q.r.setAttribute('stroke', red ? '#d85a6c' : night ? '#9fb0ee' : '#8aa6d8');
+    sa(q.r, 'fill', red ? '#ff8a94' : '#fff');
+    sa(q.r, 'stroke', red ? '#d85a6c' : night ? '#9fb0ee' : '#8aa6d8');
     layer.insertBefore(q.r, jet.parentNode === layer ? jet : null);
     busyUntil = Math.max(busyUntil, e + q.life);
   }
@@ -226,9 +227,10 @@ function drawAct(e) {
       }
     }
   }
-  aUnder.setAttribute('opacity', underOp); aUnder.setAttribute('transform', under);
-  aOver.setAttribute('opacity', overOp); aOver.setAttribute('transform', over);
-  aFace.innerHTML = face; aZ.innerHTML = zzz;
+  sa(aUnder, 'opacity', underOp); sa(aUnder, 'transform', under);
+  sa(aOver, 'opacity', overOp); sa(aOver, 'transform', over);
+  if (aFace.__h !== face) aFace.innerHTML = aFace.__h = face; // không dựng lại khi không đổi (lúc nghỉ luôn rỗng)
+  if (aZ.__h !== zzz) aZ.innerHTML = aZ.__h = zzz;
 }
 function play(kind) {
   if (waiting || still || !start) return;
@@ -259,7 +261,10 @@ function run() { // chạy theo nhịp màn hình chỉ trong lúc đang diễn
 // ---------- dựng và chạy ----------
 const host = document.querySelector('#top .logo');
 const root = document.documentElement;
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)'), small = matchMedia('(max-width: 359px)'); // khớp pixel.css: màn rất hẹp (<360px) ẩn logo
+let posed = false;
+// chỉ ghi thuộc tính khi giá trị đổi: logo vẽ 20 lần/giây, trước đây ghi lại ~5.000 giá trị y hệt mỗi giây (90 cụm khói đã ẩn vẫn ghi “ẩn”)
+function sa(e, k, v) { const c = e.__av || (e.__av = {}); v = String(v); if (c[k] !== v) { c[k] = v; e.setAttribute(k, v); } }
 const isNight = () => { const h = new Date(Date.now() + 7 * 3600e3).getUTCHours(); return h < 4 || h >= 18; };
 let night = null, clip, back, front, puffs = [], tail = [], smoke = [], jet, faces = [], order = '', start = 0, waiting = !!window.__splashOn, still = false;
 let aUnder, aOver, aFace, aZ;
@@ -270,14 +275,37 @@ function el(parent, tag, attrs) {
   parent.append(e);
   return e;
 }
+// Gộp các ô vuông pixel đứng cạnh nhau (cùng màu, liền nhau trong thứ tự vẽ) thành một <path>: chữ + trái đất có ~750 ô,
+// mỗi lần máy bay nhích trình duyệt phải vẽ lại từng ô. Giữ đúng thứ tự vẽ nên hình y hệt; ô có thuộc tính khác (class, viền…) giữ nguyên.
+function mergeRects(g) {
+  let run = [], fill = null;
+  const end = () => {
+    if (run.length > 1) {
+      const d = run.map(r => `M${r.getAttribute('x')} ${r.getAttribute('y')}h${r.getAttribute('width')}v${r.getAttribute('height')}h-${r.getAttribute('width')}z`).join('');
+      const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', fill);
+      run[0].replaceWith(p); run.slice(1).forEach(r => r.remove());
+    }
+    run = []; fill = null;
+  };
+  for (const c of [...g.children]) {
+    const plain = c.tagName === 'rect' && c.attributes.length === 5 && c.hasAttribute('fill') && !c.closest('clipPath');
+    if (!plain) { end(); continue; }
+    const f = c.getAttribute('fill');
+    if (f !== fill) end();
+    fill = f; run.push(c);
+  }
+  end();
+}
 function build() {
-  night = isNight(); still = false; order = ''; fly = act = null; busyUntil = 0; restT = T0;
+  night = isNight(); still = false; order = ''; fly = act = null;
+  posed = false; busyUntil = 0; restT = T0;
   root.dataset.avsky = night ? 'night' : 'day'; // thanh đầu trang đổi bầu trời cùng logo (pixel.css)
   host.innerHTML = `<svg viewBox="-2 -2 224 66" role="img" aria-label="AVION"><defs><clipPath id="avClip"><rect x="-4" y="-8" width="240" height="84"/></clipPath></defs>
     <g clip-path="url(#avClip)"><g class="av-back"></g><g class="av-a">${behind(night)}</g><g shape-rendering="crispEdges">${letters()}</g>${ahead(night)}${globe(night)}${night ? glow() : ''}</g>
     <g class="av-a2" opacity="0">${behind(night)}<g></g></g><g></g><g class="av-front"></g>
     <rect class="av-hit" data-p="sun" x="0" y="0" width="52" height="62" fill="transparent"/><circle class="av-hit" data-p="plane" cx="140" cy="35" r="27" fill="transparent"/></svg>`;
   const svg = host.firstElementChild;
+  svg.querySelectorAll('g[clip-path], g[shape-rendering], .av-a, .av-a2').forEach(mergeRects);
   clip = svg.querySelector('#avClip rect'); back = svg.querySelector('.av-back'); front = svg.querySelector('.av-front');
   aUnder = svg.querySelector('.av-a'); aOver = svg.querySelector('.av-a2'); aFace = aOver.lastElementChild; aZ = aOver.nextElementSibling;
   const edge = night ? '#9fb0ee' : '#8aa6d8';
@@ -297,8 +325,8 @@ function drawJet(st) {
     if (i === 2 || i === 3) b *= 0.86;
     if (i === 4) b *= 0.7;
     b = Math.min(1, b);
-    faces[i].setAttribute('d', `M${q.map(v => v[0].toFixed(2) + ' ' + v[1].toFixed(2)).join('L')}Z`);
-    faces[i].setAttribute('fill', `rgb(${[108, 122, 178].map(v => Math.round(v + (255 - v) * b))})`);
+    sa(faces[i], 'd', `M${q.map(v => v[0].toFixed(2) + ' ' + v[1].toFixed(2)).join('L')}Z`);
+    sa(faces[i], 'fill', `rgb(${[108, 122, 178].map(v => Math.round(v + (255 - v) * b))})`);
     return { i, z: (q[0][2] + q[1][2] + q[2][2]) / 3 - (i === 4 ? 0.8 : 0) };
   }).sort((a, b) => a.z - b.z);
   const key = list.map(o => o.i).join('');
@@ -306,47 +334,47 @@ function drawJet(st) {
 }
 function setPuff(r, x, y, age, opacity) {
   const s = Math.max(2, Math.round((1 + age * 0.65) * 1.8));
-  r.setAttribute('x', Math.round(x - s / 2)); r.setAttribute('y', Math.round(y - s / 2));
-  r.setAttribute('width', s); r.setAttribute('height', s); r.setAttribute('opacity', opacity.toFixed(2));
+  sa(r, 'x', Math.round(x - s / 2)); sa(r, 'y', Math.round(y - s / 2));
+  sa(r, 'width', s); sa(r, 'height', s); sa(r, 'opacity', opacity.toFixed(2));
 }
 function draw(e) {
   const intro = e < INTRO, trick = fly ? flyState(e) : null, st = trick || pose(e);
-  if (st.show !== undefined && st.show < 240) { clip.setAttribute('x', -4); clip.setAttribute('y', -8); clip.setAttribute('width', st.show + 4); clip.setAttribute('height', 84); }
-  else { clip.setAttribute('x', -60); clip.setAttribute('y', -40); clip.setAttribute('width', 340); clip.setAttribute('height', 170); } // mở đầu xong: không cắt, để còn lượn ra ngoài
+  if (st.show !== undefined && st.show < 240) { sa(clip, 'x', -4); sa(clip, 'y', -8); sa(clip, 'width', st.show + 4); sa(clip, 'height', 84); }
+  else { sa(clip, 'x', -60); sa(clip, 'y', -40); sa(clip, 'width', 340); sa(clip, 'height', 170); } // mở đầu xong: không cắt, để còn lượn ra ngoài
   const layer = (trick ? trick.front : intro || st.p[2] >= 0) ? front : back;
   if (jet.parentNode !== layer) layer.append(jet);
   drawJet(st);
   const t = trick ? 0 : st.t, shown = trick ? -1 : Math.min(st.flown, t - restT); // vừa lượn về: vệt quỹ đạo mọc lại dần
   puffs.forEach((r, i) => {
     const a = i * STEP, age = (((t - a) % TAU) + TAU) % TAU;
-    if (age < 0.45 || age > 4.8 || age > shown) { r.setAttribute('opacity', 0); return; }
+    if (age < 0.45 || age > 4.8 || age > shown) { sa(r, 'opacity', 0); return; }
     const p = orbit(a);
     setPuff(r, p[0], p[1] + Math.sin(i * 2.7) * 1.2, age, 1 - (age - 0.45) / 4.35);
   });
   tail.forEach((r, i) => {
     const x = st.p[0] - 18 - i * 7, d = (st.p[0] - x) / 90;
-    if (!intro || x < -14 || d >= 1) { r.setAttribute('opacity', 0); return; }
+    if (!intro || x < -14 || d >= 1) { sa(r, 'opacity', 0); return; }
     setPuff(r, x, 11 + Math.sin(x / 9) * 1.2, d * 3, 0.9 * (1 - d));
   });
   for (const q of smoke) {
     const a = (e - q.born) / q.life;
-    if (a < 0 || a >= 1) { q.r.setAttribute('opacity', 0); continue; }
+    if (a < 0 || a >= 1) { sa(q.r, 'opacity', 0); continue; }
     const s = 2 + a * 5;
-    q.r.setAttribute('x', (q.x - s / 2).toFixed(2)); q.r.setAttribute('y', (q.y - s / 2).toFixed(2));
-    q.r.setAttribute('width', s.toFixed(2)); q.r.setAttribute('height', s.toFixed(2)); q.r.setAttribute('opacity', (1 - a * a).toFixed(3));
+    sa(q.r, 'x', (q.x - s / 2).toFixed(2)); sa(q.r, 'y', (q.y - s / 2).toFixed(2));
+    sa(q.r, 'width', s.toFixed(2)); sa(q.r, 'height', s.toFixed(2)); sa(q.r, 'opacity', (1 - a * a).toFixed(3));
   }
   drawAct(e);
 }
 function tick() {
   if (document.hidden || running) return;
   if (night !== isNight()) build(); // qua mốc 4h / 18h thì đổi cảnh (cả khi logo đang ẩn: bầu trời vẫn phải đổi)
-  if (!host.getClientRects().length) return; // không nhìn thấy thì nghỉ
+  if (small.matches || waiting && posed || !onScreen(host)) return; // điện thoại ẩn logo, hoặc không nhìn thấy: nghỉ, không bắt trình duyệt tính lại bố cục
   if (root.dataset.motion === 'off' || reduce.matches) { // tắt chuyển động: vẽ một lần rồi đứng yên
     if (!still) { draw(INTRO + JOIN + LAP); still = true; }
     return;
   }
   still = false;
-  if (waiting) { draw(0); return; }
+  if (waiting) { if (!posed) { draw(0); posed = true; } return; } // màn chờ còn: vẽ đứng một lần, không vẽ lại 20 lần/giây
   const now = performance.now();
   if (!start) start = now;
   draw(now - start);

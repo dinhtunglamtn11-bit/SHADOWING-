@@ -42,14 +42,14 @@ function ctx() {
   return ac;
 }
 
-function tone(n, k) {
+function tone(n, k, out = master) {
   const t0 = ac.currentTime + (n.at || 0) + 0.004;
   const g = ac.createGain(), f = ac.createBiquadFilter();
   f.type = 'lowpass'; f.frequency.value = k.lp; f.Q.value = 0.6;
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.linearRampToValueAtTime(k.gain * (n.v ?? 1), t0 + 0.008); // vào âm mềm, không bị tiếng “tách”
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + n.d);
-  f.connect(g); g.connect(master);
+  f.connect(g); g.connect(out);
   for (const [type, mul, vol] of k.waves) {
     const o = ac.createOscillator(), og = ac.createGain();
     o.type = type;
@@ -62,12 +62,15 @@ function tone(n, k) {
 }
 
 // force: phát dù đang tắt (nút “Thử âm” trong Cài đặt)
-export function play(kind = 'tap', force = false) {
+// tap: tiếng chạm chung (do onClick phát) — đi qua một cổng riêng để tiếng riêng của nút (đúng/sai/thưởng…) tới ngay sau cắt được nó
+let lastTap = null;
+export function play(kind = 'tap', force = false, tap = false) {
   // tiếng đúng / sai có công tắc riêng, không phụ thuộc tiếng nút bấm; nút loa (tắt tất cả) vẫn tắt được
   const ans = kind === 'right' || kind === 'wrong';
   if (!force && (muted() || (ans ? prefs.ansSfx === 0 : !prefs.sfx))) return;
   const now = performance.now();
-  if (now - last < 40 && !force) return; // một lần bấm không kêu hai lần
+  if (!tap && lastTap && now - lastTap.t < 60) { try { lastTap.gate.gain.setTargetAtTime(0, ac.currentTime, 0.004); } catch { /* bỏ qua */ } lastTap = null; } // tiếng riêng của nút thắng tiếng chạm chung
+  else if (now - last < 40 && !force) return; // một lần bấm không kêu hai lần
   last = now;
   const a = ctx();
   if (!a) return;
@@ -78,13 +81,16 @@ export function play(kind = 'tap', force = false) {
   if (/^stamp\d$/.test(kind)) { stampPlay(+kind.slice(5)); return; }
   if (kind === 'right' || kind === 'wrong') { answerPlay(kind === 'right'); return; }
   const k = KINDS[prefs.sfxKind] || KINDS.glass;
-  if (k.glass) { glassPlay(kind); return; }
-  for (const n of NOTES[kind] || NOTES.tap) tone(n, k);
+  let gate = null;
+  if (tap) { const g = gate = a.createGain(); g.connect(k.glass ? glassBus().input : master); lastTap = { gate: g, t: now }; setTimeout(() => g.disconnect(), 1500); }
+  if (k.glass) { glassPlay(kind, gate); return; }
+  for (const n of NOTES[kind] || NOTES.tap) tone(n, k, gate || master);
 }
 
 // Chạm vào đâu thì kêu: nút, thẻ, tab, ô chọn. Thanh phát video và khung luyện nói im lặng để không lẫn vào tiếng đang nghe / ghi âm.
 const HIT = 'button, .btn, .chip, [role=button], [role=tab], summary, .card, .nw-card, .wf, .qopt, .wchip, input[type=checkbox], input[type=radio]';
 const QUIET = '#bar, #recBar, #speakPanel, #stage, .rb, [data-nosfx]';
+const SELF = '#btnSound, .uiseg[data-k=mute], .uiseg[data-k=sfx], .uiseg[data-k=sfxKind]';
 function kindOf(el) {
   if (el.matches('input')) return 'toggle';
   if (el.closest('#nav, .seg, [role=tab]')) return 'tab';
@@ -99,11 +105,22 @@ function onClick(e) {
   const el = e.target.closest?.(HIT);
   if (!el || el.disabled || el.closest('[disabled],[aria-disabled=true]') || el.closest(QUIET)) return;
   const k = kindOf(el);
-  setTimeout(() => play(k), 0); // để sau: lệnh bấm chạy trước, tiếng không làm chậm
+  // nút chỉnh chính âm thanh (🔊, bật/tắt, kiểu âm): đợi lệnh bấm đổi xong rồi mới kêu theo cài đặt mới (tắt thì im, bật thì kêu)
+  if (el.closest(SELF)) { setTimeout(() => play(k, false, true), 0); return; }
+  play(k, false, true); // còn lại phát ngay: chỉ hẹn lịch cho luồng âm thanh (~1 ms), nếu đợi lệnh bấm chạy xong thì trang nặng làm tiếng kêu trễ
 }
 
 export function init() {
   document.addEventListener('click', onClick, true);
+  // ngón tay vừa chạm xuống: đánh thức / dựng sẵn bộ âm thanh, để lúc nhả tay (click) tiếng kêu ngay, không đợi khởi động
+  const warm = () => {
+    if (muted() || !prefs.sfx) return;
+    const a = ctx(); if (!a) return;
+    if (a.state !== 'running') a.resume().catch(() => {});
+    if ((KINDS[prefs.sfxKind] || KINDS.glass).glass) glassBus();
+  };
+  document.addEventListener('pointerdown', warm, { capture: true, passive: true });
+  document.addEventListener('keydown', warm, true);
 }
 
 // ---------- âm thanh kiểu “thủy tinh”: sin / tam giác mềm, vang rất nhẹ ----------
@@ -134,8 +151,8 @@ function gtick(o, out, scale) { // tiếng “cạch” của chốt khóa: nhi�
   src.buffer = b; f.type = 'bandpass'; f.frequency.value = o.f; f.Q.value = 1.2; g.gain.value = o.v * scale; src.connect(f); f.connect(g); g.connect(out); src.start(ac.currentTime + (o.t || 0));
 }
 const BELL = [[1, 1, 'sine'], [2, 0.26, 'sine'], [3, 0.09, 'sine']];
-function glassPlay(kind) {
-  const bus = glassBus(), out = bus.input;
+function glassPlay(kind, gate) {
+  const bus = glassBus(), out = gate || bus.input;
   const click = (m = 1, sc = 2.7) => gv({ f: 1760 * m, d: 0.24, v: 0.42, a: 0.003, p: [[1, 1, 'sine'], [2.76, 0.15, 'sine'], [5.4, 0.04, 'sine']] }, out, sc);
   bus.wet.gain.value = kind === 'reward' || kind === 'unlock' ? 0.2 : 0.006; // bấm gần như khô, thưởng và mở khóa vang nhẹ
   if (kind === 'ok') { gv({ f: 988, d: 0.07, v: 0.3, a: 0.004, p: [[1, 1, 'sine'], [2, 0.12, 'sine']] }, out, 1.17); gv({ f: 1480, t: 0.045, d: 0.22, v: 0.4, a: 0.004, p: [[1, 1, 'sine'], [2, 0.14, 'sine']] }, out, 1.17); }

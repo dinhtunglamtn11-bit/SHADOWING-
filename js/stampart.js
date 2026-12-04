@@ -1,4 +1,5 @@
 // Hình của hai mức dấu cao: mức 4 “ngọc lục bảo” (SVG), mức 5 “vé máy bay galaxy” (pixel động, vẽ bằng canvas).
+import { onScreen } from './util.js';
 const off = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- mức 4: ngọc lục bảo ----------
@@ -88,6 +89,6 @@ export function paint(root, still = false) {
     const frame = () => draw(g, date, still || off() ? 3 : performance.now() / 1000);
     frame();
     if (still || off()) return;
-    const id = setInterval(() => { if (!cv.isConnected) clearInterval(id); else if (!document.hidden && cv.offsetParent !== null) frame(); }, 80);
+    const id = setInterval(() => { if (!cv.isConnected) clearInterval(id); else if (!document.hidden && onScreen(cv)) frame(); }, 80);
   });
 }

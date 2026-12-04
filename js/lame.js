@@ -15,7 +15,7 @@ async function load() {
   const [lame, K] = await Promise.all([import('./pass-lame.js'), passport.items()]);
   L = lame; items = K.byId; return true;
 }
-const paintGrid = (cv, g, s) => { cv.width = g[0].length * s; cv.height = g.length * s; const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); g.forEach((row, y) => row.forEach((col, x) => { if (col) { c.fillStyle = col; c.fillRect(x * s, y * s, s, s); } })); };
+const paintGrid = (cv, g, s) => { const w = g[0].length * s, h = g.length * s; if (cv.width !== w) cv.width = w; if (cv.height !== h) cv.height = h; /* đặt lại cỡ canvas = cấp lại bộ nhớ ảnh + dàn trang: chỉ làm khi đổi cỡ */ const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); g.forEach((row, y) => row.forEach((col, x) => { if (col) { c.fillStyle = col; c.fillRect(x * s, y * s, s, s); } })); };
 const name = it => (uiLang === 'vi' ? it.vi : it.en);
 
 function visible() { const v = document.body.dataset.view; return getUi().lame !== 'off' && v !== 'player' && v !== 'doc'; }

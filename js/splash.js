@@ -113,6 +113,11 @@
 @media (max-height:560px){#splash{--chh:17px;--fs:11px}.sp-board{padding:4px 10px;gap:2px}.sp-top{min-height:50px}.sp-floor{height:44px}.sp-floor s,.sp-pg{top:32px}.sp-lm{top:-12px;transform-origin:bottom;scale:.75}.sp-mid{padding-bottom:4px}.sp-hdr{display:none}}
 `;
   document.head.append(style);
+  // app nạp phía sau màn chờ: chưa cần dàn trang (vốn tốn 100+ ms mỗi lần, làm hoạt cảnh khựng); bật lại lúc cửa đóng kín
+  const cover = document.createElement('style');
+  cover.textContent = 'body>:not(#splash):not(#bootBar):not(script){content-visibility:hidden}';
+  document.head.append(cover);
+  const uncover = () => cover.remove();
 
   const jet = '<svg viewBox="0 0 130 46"><path fill="#fff" d="M10 24h82c16 0 28-2 32-7 3 6-4 14-18 14H12z"/><path fill="#c9d0ee" d="M60 24 40 3h10l34 19zM62 29 46 44h10l30-14z"/><path fill="#e8667a" d="M10 24 3 5h9l16 18z"/><ellipse cx="66" cy="33" rx="9" ry="4" fill="#8a91bd"/><g fill="#1f4a8a"><circle cx="70" cy="26" r="1.7"/><circle cx="78" cy="26" r="1.7"/><circle cx="86" cy="26" r="1.7"/><circle cx="94" cy="26" r="1.7"/><circle cx="102" cy="26" r="1.7"/><path d="M112 21h8l4-2-3 6h-9z"/></g></svg>';
   const lame = '<svg viewBox="0 0 28 24" width="56" height="48" shape-rendering="crispEdges"><rect x="3" y="12" width="8" height="8" fill="#4f9f7b"/><rect x="5" y="9" width="1" height="3" fill="#c9d0ee"/><rect x="8" y="9" width="1" height="3" fill="#c9d0ee"/><rect x="5" y="9" width="4" height="1" fill="#c9d0ee"/><rect x="3" y="15" width="8" height="1" fill="#2f6b52"/><rect x="4" y="20" width="2" height="2" fill="#111"/><rect x="8" y="20" width="2" height="2" fill="#111"/><rect x="11" y="13" width="5" height="2" fill="#f2c9a0"/><rect x="16" y="2" width="8" height="3" fill="#6b4226"/><rect x="15" y="4" width="2" height="5" fill="#6b4226"/><rect x="17" y="5" width="7" height="6" fill="#f2c9a0"/><rect x="21" y="7" width="1" height="2" fill="#223"/><rect x="15" y="11" width="9" height="7" fill="#e8505b"/><rect class="sp-leg" x="16" y="18" width="3" height="5" fill="#2b3a82"/><rect class="sp-leg2" x="21" y="18" width="3" height="5" fill="#2b3a82"/></svg>';
@@ -218,6 +223,8 @@
   const hm = min => new Date(now.getTime() + min * 60e3).toISOString().slice(11, 16);
   q('.sp-clk').textContent = hm(0);
 
+  const TIMES = ['07:00', '09:30', '12:15', '15:40', '19:20']; // giờ bay cố định cho 5 chuyến (vẫn lật như cũ)
+  const put = (list, text, color) => { const ch = [...text.toUpperCase().padEnd(list.length).slice(0, list.length)]; list.forEach((c, i) => { c.textContent = ch[i].trim(); c.style.color = color; }); };
   const cells = (cls, n) => `<span class="sp-col ${cls}">${'<span class="sp-c"></span>'.repeat(n)}</span>`;
   const colsOf = (row, k) => [...row.querySelector('.' + k).children];
   function set(list, text, color, delay, spin = 4, silent = false) {
@@ -274,7 +281,9 @@
     noise(0.5, 180, 0.26, 0, true, 500); noise(0.12, 420, 0.4, 0.5); noise(6, 320, 0.04, 0, true, 360, 0.4);
     rows.forEach((r, i) => {
       const d = 700 + i * 240;
-      set(colsOf(r, 'sp-t'), hm(i + 1), '#fff', d); set(colsOf(r, 'sp-f'), 'LM' + (i + 1) + '0' + (i + 1), '#8ad8ff', d + 50);
+      if (phone) put(colsOf(r, 'sp-t'), TIMES[i], '#fff'); else set(colsOf(r, 'sp-t'), TIMES[i], '#fff', d); // 5 giờ cố định, vẫn lật
+      if (phone) put(colsOf(r, 'sp-f'), 'LM' + (i + 1) + '0' + (i + 1), '#8ad8ff'); // điện thoại ẩn cột giờ + số hiệu: khỏi lật ngầm
+      else set(colsOf(r, 'sp-f'), 'LM' + (i + 1) + '0' + (i + 1), '#8ad8ff', d + 50);
       set(colsOf(r, 'sp-d'), r.dataset.name, '#fff', d + 110, 5); set(colsOf(r, 'sp-s'), 'Loading', '#f0b429', d + 180);
       if (i < 4) at(3200 + i * 430, () => rowReady(r, i)); else at(3200 + i * 430, () => { lastRowDue = true; lastRow(); });
     });
@@ -310,7 +319,7 @@
   }
 
   function remove() {
-    window.__splashOn = false;
+    window.__splashOn = false; uncover();
     document.removeEventListener('keydown', onKey, true);
     root.remove(); style.remove();
     if (ac) setTimeout(() => ac.close().catch(() => {}), 1200);
@@ -329,7 +338,7 @@
     const shut = { duration: 340, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'both' };
     anim(l, [{ transform: 'translateX(-101%)' }, { transform: 'none' }], shut); anim(r, [{ transform: 'translateX(101%)' }, { transform: 'none' }], shut);
     // dùng hẹn giờ riêng: các hẹn giờ của hoạt cảnh đã bị hủy
-    setTimeout(() => noise(0.09, 300, 0.5), 340);
+    setTimeout(() => { noise(0.09, 300, 0.5); uncover(); }, 340); // cửa vừa đóng kín: dàn trang app lúc này, không ai thấy
     setTimeout(() => {
       sc.style.display = 'none'; root.style.background = 'transparent'; root.style.pointerEvents = 'none';
       noise(0.75, 500, 0.24, 0, true, 2600); bell(1046, 0.12, 0.7, 0.14); bell(1568, 0.22, 0.8, 0.1);
@@ -355,7 +364,7 @@
   document.addEventListener('keydown', onKey, true);
 
   if (still) { // tắt chuyển động: bảng hiện sẵn, chạm là vào
-    rows.forEach((r, i) => { set(colsOf(r, 'sp-t'), hm(i + 1), '#fff', 0); set(colsOf(r, 'sp-f'), 'LM' + (i + 1) + '0' + (i + 1), '#8ad8ff', 0); set(colsOf(r, 'sp-d'), r.dataset.name, '#fff', 0); rowReady(r, i); });
+    rows.forEach((r, i) => { put(colsOf(r, 'sp-t'), TIMES[i], '#fff'); set(colsOf(r, 'sp-f'), 'LM' + (i + 1) + '0' + (i + 1), '#8ad8ff', 0); set(colsOf(r, 'sp-d'), r.dataset.name, '#fff', 0); rowReady(r, i); });
     lastRowDone = true; showLine(); q('.sp-big').style.opacity = 1; q('.sp-pl').style.display = 'none'; complete = true;
     return;
   }

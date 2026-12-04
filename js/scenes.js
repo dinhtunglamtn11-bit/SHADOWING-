@@ -3,7 +3,7 @@
 //  - hình nhỏ cho các chỗ đang trống (.empty);
 //  - pháo giấy khi hoàn thành nhiệm vụ, ôn xong, điểm cao.
 // Tắt chuyển động trong Cài đặt (hoặc máy bật "giảm chuyển động") thì tranh đứng yên và không có pháo giấy.
-import { bus } from './util.js';
+import { bus, onScreen } from './util.js';
 
 const off = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const night = () => document.documentElement.dataset.theme === 'night';
@@ -123,7 +123,7 @@ export function mount(cv, key) {
   const paint = () => SCENES[key](pen(g), off() ? 3 : performance.now() / 1000, g); // giờ chung: trang vẽ lại thì cảnh không giật về đầu
   paint();
   if (off()) return;
-  const id = setInterval(() => { if (!cv.isConnected) clearInterval(id); else if (!document.hidden && cv.offsetParent !== null) paint(); }, 83);
+  const id = setInterval(() => { if (!cv.isConnected) clearInterval(id); else if (!document.hidden && onScreen(cv)) paint(); }, 83);
 }
 
 // ---------- dải tranh đầu mục ----------
