@@ -34,7 +34,9 @@ G: Xin chào | 你好 / nǐ hǎo
 S: 我 / 喜欢 / 学 / 中文 | Tôi thích học tiếng Trung
 K: 我每天[早上]喝[咖啡]，不喝茶。 | 晚上 / 牛奶 | Tôi uống cà phê mỗi sáng
 N: 谢谢 | *Cảm ơn | Xin chào | Tạm biệt | Xin lỗi
-NG: 你好吗？ | 你好吗`,
+NG: 你好吗？ | 你好吗
+VN: 谢谢 | xièxie | Cảm ơn
+VN: 我喜欢学中文。 | wǒ xǐhuan xué zhōngwén | Tôi thích học tiếng Trung`,
   en: `# Unit 1: Daily life
 T: breakfast | bữa sáng
 T: library | thư viện
@@ -73,7 +75,8 @@ G: Xin lỗi | すみません
 S: 私は / 学生 / です | Tôi là học sinh
 K: 私は[毎日]、[学校]に行きます。 | 家 / 時々 | Tôi đi học mỗi ngày
 N: ありがとう | *Cảm ơn | Xin chào | Xin lỗi | Tạm biệt
-NG: こんにちは`,
+NG: こんにちは
+VN: 学生 | がくせい | học sinh`,
 };
 
 // ---------- trạng thái ----------
@@ -84,7 +87,7 @@ const runOpts = { listen: true, count: 0, order: 'mix', skip: new Set() }; // or
 let pickArgs = null; // bộ đang chọn dạng câu để làm
 const pk = { kinds: ['TN', 'DS', 'S', 'K', 'N', 'G'], count: 5 };
 
-const SHORT = { mc: 'Trắc nghiệm', multi: 'Chọn nhiều', tf: 'Đúng/Sai', type: 'Tự luận', fill: 'Điền từ', order: 'Sắp xếp câu', listen: 'Nghe-chọn', listentype: 'Nghe-gõ', cloze: 'Kéo thả', vocab: 'Từ vựng', seq: 'Sắp xếp đoạn', read: 'Đọc hiểu', dlisten: 'Nghe hội thoại', chain: 'Hội thoại', match: 'Ghép cặp' };
+const SHORT = { mc: 'Trắc nghiệm', multi: 'Chọn nhiều', tf: 'Đúng/Sai', type: 'Tự luận', fill: 'Điền từ', order: 'Sắp xếp câu', listen: 'Nghe-chọn', listentype: 'Nghe-gõ', cloze: 'Kéo thả', vocab: 'Từ vựng', seq: 'Sắp xếp đoạn', read: 'Đọc hiểu', dlisten: 'Nghe hội thoại', chain: 'Hội thoại', match: 'Ghép cặp', stroke: 'Viết chữ' };
 const kindOfQ = q => q.tag || (q.listen ? 'listen' : q.kind);
 
 const setsOf = lang => store.list('sets').filter(s => (s.lang || 'zh') === lang).sort(byOrder);
@@ -291,6 +294,7 @@ const HELP = `<details class="help"><summary>📖 Cú pháp nhập nhiều câu 
 <tr><td><code>K:</code> đoạn văn khuyết (kéo thả)</td><td><code>K: 我每天[早上]喝[咖啡]。 | 晚上 / 牛奶 | gợi ý</code><br><small>Từ đúng để trong [ ]; phần sau | là các từ gây nhiễu (cách nhau bằng /). Người học kéo từ vào chỗ trống.</small></td></tr>
 <tr><td><code>N:</code> nghe và chọn</td><td><code>N: 谢谢 | *Cảm ơn | Xin chào | Tạm biệt | Xin lỗi</code><br><small>Máy đọc phần đầu thành tiếng (người học không thấy chữ), chọn nghĩa đúng.</small></td></tr>
 <tr><td><code>NG:</code> nghe và gõ</td><td><code>NG: 你好吗？ | 你好吗</code><br><small>Nghe rồi gõ. Bỏ phần sau | thì đáp án chính là câu được đọc (chép chính tả).</small></td></tr>
+<tr><td><code>VN:</code> viết chữ theo nét</td><td><code>VN: 我喜欢学中文。 | wǒ xǐhuan xué zhōngwén | Tôi thích học tiếng Trung</code><br><small>Chỉ tiếng Trung và Nhật. Người học thấy nghĩa và phiên âm, viết từng chữ vào ô theo đúng thứ tự nét; viết xong bấm Nộp mới chấm. Một từ hoặc câu ngắn (tối đa 12 chữ), dấu câu không phải viết. Bỏ phiên âm được: <code>VN: 谢谢 | Cảm ơn</code>.</small></td></tr>
 <tr><td><code>T:</code> từ vựng</td><td><code>T: 你好 | nǐ hǎo | Xin chào</code><br><small>(phiên âm có thể bỏ). App tự sinh 3 câu: từ→nghĩa, nghĩa→từ, nghe→nghĩa.</small></td></tr>
 </table>
 <p><b>Thêm giải thích:</b> đặt <code>~ lời giải thích</code> ở cuối dòng. <b>Tiêu đề:</b> dòng <code>#  Tên bộ</code>. <b>Ghi chú:</b> dòng bắt đầu bằng <code>//</code> bị bỏ qua. Muốn viết dấu | trong chữ thì gõ <code>\\|</code>, xuống dòng thì gõ <code>\\n</code>.</p>

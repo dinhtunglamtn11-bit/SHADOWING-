@@ -69,7 +69,7 @@ export function getBk() {
 export function setBk(patch) { try { localStorage.setItem('bk', JSON.stringify({ ...getBk(), ...patch })); } catch { /* bỏ qua */ } }
 
 // Cài đặt riêng của máy (chỉ nằm trong trình duyệt, không có trong kho đồng bộ): đi kèm file sao lưu, khi khôi phục chỉ điền vào chỗ còn trống
-const LOCAL_KEYS = ['ui', 'lang', 'studyNew', 'tickNew', 'voices', 'muteAll', 'lookup', 'hw:list:zh', 'readvi', 'tapread', 'achSeen'];
+const LOCAL_KEYS = ['ui', 'lang', 'studyNew', 'tickNew', 'voices', 'muteAll', 'lookup', 'hw:list:zh', 'readvi', 'tapread', 'achSeen', 'pomo:v1', 'recap:v1'];
 // Bản "tiến độ" nhẹ: chỉ lịch sử học, xu / thẻ Passport / thói quen / Luyện âm (nằm trong prefs), thẻ ôn và câu sai. Không có phụ đề, ghi chú, bộ bài tập.
 const LIGHT = ['days', 'prefs', 'cards', 'mistakes'];
 // Ba tài liệu tiến độ này tự gộp theo từng phần (thẻ đã mua lấy hợp, xu và mức hoàn thành lấy số lớn hơn…), nên khi khôi phục luôn nhận bản trong file.
@@ -148,6 +148,10 @@ export function init() {
         if (!confirm(`File sao lưu ${j.kind === 'progress' ? '(chỉ tiến độ) ' : ''}tạo lúc ${when}:\n${describe(j.data)}\n\nKhôi phục vào máy này? (Chỉ ghi đè những mục mới hơn bản đang có.)`)) return;
         let n = 0, skip = 0, setn = 0;
         for (const [c, list] of Object.entries(j.data)) for (const d of list) { const force = (MERGED[c] || []).includes(d.id); if (store.restore(c, d.id, force ? { ...d, u: Date.now() } : d)) n++; else skip++; }
+        try { // Pomodoro: máy này đã có dữ liệu thì gộp (sổ vật hiếm lấy số lớn hơn), không bỏ qua cả gói
+          const a = JSON.parse(localStorage.getItem('pomo:v1') || 'null'), b = JSON.parse(j.local?.['pomo:v1'] || 'null');
+          if (a && b) { const rare = { ...(b.rare || {}) }; for (const [id, c] of Object.entries(a.rare || {})) rare[id] = Math.max(c, rare[id] || 0); localStorage.setItem('pomo:v1', JSON.stringify({ ...a, n: Math.max(a.n || 0, b.n || 0), min: Math.max(a.min || 0, b.min || 0), coins: Math.max(a.coins || 0, b.coins || 0), rare })); }
+        } catch { /* bỏ qua */ }
         for (const [k, v] of Object.entries(j.local || {})) { try { if (LOCAL_KEYS.includes(k) && localStorage.getItem(k) == null) { localStorage.setItem(k, v); setn++; } } catch { /* bỏ qua */ } }
         toast(`Đã khôi phục ${n} mục${skip ? ` (bỏ qua ${skip} mục đã có bản mới hơn)` : ''}${setn ? `, ${setn} cài đặt (đang tải lại…)` : ''}`, 5000);
         if (setn) setTimeout(() => location.reload(), 1800);

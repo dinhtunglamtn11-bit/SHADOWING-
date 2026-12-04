@@ -2,9 +2,12 @@
 // Dùng cho “Bài tập của tôi” (từng video / tài liệu) và “Tin tức”.
 import { $, $$, esc, toast, LANGS } from './util.js';
 
-export const KIND_ORDER = ['TN', 'NN', 'DS', 'S', 'SC', 'G', 'Đ', 'K', 'DV', 'N', 'NG', 'NH', 'HT', 'GC', 'T'];
+export const KIND_ORDER = ['TN', 'NN', 'DS', 'S', 'SC', 'G', 'Đ', 'K', 'DV', 'N', 'NG', 'NH', 'HT', 'GC', 'VN', 'T'];
+// dạng VN (viết chữ theo nét) chỉ có ở ngôn ngữ dùng chữ Hán / kana
+export const STROKE_LANGS = ['zh', 'ja'];
+const kindOk = (k, lang) => k !== 'VN' || STROKE_LANGS.includes(lang);
 // câu hỏi dưới bài đọc làm trên một trang: không có ghép cặp, hội thoại nối tiếp, và không cần thêm đoạn văn riêng
-export const ARTICLE_KINDS = KIND_ORDER.filter(k => !['HT', 'GC', 'DV', 'T'].includes(k));
+export const ARTICLE_KINDS = KIND_ORDER.filter(k => !['HT', 'GC', 'DV', 'T', 'VN'].includes(k));
 export const KIND_INFO = {
   TN: { name: 'Trắc nghiệm (4 đáp án)', syntax: 'TN: câu hỏi | *đáp án đúng | đáp án sai | đáp án sai | đáp án sai', rule: 'đúng 4 đáp án, chỉ MỘT đáp án có dấu * ở đầu; đáp án sai phải hợp lý, dễ nhầm; đổi vị trí đáp án đúng ngẫu nhiên' },
   NN: { name: 'Chọn nhiều đáp án', syntax: 'NN: câu hỏi | *đáp án đúng | *đáp án đúng | đáp án sai | đáp án sai', rule: '4–6 đáp án, có từ 2 đáp án đúng trở lên (mỗi đáp án đúng có dấu * ở đầu) và ít nhất 1 đáp án sai; người học phải chọn đủ mọi đáp án đúng mới được điểm; nên ghi rõ trong câu hỏi là chọn nhiều đáp án' },
@@ -20,6 +23,7 @@ export const KIND_INFO = {
   NH: { name: 'Nghe đoạn hội thoại rồi chọn đáp án', syntax: 'NH: A: lời thoại | B: lời thoại | A: lời thoại   rồi ngay dòng dưới:   ?: câu hỏi | *đúng | sai | sai | sai', rule: 'hội thoại 2–6 lượt trên MỘT dòng, các lời cách nhau bằng dấu |, đầu mỗi lời là tên người nói và dấu hai chấm (máy đọc to, người học không nhìn thấy chữ); ngay bên dưới là 1–3 dòng “?:” hỏi về nội dung vừa nghe' },
   HT: { name: 'Hội thoại nối tiếp (chọn câu đáp phù hợp)', syntax: 'HT: lời người kia   rồi   >: *câu đáp đúng | sai | sai | sai   rồi   <: lời tiếp theo của người kia   rồi   >: …', rule: '2–4 lượt đáp, mỗi dòng “>:” có 4 câu đáp và chỉ MỘT câu có dấu *; câu sai phải đúng ngữ pháp, cùng chủ đề nhưng không hợp với lời vừa nói; giữa hai dòng “>:” là một dòng “<:” cho lời tiếp của người kia; người học chọn sai một lượt là hỏng cả đoạn' },
   GC: { name: 'Ghép cặp từ và nghĩa', syntax: 'GC: từ | nghĩa tiếng Việt   (hoặc GC: từ | phiên âm | nghĩa)', rule: 'mỗi dòng MỘT cặp, tạo 5, 10 hoặc 15 cặp (phần mềm bốc ngẫu nhiên 5 cặp một lượt); các nghĩa không trùng nhau, dài gần bằng nhau và cùng loại từ để không đoán được theo hình thức' },
+  VN: { name: 'Viết chữ theo nét (chấm thứ tự, hướng nét)', syntax: 'VN: chữ cần viết | phiên âm | nghĩa tiếng Việt   (hoặc VN: chữ | nghĩa)', rule: 'phần chữ cần viết là MỘT từ hoặc MỘT câu ngắn (tối đa 12 chữ Hán/kana; dấu câu được giữ nguyên, không phải viết); người học không thấy chữ, chỉ thấy nghĩa và phiên âm rồi viết lại từng chữ theo đúng thứ tự nét, app chấm từng nét; trộn cả từ 1–3 chữ và câu ngắn 4–10 chữ, ưu tiên từ và câu quan trọng trong NGUỒN; phiên âm ghi đủ dấu thanh' },
   T: { name: 'Từ vựng', syntax: 'T: từ | phiên âm | nghĩa tiếng Việt', rule: 'phần mềm tự sinh câu hỏi từ→nghĩa, nghĩa→từ, nghe→nghĩa; có thể bỏ phiên âm: T: từ | nghĩa; chỉ lấy những từ quan trọng, không trùng lặp' },
 };
 
@@ -40,6 +44,7 @@ export const EX = {
     NH: 'NH: 男：你周末想去哪儿？ | 女：我想去公园走走。 | 男：好啊，我们一起去吧。\n   ?: 女的周末想去哪儿？ | *公园 | 商店 | 图书馆 | 电影院',
     HT: 'HT: 你好，请问你叫什么名字？\n   >: *我叫小明，你呢？ | 我今年二十岁了。 | 我每天都很忙。 | 我很喜欢喝茶。\n   <: 我叫王丽。你是哪国人？\n   >: *我是越南人。 | 我叫李明。 | 我在北京学习。 | 我今天不上班。',
     GC: 'GC: 你好 | Xin chào\n   GC: 谢谢 | Cảm ơn\n   GC: 再见 | Tạm biệt',
+    VN: 'VN: 学习 | xué xí | học tập\n   VN: 我很喜欢学中文。 | wǒ hěn xǐ huan xué zhōng wén | Tôi rất thích học tiếng Trung',
     T: 'T: 你好 | nǐ hǎo | Xin chào',
   },
   en: {
@@ -91,6 +96,7 @@ export const EX = {
     NH: 'NH: 男：週末は何をしますか。 | 女：友達と映画を見に行きます。\n   ?: 女の人は週末何をしますか。 | *映画を見ます | 料理をします | 勉強をします | 買い物をします',
     HT: 'HT: こんにちは。お名前は？\n   >: *田中です。よろしく。 | 毎日学校へ行きます。 | 今日はとても暑いです。 | コーヒーが好きです。\n   <: どこから来ましたか。\n   >: *ベトナムから来ました。 | 日本語を勉強しています。 | 東京に住んでいます。 | 明日は休みです。',
     GC: 'GC: ありがとう | Cảm ơn\n   GC: 学校 | trường học\n   GC: 友達 | bạn bè',
+    VN: 'VN: 学生 | gakusei | học sinh\n   VN: 日本語を勉強します。 | nihongo o benkyou shimasu | Tôi học tiếng Nhật',
     T: 'T: こんにちは | konnichiwa | Xin chào',
   },
   vi: { // mục VN: nội dung đã là tiếng Việt nên ví dụ không cần phần dịch
@@ -130,7 +136,7 @@ const common = lang => [
 
 // Prompt tạo bài tập. opts: { lang, kinds, count, title, source }
 export function setPrompt({ lang, kinds, count = 5, title = '', source = '' }) {
-  const ks = KIND_ORDER.filter(k => kinds.includes(k));
+  const ks = KIND_ORDER.filter(k => kinds.includes(k) && kindOk(k, lang));
   return `Bạn là giáo viên ${lname(lang)}. Hãy đọc phần NGUỒN ở cuối rồi tạo bài tập${title ? ` cho bài “${title}”` : ''} theo ĐÚNG cú pháp dưới đây để tôi dán vào phần mềm học.
 
 QUY TẮC ĐỊNH DẠNG (rất quan trọng):

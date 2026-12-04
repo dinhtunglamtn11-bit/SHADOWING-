@@ -2,6 +2,7 @@
 // theo đường uốn lượn; chạm vào là đọc luôn. Bắt hụt thì lát sau bay lại, đọc rồi (ở đâu cũng được) thì thôi.
 import * as store from './store.js';
 import * as mail from './mail.js';
+import * as recap from './recap.js';
 import * as sfx from './sfx.js';
 import * as focusmode from './focusmode.js';
 import { vnDate } from './util.js';
@@ -14,6 +15,7 @@ const MIN_AGE = 10 * 60e3; // bài vừa nhập thì chờ ít nhất 10 phút m
 const KIND = {
   letter: { name: 'Có thư mới', c: '#ff6f7d', d: '#d8465a', l: '#ffc2c8' },
   news: { name: 'Có bản tin mới', c: '#ffc93c', d: '#e09a00', l: '#ffe9a8' },
+  recap: { name: 'Vé tuần đã tới', c: '#3f6fc0', d: '#1f3a6e', l: '#ffd84d' }, // thư vé tổng kết tuần trước (recap.js)
 };
 
 const off = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29,12 +31,13 @@ export function pending(now = Date.now()) {
   if (l && now - ((l.qid && store.get('mail', l.qid)?.created) || 0) >= MIN_AGE) out.letter = l.id;
   const n = mail.newsList().find(x => !x.readAt && vnDate(x.created) === today && now - x.created >= MIN_AGE);
   if (n) out.news = n.id;
+  const w = recap.due(); if (w) out.recap = w;
   return out;
 }
 
 export function busy() {
   const a = document.activeElement;
-  return window.__splashOn || document.hidden || document.querySelector('dialog[open]') || focusmode.on() || ['tealab', 'player'].includes(document.body.dataset.view) /* đang chơi game hay học video: không chen ngang */
+  return window.__splashOn || document.hidden || document.querySelector('dialog[open]') || focusmode.on() || document.body.classList.contains('pm-on') /* đang chạy Pomodoro */ || ['tealab', 'player'].includes(document.body.dataset.view) /* đang chơi game hay học video: không chen ngang */
     || (a && (a.matches('input:not([type=range]):not([type=checkbox]), textarea') || a.isContentEditable))
     || [...document.querySelectorAll('video')].some(v => !v.paused && !v.muted);
 }
@@ -124,7 +127,7 @@ export function fly(kind, id, style = pickStyle()) {
   b.onclick = () => {
     const from = b.getBoundingClientRect();
     leave();
-    if (kind === 'letter') mail.openLetter(id, from); else mail.openNews(id);
+    if (kind === 'letter') mail.openLetter(id, from); else if (kind === 'recap') recap.open(id, from); else mail.openNews(id);
     landed();
   };
   sfx.fx('plane');

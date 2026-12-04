@@ -10,6 +10,7 @@ import { grabChip } from './dnd.js';
 import * as mistakes from './mistakes.js';
 import * as sfx from './sfx.js';
 import { KIND_LABEL, kindKey, sheetOk } from './exparse.js';
+import { newState, mountWrite, gradeWrite, recordWrite, written } from './exwrite.js';
 
 // ---------- ô chọn giới hạn thời gian (dùng ở màn soạn bài kiểm tra) ----------
 export const TIME_OPTS = [0, 5, 10, 15, 20, 30, 45, 60, 90];
@@ -28,13 +29,14 @@ export function readTime(root, id) {
 }
 const clock = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
-const initState = q => (q.kind === 'multi' ? { picks: [] } : q.kind === 'order' ? { placed: [] } : q.kind === 'cloze' ? { slots: blanksOf(q).map(() => null), focus: null }
+const initState = (q, L) => (q.kind === 'stroke' ? newState(q, L) : q.kind === 'multi' ? { picks: [] } : q.kind === 'order' ? { placed: [] } : q.kind === 'cloze' ? { slots: blanksOf(q).map(() => null), focus: null }
   : q.kind === 'fill' ? { typed: blanksOf(q).map(() => '') } : q.kind === 'type' ? { typed: '' } : { sel: null });
 
 // o: { qs (mỗi câu có thể có sec = tên phần), lang, title, intro, submitLabel, onDone({ok,total,pct}), onExit, exitLabel, onAgain, extra:[{label, fn}] }
 export function runSheet(box, o) {
   const L = o.lang || 'zh', bcp = langInfo(L).bcp, J = joiner(L), qs = o.qs.filter(sheetOk); // ghép cặp, hội thoại nối tiếp chỉ làm từng câu một
-  const st = qs.map(initState);
+  const st = qs.map(q => initState(q, L));
+  let busy = false; // đang chấm phần viết chữ (cần tải dữ liệu nét)
   let res = null; // sau khi nộp: [{ ok, each }]
   const t0 = Date.now(), limit = (o.timeLimit || 0) * 60000, deadline = limit ? t0 + limit : 0;
   let tick = null;
@@ -47,6 +49,7 @@ export function runSheet(box, o) {
     if (q.kind === 'type') return !!s.typed.trim();
     if (q.kind === 'fill') return s.typed.some(t => t.trim());
     if (q.kind === 'order') return s.placed.length > 0;
+    if (q.kind === 'stroke') return written(s);
     return s.slots.some(x => x != null);
   };
 
@@ -96,11 +99,11 @@ export function runSheet(box, o) {
       }).join('')}</div>${q.hint ? `<div class="dim">Gợi ý: <span class="qhint">${esc(q.hint)}</span></div>` : ''}` +
         (g ? '' : `<div class="ordbank" data-drop="bank" lang="${bcp}">${q.bank.filter(x => !used.has(x.id)).map(x => chip(x, '', g)).join('')}</div><div class="row"><button class="btn exreset">↺ Làm lại</button></div>`) +
         (g && !r.ok ? `<div class="dim">Đáp án: ${blanksOf(q).map(p => sayable(p.a[0], L)).join(' · ')}</div>` : '');
-    }
+    } else if (q.kind === 'stroke') b = '<div class="vnhost"></div>';
     let fb = '';
     if (g) {
       const full = fullOf(q, L);
-      fb = `<div class="qfb ${r.ok ? 'ok' : 'bad'}">${r.ok ? '✅ Đúng rồi' : '❌ Chưa đúng'}</div>` + (full ? `<div class="qexp" lang="${bcp}">${sayable(full, L)}</div>` : '') + (q.explain ? `<div class="qexp dim">${esc(q.explain)}</div>` : '');
+      fb = `<div class="qfb ${r.ok ? 'ok' : 'bad'}">${q.kind === 'stroke' ? (r.ok ? '✅ Đạt' : '❌ Chưa đạt (cần từ 70%)') : r.ok ? '✅ Đúng rồi' : '❌ Chưa đúng'}</div>` + (full ? `<div class="qexp" lang="${bcp}">${sayable(full, L)}</div>` : '') + (q.explain ? `<div class="qexp dim">${esc(q.explain)}</div>` : '');
     }
     return `<section class="sq ${g ? (r.ok ? 'ok' : 'bad') : ''}" data-i="${i}"><div class="sqn">${i + 1}</div><div class="sqb">${b}${fb}</div></section>`;
   }
@@ -137,13 +140,14 @@ export function runSheet(box, o) {
 
   function wire(i) {
     const q = qs[i], s = st[i], n = el(i);
+    if (n && q.kind === 'stroke') mountWrite($('.vnhost', n), { q, lang: L, st: s, result: res ? res[i].wr : null, onInput: count });
     if (!n || res) { if (n) wireSay(n, i); return; }
     $$('[data-o]', n).forEach(b => b.onclick = () => { s.sel = +b.dataset.o; redo(i); });
     $$('[data-tf]', n).forEach(b => b.onclick = () => { s.sel = b.dataset.tf === '1'; redo(i); });
     $$('[data-m]', n).forEach(b => b.onclick = () => { const k = +b.dataset.m; s.picks = s.picks.includes(k) ? s.picks.filter(x => x !== k) : [...s.picks, k]; redo(i); });
     $('.sin', n)?.addEventListener('input', e => { s.typed = e.target.value; count(); });
     $$('.fin', n).forEach(inp => inp.addEventListener('input', e => { s.typed[+inp.dataset.b] = e.target.value; count(); }));
-    $('.exreset', n)?.addEventListener('click', () => { st[i] = initState(q); redo(i); });
+    $('.exreset', n)?.addEventListener('click', () => { st[i] = initState(q, L); redo(i); });
     $$('.slot', n).forEach(sl => sl.addEventListener('click', e => { if (e.target.closest('.wchip')) return; const k = +sl.dataset.slot; s.focus = s.focus === k ? null : k; redo(i); }));
     $$('.wchip', n).forEach(c => {
       const id = +c.dataset.b;
@@ -212,13 +216,19 @@ export function runSheet(box, o) {
     return { by, html: `<div class="kstat"><div class="dim">Điểm theo dạng câu</div>${rows}${note}</div>` };
   }
 
-  function submit(force) {
-    if (res) return;
+  async function submit(force) {
+    if (res || busy) return;
     const blank = qs.filter((_, i) => !answered(i)).length;
     if (blank && !force && !confirm(`Còn ${blank} câu chưa trả lời. Vẫn nộp bài?`)) return;
     if (tick) { clearInterval(tick); tick = null; }
     const used = Date.now() - t0;
-    res = qs.map((_, i) => grade(i));
+    // câu viết chữ: chấm trước (cần dữ liệu nét, thường đã tải sẵn khi vẽ ô viết)
+    busy = true;
+    const btn = $('#shSubmit', box); if (btn) { btn.disabled = true; btn.textContent = 'Đang chấm…'; }
+    const wr = await Promise.all(qs.map((q, i) => (q.kind === 'stroke' ? gradeWrite(q, L, st[i]) : null))).finally(() => { busy = false; });
+    if (!box.isConnected || res) return;
+    res = qs.map((q, i) => (wr[i] ? { ok: written(st[i]) && wr[i].ok, wr: wr[i] } : grade(i)));
+    qs.forEach((q, i) => { if (wr[i]) recordWrite(L, st[i], wr[i]); });
     res.forEach((r, i) => { if (answered(i)) tracker.quiz(r.ok, { silent: true }); mistakes.record(qs[i], r.ok, L, o.src || o.title || ''); });
     const ok = res.filter(r => r.ok).length, pct = Math.round(100 * ok / qs.length), wrong = qs.filter((_, i) => !res[i].ok), kt = kindTable();
     draw();

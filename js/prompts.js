@@ -120,6 +120,7 @@ TÀI LIỆU / GHI CHÚ:
 // Danh sách loại nội dung: mã, tên, hàm dựng bản mặc định theo ngôn ngữ
 const TYPES = [
   { id: 'sets', name: '📝 Bài tập (Bài tập của tôi, bài tập gắn video)', build: lang => head + setPrompt({ lang, kinds: KIND_ORDER, count: '{số_lượng}', title: '{chủ_đề}', source: '{nguồn}' }) },
+  { id: 'strokes', name: '✍ Bài viết chữ theo nét (dòng VN:, tiếng Trung / Nhật)', build: lang => head + setPrompt({ lang: lang === 'ja' ? 'ja' : 'zh', kinds: ['VN'], count: '{số_lượng}', title: '{chủ_đề}', source: '{nguồn}' }) },
   { id: 'news', name: '📰 Bài đọc + câu hỏi (Thế giới → Tin tức)', build: lang => head + newsPrompt({ lang, kinds: KIND_ORDER, count: '{số_lượng}', topic: '{chủ_đề}', level: '{trình_độ}', articles: '{số_bài}', source: '' }) + '\n\nNGUỒN (nếu có):\n{nguồn}' },
   { id: 'flash', name: '⚡ Bài đăng ngắn (Social: Fact)', build: lang => head + socialPrompt({ lang, kind: 'flash', fields: '{chủ_đề}', posts: '{số_bài}', level: '{trình_độ}', source: '{nguồn}' }) },
   { id: 'focus', name: '🔭 Bài đọc dài (Social: Focus)', build: lang => head + socialPrompt({ lang, kind: 'focus', fields: '{chủ_đề}', posts: '{số_bài}', level: '{trình_độ}', source: '{nguồn}' }) },

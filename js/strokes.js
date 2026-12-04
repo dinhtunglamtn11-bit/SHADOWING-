@@ -172,8 +172,12 @@ export function gradeDrawing(user, exp, level = 'mid') {
   const miss = status.map((s, j) => (s === 'missing' ? j + 1 : 0)).filter(Boolean);
   if (miss.length) parts.push(`thiếu hoặc sai nét ${miss.join(', ')}`);
   if (Uc > Lc) parts.push(`${Uc - Lc} nét đúng hình nhưng sai thứ tự`);
-  if (m > Uc) parts.push(`${m - Uc} nét thừa`);
   const rev = status.filter(s => s === 'rev').length; if (rev) parts.push(`${rev} nét ngược hướng`);
+  // nét không khớp nhưng khớp khi đảo chiều: báo rõ là viết ngược hướng, không tính là nét thừa (mức dễ thì đã tính là đúng ở trên)
+  const usedJ = new Set(any.keys()), back = new Set();
+  for (let i = 0; i < m; i++) if (!usedU.has(i)) { const j = ok[i].findIndex((x, jj) => x.rev && !x.ok && !usedJ.has(jj) && !back.has(jj)); if (j >= 0) back.add(j); }
+  if (m > Uc + back.size) parts.push(`${m - Uc - back.size} nét thừa`);
+  if (back.size) parts.push(`${back.size} nét viết ngược hướng`);
   return { score, ordered: Lc, matched: Uc, expected: n, written: m, status, msg: parts.join(' · '), aligned: user.map(s => apply(tf, s)) };
 }
 

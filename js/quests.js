@@ -351,7 +351,7 @@ function openJournal(today) {
 const MAIL_TABS = [['ml-letters', '✉️ Thư'], ['ml-news', '📰 Bản tin']];
 const isMail = () => tab.startsWith('ml-');
 const typing = () => !!document.activeElement?.closest?.('#qMail') && document.activeElement.matches('input,textarea,select');
-const TABS = [['cal', '📆 Lịch'], ['sum', '📈 Tổng kết'], ['journal', '📓 Nhật ký'], ['ach', '🏅 Thành tựu'], ['book', '📘 Sổ dấu'], ['pomo', '🍅 Pomodoro']]; // “Hôm nay” chính là trang Nhiệm vụ bên ngoài
+const TABS = [['cal', '📆 Lịch'], ['sum', '📈 Tổng kết'], ['journal', '📓 Nhật ký'], ['ach', '🏅 Thành tựu'], ['book', '📘 Sổ dấu'], ['tix', '🎫 Vé tuần'], ['pomo', '🍅 Pomodoro']]; // “Hôm nay” chính là trang Nhiệm vụ bên ngoài
 const SUM = [['week', '📅 Tuần'], ['month', '🗓 Tháng'], ['review', '🔍 Nhìn lại'], ['stats', '📊 Thống kê']]; // gom trong “Tổng kết”
 let sumLast = 'week';
 function tabBar() {
@@ -376,7 +376,7 @@ function render() {
   const cups = all.filter(d => A.dailyFor(d.date).every(q => A.isDone(q, d))).length;
   const hearts = Array.from({ length: 7 }, (_, i) => `<span class="hrt ${i < weekDays ? '' : 'off'}">❤</span>`).join('');
   if (menu && tab === 'today') tab = 'cal';
-  const body = isMail() ? '<div id="qMail" class="mail-page"></div>' : tab === 'book' ? '<div id="qBook" class="sb-page sb-inline"></div>' : tab === 'pomo' ? '<div id="qPomo"></div>' : tab === 'cal' ? calendar.html() : tab === 'review' ? reviewTab(m, today) : tab === 'journal' ? journalTab(today) : tab === 'week' ? periodTab(m, today, 'week') : tab === 'month' ? periodTab(m, today, 'month') : tab === 'ach' ? achTab(m) : tab === 'stats' ? statsTab(m, today) : todayTab(m, today);
+  const body = isMail() ? '<div id="qMail" class="mail-page"></div>' : tab === 'book' ? '<div id="qBook" class="sb-page sb-inline"></div>' : tab === 'pomo' ? '<div id="qPomo"></div>' : tab === 'tix' ? '<div id="qTix"></div>' : tab === 'cal' ? calendar.html() : tab === 'review' ? reviewTab(m, today) : tab === 'journal' ? journalTab(today) : tab === 'week' ? periodTab(m, today, 'week') : tab === 'month' ? periodTab(m, today, 'month') : tab === 'ach' ? achTab(m) : tab === 'stats' ? statsTab(m, today) : todayTab(m, today);
   $('#vQuest').toggleAttribute('data-sub', menu); // trang riêng: ẩn tranh và banner
   const head = menu ? `<div class="qpage-hd"><button type="button" class="btn" id="qMenuBack" data-qmback>← Về</button>${isMail() ? '<h2>📮 Hộp thư</h2></div>' : '<h2>👤 Hồ sơ</h2></div><canvas class="scn-art" id="qArt" width="320" height="40" aria-hidden="true"></canvas>'}${tabBar()}` : `
     <div class="hero">
@@ -393,6 +393,7 @@ function render() {
   if (isMail()) mail.panel($('#qMail'), tab);
   if (tab === 'book') stampbook.panel($('#qBook'));
   if (tab === 'pomo') import('./pomo.js').then(m => m.panel($('#qPomo'))).catch(() => {});
+  if (tab === 'tix') import('./recap.js').then(m => m.panel($('#qTix'))).catch(() => {});
   paintStamps($('#questBody'));
   const fl = $('#stkFlame');
   if (fl) { const days = streak(m); mountFlame(fl, days); $('#stkBtn').onclick = () => openGallery(days, longest(m)); if (active) setTimeout(() => checkMilestone(days), 300); if (active) stampNow(); }

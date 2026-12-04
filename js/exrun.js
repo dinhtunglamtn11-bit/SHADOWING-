@@ -9,6 +9,7 @@ import { rngOf, shuffle, norm } from './quiz.js';
 import { zhText } from './prefs.js';
 import { grabChip } from './dnd.js';
 import * as mistakes from './mistakes.js';
+import { newState, mountWrite, gradeWrite, recordWrite, written, emptyCount } from './exwrite.js';
 
 // tiếng Trung: gõ phồn thể hay giản thể đều được
 export const okAnswer = (typed, list, lang) => list.some(a => norm(zhText(a, lang)) === norm(zhText(typed, lang)));
@@ -18,6 +19,7 @@ export const blanksOf = q => q.parts.filter(p => typeof p !== 'string');
 export const fullOf = (q, lang) => {
   if (q.kind === 'fill' || q.kind === 'cloze') return q.parts.map(p => (typeof p === 'string' ? p : p.a[0])).join('');
   if (q.kind === 'order') return q.answers[0].join(q.lines ? ' ' : joiner(lang));
+  if (q.kind === 'stroke') return zhText(q.text, lang);
   return q.listen || '';
 };
 // hội thoại: bỏ tên người nói khi đọc, thêm dấu ngắt để máy đọc có nghỉ giữa các lời
@@ -39,12 +41,14 @@ export function cardOf(q, lang) {
   if (q.kind === 'order') return { front: fullOf(q, lang), back: [q.hint, ...ex] };
   if (q.kind === 'match') return { front: q.pairs.map(p => p.a).join(' · '), back: [q.pairs.map(p => `${p.a} = ${p.b}`).join('; ')] };
   if (q.kind === 'chain') return { front: q.prompt, back: [q.steps.map(s => s.options.find(o => o.ok).t).join(' → '), ...ex] };
+  if (q.kind === 'stroke') return { front: zhText(q.text, lang), back: [q.pron, q.meaning, ...ex] };
   return null;
 }
 
 function summaryText(q, lang) {
   if (q.kind === 'match') return 'Ghép cặp: ' + q.prompt;
   if (q.kind === 'chain') return '💬 ' + q.prompt;
+  if (q.kind === 'stroke') return '✍ ' + zhText(q.text, lang);
   if (q.tag === 'dlisten') return '🎧 ' + q.prompt;
   if (q.kind === 'fill' || q.kind === 'cloze') return q.parts.map(p => (typeof p === 'string' ? p : `[${p.a[0]}]`)).join('');
   if (q.kind === 'order') return fullOf(q, lang);
@@ -71,7 +75,7 @@ export function runQuiz(box0, o) {
   const me = { get S() { return S; }, get box() { return box; } };
   const begin = qs => { S = { qs, i: 0, res: [], st: [], done: false }; cur = me; draw(); };
   const stOf = (q, i) => (S.st[i] ??= q.kind === 'multi' ? { picks: [] } : q.kind === 'order' ? { placed: [] } : q.kind === 'match' ? { done: [], sel: null, miss: 0, bad: null }
-    : q.kind === 'chain' ? { step: 0, picks: [] } : { slots: blanksOf(q).map(() => null), focus: null });
+    : q.kind === 'chain' ? { step: 0, picks: [] } : q.kind === 'stroke' ? newState(q, L) : { slots: blanksOf(q).map(() => null), focus: null });
 
   function promptOf(q) {
     if (q.kind === 'mc') {
@@ -157,11 +161,11 @@ export function runQuiz(box0, o) {
         `<div class="ordbank" data-drop="bank" lang="${bcp}">${q.bank.filter(w => !used.has(w.id)).map(w => chip(w, '', answered)).join('')}</div>`;
       if (!answered) body += '<div class="row"><button class="btn primary" id="msSubmit">Kiểm tra</button><button class="btn" id="exReset">↺ Làm lại</button></div>';
       else if (!r.ok) body += `<div class="dim">Đáp án: ${blanksOf(q).map(p => sayable(p.a[0], L)).join(' · ')}</div>`;
-    }
+    } else if (q.kind === 'stroke') body += '<div class="vnhost"></div>';
     let fb = '';
     if (answered) {
       const full = fullOf(q, L);
-      fb = `<div class="qfb ${r.ok ? 'ok' : 'bad'}">${r.ok ? '✅ Đúng!' : '❌ Chưa đúng'}</div>` +
+      fb = `<div class="qfb ${r.ok ? 'ok' : 'bad'}">${q.kind === 'stroke' ? (r.ok ? '✅ Đạt' : '❌ Chưa đạt (cần từ 70%)') : r.ok ? '✅ Đúng!' : '❌ Chưa đúng'}</div>` +
         (full ? `<div class="qexp" lang="${bcp}">${sayable(full, L)}</div>` : '') +
         (q.explain ? `<div class="qexp dim">${esc(q.explain)}</div>` : '') +
         `<div class="row"><button class="btn primary" id="msNext">${i + 1 >= qs.length ? 'Xem kết quả' : 'Tiếp ▶'}</button></div>`;
@@ -191,6 +195,22 @@ export function runQuiz(box0, o) {
     if (!answered && (q.kind === 'order' || q.kind === 'cloze')) wire(q);
     if (!answered && q.kind === 'match') $$('[data-mt]', box).forEach(b => b.onclick = () => matchTap(q, b.dataset.mt, +b.dataset.k));
     if (!answered && q.kind === 'chain') $$('[data-c]', box).forEach(b => b.onclick = () => chainPick(q, +b.dataset.c));
+    if (q.kind === 'stroke') mountWrite($('.vnhost', box), { q, lang: L, st: stOf(q, i), result: answered ? r.wr : null, submit: answered ? null : { label: '✔ Nộp', fn: () => strokeSubmit(q) } });
+  }
+
+  // ---------- viết chữ theo nét: viết xong mới chấm ----------
+  let grading = false;
+  async function strokeSubmit(q) {
+    const i = S.i, st = stOf(q, i);
+    if (grading || S.res[i] != null) return;
+    if (!written(st)) { toast('Hãy viết chữ vào ô rồi mới nộp'); return; }
+    const empty = emptyCount(st);
+    if (empty && !confirm(`${empty} ô chưa viết gì. Vẫn nộp?`)) return;
+    grading = true;
+    const wr = await gradeWrite(q, L, st).finally(() => { grading = false; });
+    if (S.qs[S.i] !== q || S.i !== i || S.res[i] != null) return; // đã chuyển câu trong lúc chấm
+    recordWrite(L, st, wr);
+    finish(wr.ok, { wr });
   }
 
   // ---------- ghép cặp ----------
