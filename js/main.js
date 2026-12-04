@@ -14,11 +14,8 @@ import * as alignui from './alignui.js';
 import * as dictation from './dictation.js';
 import * as speak from './speak.js';
 import * as shadowrec from './shadowrec.js';
-import * as review from './review.js';
 import * as backup from './backup.js';
-import * as prompts from './prompts.js';
 import * as subedit from './subedit.js';
-import * as subpaste from './subpaste.js';
 import * as segments from './segments.js';
 import { mountIcons, emojify } from './pixicons.js';
 import { initI18n } from './i18n.js';
@@ -38,7 +35,6 @@ import * as passport from './passport.js';
 import * as lame from './lame.js';
 import * as skin from './skin.js';
 import * as trash from './trash.js';
-import * as lookup from './lookup.js';
 import * as vocab from './vocab.js';
 import * as find from './find.js';
 import * as shortcuts from './shortcuts.js';
@@ -267,7 +263,7 @@ syncSfx();
 bus.on('store', c => { if (c === 'prefs' || c === '*') { loadPrefs(); bus.emit('prefs'); } });
 renderLangs();
 // Mỗi mục tự khởi động trong khối try riêng: một mục lỗi (ví dụ thiếu file sau khi tải bản mới lên) không làm các mục còn lại ngừng chạy; lỗi được ghi lại để thanh báo lỗi hiển thị
-for (const [name, mod] of Object.entries({ player, side, library, notes, quests, calendar, scenes, readtheme, alignui, dictation, speak, shadowrec, review, backup, subedit, subpaste, segments, trash, lookup, vocab, find, shortcuts, offline, readaloud, cueedit, music, focusmode, videx, passport, lame, skin, lbl, prompts, mail, planes, boarding })) {
+for (const [name, mod] of Object.entries({ player, side, library, notes, quests, calendar, scenes, readtheme, alignui, dictation, speak, shadowrec, backup, subedit, segments, trash, vocab, find, shortcuts, offline, readaloud, cueedit, music, focusmode, videx, passport, lame, skin, lbl, mail, planes, boarding })) {
   try { mod.init(); } catch (e) { console.error('Lỗi khởi động mục ' + name, e); (window.__bootErrors ||= []).push('init ' + name + ': ' + (e && e.message || e)); }
 }
 // ---------- nạp muộn các mục lớn không cần ngay lúc mở app (SCM, Thế giới): app mở nhanh hơn, vào mục đó lần đầu vẫn tức thì vì được nạp ngầm sau vài giây ----------
@@ -279,10 +275,16 @@ const lazyMod = (name, path, view) => {
   return load;
 };
 const loadWorld = lazyMod('Thế giới', './world.js', 'world'), loadScm = lazyMod('SCM', './scm.js', 'scm');
+// Các phần chưa cần ngay lúc mở app (khoảng 240 KB): nạp ngầm ngay khi app rảnh, hoặc ngay khi bạn chạm / gõ phím lần đầu.
+// Vào Ôn tập trước khi nạp xong thì nạp ngay rồi vẽ (như Thế giới, SCM).
+const lazyPrompts = lazyMod('Prompt', './prompts.js', null);
+const loadLater = [lazyMod('Ôn tập', './review.js', 'review'), lazyMod('Tra từ', './lookup.js', null), lazyMod('Dán phụ đề', './subpaste.js', null)];
+const loadAllLater = () => { for (const f of loadLater) f(); lazyPrompts().then(() => { if ($('#uiDlg')?.open) bus.emit('settingsOpen'); }); }; // cài đặt đang mở: vẽ lại phần prompt
+['pointerdown', 'keydown'].forEach(t => addEventListener(t, loadAllLater, { once: true, capture: true }));
 lazyMod('TeaLab', './tealab.js', 'tealab'); // game: chỉ nạp khi bấm vào 🍵 TeaLab (không nằm trong gói tải đầu)
 $('#btnTeaLab').onclick = () => show('tealab');
 const idle = f => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 6000 }) : setTimeout(f, 3000));
-idle(() => { loadWorld(); idle(loadScm); });
+idle(() => { loadAllLater(); idle(() => { loadWorld(); idle(loadScm); }); });
 show('library');
 initFirebase();
 import('./contentstats.js').then(m => m.init()).catch(e => console.warn('Thống kê nội dung không tải được:', e)); // nạp riêng: thiếu file này thì chỉ mất bảng thống kê, app vẫn chạy
