@@ -2357,3 +2357,17 @@ body[data-view="review"]:has(.jl-root) :is(#lameEdge, .lameBubble, .lameFly, .la
   .bp-main .bp-grid > .bp-f { flex:0 0 auto; }
   .bp-main .bp-grid .bp-f small { white-space:nowrap; }
 }
+
+/* Kho từ vựng: tiêu đề nhóm khi xếp “Theo nhóm”, công cụ nhóm, chọn nhiều từ */
+.wvl .vc-gh { grid-column: 1 / -1; margin: 8px 0 0; padding: 4px 8px; font-weight: 700; border-bottom: 2px dashed var(--line); }
+.wvl .vc-gh:first-child { margin-top: 0; }
+.vc-gtools { align-items: center; margin-top: 6px; }
+.vc-pickbar { margin-top: 6px; position: sticky; top: 0; z-index: 3; }
+.vc-pickbar .row + .row { margin-top: 6px; }
+.wvrow.vc-pk { user-select: none; }
+.wvrow.vc-pk .vc-ck { flex: none; width: 20px; height: 20px; margin: 2px 8px 0 0; cursor: pointer; }
+.wvrow.vc-pk.on { outline: 3px solid var(--accent, #2f6fd6); outline-offset: -3px; }
+/* lớp chung .bad gạch ngang chữ (dành cho Nghe chép): trong Kho từ vựng chỉ cần màu đỏ */
+.vc-nav ~ .qcard .bad, .wvrow .bad { text-decoration: none; }
+.vc-gtools, .vc-pickbar .row { flex-wrap: wrap; }
+.vc-gtools > span.grow, .vc-pickbar .row > span.grow { flex: 1 1 160px; min-width: 160px; }

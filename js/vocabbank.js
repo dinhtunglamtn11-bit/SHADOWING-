@@ -18,7 +18,8 @@ const vocabBankPrompt = EP.vocabBankPrompt || (() => 'Chưa có prompt này: fil
 
 const wordsOf = lang => store.list('wwords').filter(w => (w.lang || 'zh') === lang && !w.deleted);
 let root = null, view = 'bank', run = null, editId = '';
-const F = { q: '', group: '', sort: 'new', n: 60 };
+const F = { q: '', group: '', sort: 'new', n: 60, pick: false };
+const picked = new Set(); // các từ đang tích khi bật “Chọn nhiều”
 const SETUP_KEY = 'vocab:setup';
 const T = (() => { const d = { group: '', count: 20, form: 'mix', dir: 'mix', speak: false, hint: true, accept: true }; try { return { ...d, ...JSON.parse(localStorage.getItem(SETUP_KEY) || '{}') }; } catch { return d; } })();
 const saveSetup = () => { try { localStorage.setItem(SETUP_KEY, JSON.stringify(T)); } catch { /* bỏ qua */ } };
@@ -117,7 +118,7 @@ export function render(el) {
   if (view === 'run') view = 'test';
   ({ bank: drawBank, import: drawImport, test: drawSetup }[view] || drawBank)();
 }
-export const reset = () => { view = 'bank'; run = null; editId = ''; F.q = ''; F.group = ''; F.n = 60; };
+export const reset = () => { view = 'bank'; run = null; editId = ''; F.q = ''; F.group = ''; F.n = 60; F.pick = false; picked.clear(); };
 const nav = cur => `<div class="seg vc-nav"><button data-v="bank" class="${cur === 'bank' ? 'on' : ''}">📚 Kho từ vựng</button><button data-v="test" class="${cur === 'test' ? 'on' : ''}">✍️ Làm bài tập</button><button data-v="import" class="${cur === 'import' ? 'on' : ''}">📥 Nhập từ</button></div>`;
 function bindNav() { $$('.vc-nav button', root).forEach(b => { b.onclick = () => { view = b.dataset.v; editId = ''; render(root); }; }); }
 
@@ -127,17 +128,25 @@ function drawBank() {
   if (F.group && F.group !== '_none' && !groups.includes(F.group)) F.group = '';
   const q = F.q.trim().toLowerCase();
   let shown = all.filter(w => (!F.group || (F.group === '_none' ? !w.group : w.group === F.group)) && (!q || [w.word, w.pron, w.meaning, w.sentence].some(x => (x || '').toLowerCase().includes(q))));
-  shown.sort(F.sort === 'az' ? (a, b) => a.word.localeCompare(b.word) : F.sort === 'weak' ? (a, b) => (b.bad || 0) - (a.bad || 0) || (b.created || 0) - (a.created || 0) : (a, b) => (b.created || 0) - (a.created || 0));
+  const byGrp = (a, b) => (!a.group) - (!b.group) || (a.group || '').localeCompare(b.group || '') || a.word.localeCompare(b.word); // theo nhóm A→Z, từ chưa có nhóm xếp cuối
+  shown.sort(F.sort === 'az' ? (a, b) => a.word.localeCompare(b.word) : F.sort === 'grp' ? byGrp : F.sort === 'weak' ? (a, b) => (b.bad || 0) - (a.bad || 0) || (b.created || 0) - (a.created || 0) : (a, b) => (b.created || 0) - (a.created || 0));
+  for (const id of [...picked]) if (!all.some(w => w.id === id)) picked.delete(id); // từ đã xóa hoặc đổi ngôn ngữ: bỏ khỏi danh sách đang tích
   const list = shown.slice(0, F.n), nWeak = all.filter(weak).length, ed = editId && store.get('wwords', editId), adding = editId === '_new';
   const mark = (s, w) => esc(s).split(esc(w)).join(`<mark>${esc(w)}</mark>`);
+  const realGrp = F.group && F.group !== '_none', heads = F.sort === 'grp' && !F.group; // xếp theo nhóm mà đang xem tất cả: chèn tiêu đề từng nhóm
+  const nIn = g => shown.filter(w => (w.group || '') === g).length;
+  const row = (w, i) => `${heads && (w.group || '') !== (list[i - 1]?.group || (i ? '' : null)) ? `<div class="vc-gh">📁 ${w.group ? esc(w.group) : 'Chưa phân nhóm'} <span class="dim">· ${nIn(w.group || '')} từ</span></div>` : ''}<div class="card wvrow ${F.pick ? 'vc-pk' : ''} ${picked.has(w.id) ? 'on' : ''}" style="cursor:${F.pick ? 'pointer' : 'default'}" data-id="${esc(w.id)}">${F.pick ? `<input type="checkbox" class="vc-ck" ${picked.has(w.id) ? 'checked' : ''} aria-label="Chọn">` : ''}<div class="ci"><span><b class="wvw" lang="${bcp}">${esc(w.word)}</b> <span class="wvp dim">${esc(w.pron || '')}</span></span>`;
   root.innerHTML = `${nav('bank')}
     <div class="qcard"><div class="dim">${all.length} từ ${esc(langInfo().name)} · ${groups.length} nhóm${nWeak ? ` · <span class="bad">${nWeak} từ hay sai</span>` : ''}</div>
-      <div class="row"><button class="btn primary" id="vcAdd">＋ Thêm từ</button><button class="btn" id="vcCards" ${all.length ? '' : 'disabled'} title="Thêm các từ chưa có vào Sổ thẻ để ôn theo lịch lặp lại">📒 Thêm vào sổ thẻ</button><button class="btn" id="vcCopy" ${shown.length ? '' : 'disabled'} title="Chép các từ đang hiển thị theo cú pháp nhập, để lưu hoặc dán sang nơi khác">📋 Chép cú pháp</button></div>
+      <div class="row"><button class="btn primary" id="vcAdd">＋ Thêm từ</button><button class="btn" id="vcCards" ${all.length ? '' : 'disabled'} title="Thêm các từ chưa có vào Sổ thẻ để ôn theo lịch lặp lại">📒 Thêm vào sổ thẻ</button><button class="btn" id="vcCopy" ${shown.length ? '' : 'disabled'} title="Chép các từ đang hiển thị theo cú pháp nhập, để lưu hoặc dán sang nơi khác">📋 Chép cú pháp</button><button class="btn ${F.pick ? 'on' : ''}" id="vcPick" ${all.length ? '' : 'disabled'} title="Tích nhiều từ để chuyển nhóm hoặc xóa cùng lúc">${F.pick ? '✔ Xong chọn' : '☑ Chọn nhiều'}</button></div>
       ${adding || ed ? formHtml(ed || {}, groups, bcp) : ''}</div>
     <div class="row vc-filter"><input id="vcSearch" type="search" placeholder="🔍 Tìm từ, phiên âm, nghĩa…" value="${esc(F.q)}" style="flex:1;min-width:150px">
       <select id="vcGroup"><option value="">Tất cả nhóm</option>${groups.map(g => `<option value="${esc(g)}" ${F.group === g ? 'selected' : ''}>${esc(g)} (${all.filter(w => w.group === g).length})</option>`).join('')}${all.some(w => !w.group) && groups.length ? `<option value="_none" ${F.group === '_none' ? 'selected' : ''}>Chưa phân nhóm</option>` : ''}</select>
-      <select id="vcSort"><option value="new" ${F.sort === 'new' ? 'selected' : ''}>Mới nhất</option><option value="az" ${F.sort === 'az' ? 'selected' : ''}>A → Z</option><option value="weak" ${F.sort === 'weak' ? 'selected' : ''}>Hay sai nhất</option></select></div>
-    <div class="cards wvl">${list.length ? list.map(w => `<div class="card wvrow" style="cursor:default" data-id="${esc(w.id)}"><div class="ci"><span><b class="wvw" lang="${bcp}">${esc(w.word)}</b> <span class="wvp dim">${esc(w.pron || '')}</span></span>
+      <select id="vcSort"><option value="new" ${F.sort === 'new' ? 'selected' : ''}>Mới nhất</option><option value="grp" ${F.sort === 'grp' ? 'selected' : ''}>Theo nhóm</option><option value="az" ${F.sort === 'az' ? 'selected' : ''}>A → Z</option><option value="weak" ${F.sort === 'weak' ? 'selected' : ''}>Hay sai nhất</option></select></div>
+    ${realGrp ? `<div class="row vc-gtools"><span class="dim grow">📁 Nhóm <b>${esc(F.group)}</b> · ${all.filter(w => w.group === F.group).length} từ</span><button class="btn" id="vcRen">✏️ Đổi tên nhóm</button><button class="btn" id="vcUngrp" title="Các từ vẫn còn trong kho, chỉ không thuộc nhóm nào nữa">↩ Bỏ nhóm này</button></div>` : ''}
+    ${F.pick ? `<div class="qcard vc-pickbar"><div class="row"><span class="grow">Đã chọn <b id="vcPkN">${picked.size}</b> từ</span><button class="btn" id="vcPkAll">Chọn hết ${shown.length} từ đang lọc</button><button class="btn" id="vcPkNone">Bỏ chọn</button></div>
+      <div class="row"><input id="vcPkGrp" type="text" list="vcPkGrps" placeholder="Tên nhóm (có sẵn hoặc gõ tên mới)" style="flex:1;min-width:150px"><datalist id="vcPkGrps">${groups.map(g => `<option value="${esc(g)}">`).join('')}</datalist><button class="btn primary" id="vcPkMove">📁 Chuyển vào nhóm</button><button class="btn" id="vcPkUn">↩ Bỏ nhóm</button><button class="btn" id="vcPkDel">🗑 Xóa</button></div></div>` : ''}
+    <div class="cards wvl">${list.length ? list.map((w, i) => `${row(w, i)}
         <span class="wvm">${esc(w.meaning || '—')}</span>${w.sentence ? `<span class="wvs" lang="${bcp}">${mark(w.sentence, w.word)}</span>` : ''}${w.note ? `<span class="dim">📝 ${esc(w.note)}</span>` : ''}
         <span class="dim">${w.group ? `<span class="vc-chip">${esc(w.group)}</span> ` : ''}${w.title ? 'Từ bài: ' + esc(w.title) + ' · ' : ''}${(w.ok || w.bad) ? `<span class="ok">✓ ${w.ok || 0}</span> <span class="${weak(w) ? 'bad' : 'dim'}">✗ ${w.bad || 0}</span>` : 'chưa làm bài'}</span></div>
         <span class="lbtns"><button class="btn" data-a="say" title="Nghe">🔊</button><button class="btn" data-a="edit" title="Sửa">✏️</button><button class="btn" data-a="card" title="Thêm vào sổ thẻ">📒</button><button class="btn" data-a="del" title="Xóa">🗑</button></span></div>`).join('')
@@ -151,7 +160,34 @@ function drawBank() {
   $('#vcGroup').onchange = e => { F.group = e.target.value; F.n = 60; drawBank(); };
   $('#vcSort').onchange = e => { F.sort = e.target.value; drawBank(); };
   $('#vcMore')?.addEventListener('click', () => { F.n += 60; const y = scrollY; drawBank(); scrollTo(0, y); });
+  // ----- nhóm: đổi tên, bỏ nhóm, chọn nhiều từ để chuyển nhóm -----
+  const setGrp = (ws, g) => { ws.forEach(w => store.put('wwords', w.id, { group: g })); return ws.length; };
+  $('#vcRen')?.addEventListener('click', () => {
+    const old = F.group, name = (prompt(`Tên mới cho nhóm “${old}”:`, old) || '').trim(); if (!name || name === old) return;
+    if (groups.includes(name) && !confirm(`Đã có nhóm “${name}”. Gộp ${all.filter(w => w.group === old).length} từ của “${old}” vào nhóm đó?`)) return;
+    const n = setGrp(all.filter(w => w.group === old), name); F.group = name; toast(`Đã đổi tên nhóm (${n} từ) ✓`); drawBank();
+  });
+  $('#vcUngrp')?.addEventListener('click', () => {
+    const ws = all.filter(w => w.group === F.group); if (!confirm(`Bỏ nhóm “${F.group}”? ${ws.length} từ vẫn ở trong kho, chỉ chuyển sang “Chưa phân nhóm”.`)) return;
+    setGrp(ws, ''); toast(`Đã bỏ nhóm, ${ws.length} từ chuyển sang “Chưa phân nhóm”`); F.group = ''; drawBank();
+  });
+  $('#vcPick').onclick = () => { F.pick = !F.pick; if (!F.pick) picked.clear(); editId = ''; drawBank(); };
+  const pkN = () => { const n = $('#vcPkN'); if (n) n.textContent = picked.size; };
+  const pickedWords = () => { const ws = all.filter(w => picked.has(w.id)); if (!ws.length) toast('Hãy tích chọn ít nhất một từ'); return ws; };
+  $('#vcPkAll')?.addEventListener('click', () => { shown.forEach(w => picked.add(w.id)); drawBank(); });
+  $('#vcPkNone')?.addEventListener('click', () => { picked.clear(); drawBank(); });
+  $('#vcPkMove')?.addEventListener('click', () => {
+    const g = $('#vcPkGrp').value.trim(); if (!g) { toast('Hãy gõ hoặc chọn tên nhóm'); $('#vcPkGrp').focus(); return; }
+    const ws = pickedWords(); if (!ws.length) return;
+    toast(`Đã chuyển ${setGrp(ws, g)} từ vào nhóm “${g}” ✓`); picked.clear(); drawBank();
+  });
+  $('#vcPkUn')?.addEventListener('click', () => { const ws = pickedWords(); if (!ws.length) return; toast(`Đã bỏ nhóm cho ${setGrp(ws, '')} từ`); picked.clear(); drawBank(); });
+  $('#vcPkDel')?.addEventListener('click', () => { const ws = pickedWords(); if (!ws.length || !confirm(`Xóa ${ws.length} từ đã chọn? (vào Thùng rác, giữ 30 ngày)`)) return; ws.forEach(w => store.del('wwords', w.id)); toast(`Đã xóa ${ws.length} từ`); picked.clear(); drawBank(); });
   $('.wvl', root).onclick = e => {
+    if (F.pick && !e.target.closest('[data-a]')) { // đang chọn nhiều: chạm vào thẻ là tích / bỏ tích
+      const card = e.target.closest('[data-id]'); if (!card) return; const id = card.dataset.id, on = !picked.has(id);
+      on ? picked.add(id) : picked.delete(id); card.classList.toggle('on', on); const ck = card.querySelector('.vc-ck'); if (ck) ck.checked = on; pkN(); return;
+    }
     const b = e.target.closest('[data-a]'); if (!b) return; const id = b.closest('[data-id]').dataset.id, w = store.get('wwords', id); if (!w) return;
     if (b.dataset.a === 'say') say(w.word, bcp);
     else if (b.dataset.a === 'edit') { editId = id; drawBank(); scrollTo(0, 0); $('#vfWord')?.focus(); }
