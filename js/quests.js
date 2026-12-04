@@ -4,6 +4,7 @@ import * as freeze from './freeze.js';
 import * as stamp from './stamp.js';
 import * as stampbook from './stampbook.js';
 import * as badgefx from './badgefx.js';
+import * as goalfly from './goalfly.js';
 import * as mail from './mail.js';
 import * as rewards from './rewards.js';
 import * as gacha from './gacha.js';
@@ -58,6 +59,7 @@ export function updateBadge() {
   const ds = A.dailyFor(today), done = ds.filter(q => A.isDone(q, t)).length;
   $('#qBadge').textContent = `${done}/${ds.length}`;
   $('#qBadge').classList.toggle('full', done === ds.length);
+  goalfly.check(ds.length > 0 && done === ds.length); // xong hết nhiệm vụ ngày: đội máy bay giấy kéo băng rôn bay qua (một lần mỗi ngày)
   try { // báo một lần khi vé vừa cứu chuỗi
     if (fz(m).usedYesterday && localStorage.getItem('fzSeen') !== today) { localStorage.setItem('fzSeen', today); toast('🎟 Hôm qua đã dùng 1 vé nghỉ, chuỗi ngày vẫn giữ', 4500); }
   } catch { /* bỏ qua */ }
@@ -349,7 +351,7 @@ function openJournal(today) {
 const MAIL_TABS = [['ml-letters', '✉️ Thư'], ['ml-news', '📰 Bản tin']];
 const isMail = () => tab.startsWith('ml-');
 const typing = () => !!document.activeElement?.closest?.('#qMail') && document.activeElement.matches('input,textarea,select');
-const TABS = [['cal', '📆 Lịch'], ['sum', '📈 Tổng kết'], ['journal', '📓 Nhật ký'], ['ach', '🏅 Thành tựu'], ['book', '📘 Sổ dấu']]; // “Hôm nay” chính là trang Nhiệm vụ bên ngoài
+const TABS = [['cal', '📆 Lịch'], ['sum', '📈 Tổng kết'], ['journal', '📓 Nhật ký'], ['ach', '🏅 Thành tựu'], ['book', '📘 Sổ dấu'], ['pomo', '🍅 Pomodoro']]; // “Hôm nay” chính là trang Nhiệm vụ bên ngoài
 const SUM = [['week', '📅 Tuần'], ['month', '🗓 Tháng'], ['review', '🔍 Nhìn lại'], ['stats', '📊 Thống kê']]; // gom trong “Tổng kết”
 let sumLast = 'week';
 function tabBar() {
@@ -374,7 +376,7 @@ function render() {
   const cups = all.filter(d => A.dailyFor(d.date).every(q => A.isDone(q, d))).length;
   const hearts = Array.from({ length: 7 }, (_, i) => `<span class="hrt ${i < weekDays ? '' : 'off'}">❤</span>`).join('');
   if (menu && tab === 'today') tab = 'cal';
-  const body = isMail() ? '<div id="qMail" class="mail-page"></div>' : tab === 'book' ? '<div id="qBook" class="sb-page sb-inline"></div>' : tab === 'cal' ? calendar.html() : tab === 'review' ? reviewTab(m, today) : tab === 'journal' ? journalTab(today) : tab === 'week' ? periodTab(m, today, 'week') : tab === 'month' ? periodTab(m, today, 'month') : tab === 'ach' ? achTab(m) : tab === 'stats' ? statsTab(m, today) : todayTab(m, today);
+  const body = isMail() ? '<div id="qMail" class="mail-page"></div>' : tab === 'book' ? '<div id="qBook" class="sb-page sb-inline"></div>' : tab === 'pomo' ? '<div id="qPomo"></div>' : tab === 'cal' ? calendar.html() : tab === 'review' ? reviewTab(m, today) : tab === 'journal' ? journalTab(today) : tab === 'week' ? periodTab(m, today, 'week') : tab === 'month' ? periodTab(m, today, 'month') : tab === 'ach' ? achTab(m) : tab === 'stats' ? statsTab(m, today) : todayTab(m, today);
   $('#vQuest').toggleAttribute('data-sub', menu); // trang riêng: ẩn tranh và banner
   const head = menu ? `<div class="qpage-hd"><button type="button" class="btn" id="qMenuBack" data-qmback>← Về</button>${isMail() ? '<h2>📮 Hộp thư</h2></div>' : '<h2>👤 Hồ sơ</h2></div><canvas class="scn-art" id="qArt" width="320" height="40" aria-hidden="true"></canvas>'}${tabBar()}` : `
     <div class="hero">
@@ -390,6 +392,7 @@ function render() {
   if (menu && !isMail()) mountScene($('#qArt'), 'profile');
   if (isMail()) mail.panel($('#qMail'), tab);
   if (tab === 'book') stampbook.panel($('#qBook'));
+  if (tab === 'pomo') import('./pomo.js').then(m => m.panel($('#qPomo'))).catch(() => {});
   paintStamps($('#questBody'));
   const fl = $('#stkFlame');
   if (fl) { const days = streak(m); mountFlame(fl, days); $('#stkBtn').onclick = () => openGallery(days, longest(m)); if (active) setTimeout(() => checkMilestone(days), 300); if (active) stampNow(); }

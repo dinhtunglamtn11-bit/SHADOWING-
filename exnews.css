@@ -1873,3 +1873,39 @@ button.fcl.on, button.fcl.on:hover { outline: 3px solid var(--fi); outline-offse
 .bub.me.miss { background: #fff1c2; color: #3a2a00; }
 .bub small { display: block; font-size: 13px; opacity: .8; margin-top: 2px; }
 @media (max-width: 520px) { .mtc { font-size: 16px; } .bub { max-width: 92%; } }
+
+/* ---------- Pomodoro (Hồ sơ) ---------- */
+#qPomo { max-width: 620px; margin: 0 auto; padding: 4px 2px 20px; }
+.pm-prev { border: 3px solid #2d1f47; border-radius: 10px; overflow: hidden; background: #000; box-shadow: 4px 4px 0 rgba(0, 0, 0, .25); }
+.pm-prev canvas { display: block; width: 100%; aspect-ratio: 240 / 150; image-rendering: pixelated; cursor: pointer; }
+.pm-tip { font-size: 12px; margin: 6px 2px 2px; min-height: 16px; }
+.pm-ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.pm-ctl .btn.on { border-color: var(--accent); }
+.pm-go { display: block; width: 100%; font-size: 17px; padding: 12px; margin: 4px 0 10px; }
+.pm-buy { border: 2px dashed var(--accent); }
+#qPomo h3 { margin: 10px 0 6px; }
+.pm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.pm-th { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 4px; border: 2px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); cursor: pointer; font-size: 12px; }
+.pm-th canvas { width: 100%; aspect-ratio: 240 / 150; border-radius: 4px; background: #222; }
+.pm-th.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.pm-th.lock canvas { filter: saturate(.35) brightness(.8); }
+.pm-th small { position: absolute; top: 7px; right: 7px; background: rgba(20, 16, 40, .8); color: #ffd84d; padding: 1px 5px; border-radius: 6px; font-size: 11px; }
+.pm-nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pm-sum { text-align: center; margin-top: 12px; }
+.pp-card canvas.pp-pomo { width: 100%; height: auto; image-rendering: auto; }
+/* phiên đếm ngược: phủ kín, cảnh co giãn giữ tỉ lệ */
+.pm-fs { position: fixed; inset: 0; z-index: 100000; background: #000; display: flex; align-items: center; justify-content: center; }
+.pm-fs[hidden] { display: none; }
+.pm-fs canvas { width: 100vw; height: 100dvh; object-fit: contain; image-rendering: pixelated; touch-action: manipulation; }
+.pm-bar { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 10px; transition: opacity .4s; }
+.pm-bar button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgba(10, 14, 40, .55); color: #fff; font-size: 19px; cursor: pointer; }
+.pm-bar button.arm { background: #c0392b; }
+.pm-fs.idle .pm-bar { opacity: 0; pointer-events: none; }
+.pm-fs.idle { cursor: none; }
+.pm-fs.done .pm-bar { opacity: 1; pointer-events: auto; }
+.pm-len button { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.pm-c { font-size: 10px; color: #c9a227; }
+.pm-bonus { font-size: 13px; padding: 3px 8px; border-radius: 8px; background: rgba(255, 140, 40, .18); color: #ff8a3a; font-weight: 700; }
+.pm-won { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); padding: 8px 18px; border-radius: 14px; background: rgba(20, 16, 40, .78); color: #ffd84d; font: 700 clamp(22px, 6vmin, 48px)/1.1 system-ui, sans-serif; text-shadow: 0 2px 0 #7a4a00; animation: pmWon .6s ease-out; pointer-events: none; }
+.pm-won[hidden] { display: none; }
+@keyframes pmWon { from { transform: translate(-50%, 30px) scale(.6); opacity: 0; } }

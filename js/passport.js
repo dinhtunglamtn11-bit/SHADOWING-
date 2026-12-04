@@ -315,7 +315,13 @@ function flagSprite(cc, colored) { // thẻ quốc kỳ: dùng đúng hình cờ
   if (!colored) { const d = c.getImageData(0, 0, 80, 80), p = d.data; for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; const v = Math.max(28, Math.round((0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]) * 0.62)); p[i] = p[i + 1] = p[i + 2] = v; } c.putImageData(d, 0, 0); }
   return cv;
 }
+function pomoSprite(i) { // nền Pomodoro: chính cảnh ở chặng 5, vẽ ngầm rồi chép vào
+  const cv = document.createElement('canvas'); cv.width = 120; cv.height = 75; cv.classList.add('pp-pomo');
+  import('./pomo.js').then(m => m.thumb(i)).then(c => { const g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, 120, 75); }).catch(() => {});
+  return cv;
+}
 function sprite(it, colored) { // canvas mới mỗi lần; lưới được nhớ lại
+  if (it.pomo != null) return pomoSprite(it.pomo);
   if (it.flag) return flagSprite(it.cc, colored);
   let g = cache.get(it.id); if (!g) { g = K.render(it); cache.set(it.id, g); }
   const cv = document.createElement('canvas'); K.paint(cv, colored ? g : gray(g), g.length > 20 ? 4 : 5); return cv;
@@ -570,9 +576,9 @@ function checkTitles() {
 const titleNow = (id, s) => { const d = TITLES[id], v = s[d.key]; return v == null ? '…' : `${Math.min(v, d.goal)}/${d.goal}`; };
 
 // ---------- cửa hàng trang trí ----------
-const SHOP_SUBS = ['Giao diện app', 'Mũ và tóc', 'Mặt', 'Eo và đuôi', 'Giày dép', 'Trang phục vui', 'Cầm tay', 'Thú cưng', 'Nền Passport', 'Khung thẻ', 'Danh hiệu', 'Hiệu ứng mua'];
-const SHOP_EN = { 'Giao diện app': 'App themes', 'Mũ và tóc': 'Hats and hair', 'Mặt': 'Face', 'Eo và đuôi': 'Waist and tails', 'Giày dép': 'Footwear', 'Trang phục vui': 'Fun outfits', 'Cầm tay': 'Held items', 'Thú cưng': 'Pets', 'Nền Passport': 'Passport themes', 'Khung thẻ': 'Card frames', 'Danh hiệu': 'Titles', 'Hiệu ứng mua': 'Purchase effects' };
-const SHOP_ICON = { 'Giao diện app': '🖥️', 'Mũ và tóc': '🎩', 'Mặt': '🕶️', 'Eo và đuôi': '🎀', 'Giày dép': '👟', 'Trang phục vui': '🦸', 'Cầm tay': '🎈', 'Thú cưng': '🐾', 'Nền Passport': '🎨', 'Khung thẻ': '🖼️', 'Danh hiệu': '🏷️', 'Hiệu ứng mua': '🎆' };
+const SHOP_SUBS = ['Giao diện app', 'Nền Pomodoro','Mũ và tóc', 'Mặt', 'Eo và đuôi', 'Giày dép', 'Trang phục vui', 'Cầm tay', 'Thú cưng', 'Nền Passport', 'Khung thẻ', 'Danh hiệu', 'Hiệu ứng mua'];
+const SHOP_EN = { 'Giao diện app': 'App themes', 'Nền Pomodoro': 'Pomodoro scenes','Mũ và tóc': 'Hats and hair', 'Mặt': 'Face', 'Eo và đuôi': 'Waist and tails', 'Giày dép': 'Footwear', 'Trang phục vui': 'Fun outfits', 'Cầm tay': 'Held items', 'Thú cưng': 'Pets', 'Nền Passport': 'Passport themes', 'Khung thẻ': 'Card frames', 'Danh hiệu': 'Titles', 'Hiệu ứng mua': 'Purchase effects' };
+const SHOP_ICON = { 'Giao diện app': '🖥️', 'Nền Pomodoro': '🍅','Mũ và tóc': '🎩', 'Mặt': '🕶️', 'Eo và đuôi': '🎀', 'Giày dép': '👟', 'Trang phục vui': '🦸', 'Cầm tay': '🎈', 'Thú cưng': '🐾', 'Nền Passport': '🎨', 'Khung thẻ': '🖼️', 'Danh hiệu': '🏷️', 'Hiệu ứng mua': '🎆' };
 const FXE = { confetti: ['🎉', '🎊', '✨'], stars: ['⭐', '🌟', '✨'], hearts: ['💖', '💗', '💕'], coins: ['🪙', '💰'], fireworks: ['🎆', '🎇', '✨'], petals: ['🌸', '💮', '🌺'], snow: ['❄️', '⛄', '✨'], bubbles: ['🫧', '💧', '✨'], rocket: ['🚀', '🌟', '💫'], leaves: ['🍁', '🍂', '🌿'], music: ['🎵', '🎶', '🎼'], food: ['🍜', '🍣', '🍰'], balloons: ['🎈', '🎈', '🎊'], lightning: ['⚡', '⚡', '✨'], flowers: ['🌻', '🌼', '🌷'], ocean: ['🐠', '🐟', '🐬'], lanterns: ['🏮', '🏮', '✨'], rainbow: ['🌈', '☀️', '✨'] };
 const decoOf = kind => { const id = P.deco?.[kind]; return id && K?.byId[id] && own(id) ? K.byId[id] : null; };
 const isUsed = it => (it.deco ? P.deco?.[it.deco] === it.id : Object.values(P.eq || {}).includes(it.id));
@@ -616,6 +622,10 @@ function openCard(id) {
   const b = $('#pdBuy'), canUse = !!it.shop && o, used = isUsed(it); b.hidden = o && !canUse; b.disabled = !o && bal < price; const off = price < priceOf(it) ? t(' · giảm nửa giá (thẻ cuối của mục)', ' · half price (last card of the group)') : ''; b.textContent = canUse ? (it.deco ? (used ? t('Bỏ dùng', 'Remove') : t('Dùng ngay', 'Use now')) : (used ? t('Cởi ra', 'Take off') : t('Mặc cho Lame', 'Wear on Lame'))) : t(`Mua · 🪙 ${price}${off}`, `Buy · 🪙 ${price}${off}`);
   $('#pdBal').textContent = o ? (it.shop ? t('✓ Bạn đã có món này', '✓ You own this item') : t('✓ Bạn đã có thẻ này', '✓ You own this card')) : t(`Bạn có 🪙 ${bal}${bal < price ? ` · còn thiếu ${price - bal} 🪙` : ''}`, `You have 🪙 ${bal}${bal < price ? ` · ${price - bal} 🪙 more needed` : ''}`);
   b.onclick = () => (canUse ? toggleUse(id) : buy(id));
+  if (it.pomo != null) {
+    $('#pdTag').textContent = t('🍅 Nền Pomodoro', '🍅 Pomodoro scene');
+    if (o) { b.textContent = t('🍅 Dùng ở Pomodoro', '🍅 Use in Pomodoro'); b.onclick = () => { dlg.close(); import('./pomo.js').then(m => m.useTheme(id)); }; }
+  }
   const td = TITLES[id];
   if (td) { // danh hiệu: hiện điều kiện và tiến độ thay cho giá bán
     b.hidden = !o; b.disabled = false;
@@ -716,7 +726,7 @@ const missing = () => P.own.some(id => !LOADED.has(ccOf(id)));
 function loadCC(cc) { // chỉ nạp thẻ + câu chuyện của nước cần xem (mỗi nước ~6 file), không nạp tất cả nước
   if (LOADED.has(cc)) return Promise.resolve();
   if (!LOADING.has(cc)) LOADING.set(cc, (async () => {
-    if (cc === 'sh') await Promise.all([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => import(`./pass-sh${i}.js`))); // cửa hàng trang trí: không có câu chuyện
+    if (cc === 'sh') await Promise.all([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map(i => import(`./pass-sh${i}.js`))); // cửa hàng trang trí: không có câu chuyện
     else {
       await Promise.all([1, 2, 3, 4, 5].map(i => import(`./pass-${cc}${i}.js`)));
       if (cc !== 'jp' && cc !== 'kr') await import(`./pass-${cc}6.js`); // chỉnh lại / bỏ nền thẻ, phải nạp sau khi 1–5 đã đăng ký
@@ -762,6 +772,7 @@ export function init() {
   const ttSoon = ms => { clearTimeout(ttT); ttT = setTimeout(() => { if (!document.hidden) checkTitles(); }, ms); };
   bus.on('store', c => { if (c === 'days' || c === '*') ttSoon(2500); });
   ttSoon(5000);
+  bus.on('pomocoins', n => { n = Math.max(0, Math.min(1000, Math.round(+n || 0))); if (!n) return; P.extra = (P.extra || 0) + n; save(); sfx.play('reward'); if (active && K) draw(); }); // xong một phiên Pomodoro
   bus.on('worldpass', () => { P.extra = (P.extra || 0) + 10; save(); toast(t('📖 Bài đọc đạt từ 80% lần đầu: +10 🪙', '📖 First 80%+ on an article: +10 🪙'), 3000); if (active && K) draw(); });
   bus.on('show', v => { active = v === 'passport'; if (active) open(); if (v === 'review') renderContinue(); });
   bus.on('store', c => { if ((c === 'items' || c === '*') && document.body.dataset.view === 'review') renderContinue(); });
@@ -826,6 +837,10 @@ export function navRestore(json) {
 // ---------- dùng chung với nhân vật Lame ----------
 export async function items() { await ensure(); return K; }
 export const ownedIds = () => P.own.slice();
+export function shopAt(sub) { // mở thẳng một ngăn của cửa hàng trang trí (vd từ Pomodoro)
+  S.shopSub = sub; S.lv = 'shop'; S.quiz = null; bus.emit('nav', 'passport');
+  ensure('sh').then(() => { if (active) { draw(); window.scrollTo(0, 0); } });
+}
 export const skinOwned = () => P.own.filter(id => id.startsWith('sh-sk-')); // giao diện app đã mua
 export const skinCur = () => P.deco?.skin || '';
 export function skinSet(id) { P.deco = { ...(P.deco || {}), skin: id }; P.decoT = Date.now(); save(); bus.emit('skin'); }
