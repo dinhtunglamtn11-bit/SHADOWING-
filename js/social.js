@@ -540,7 +540,7 @@ function promptBox(host, onPaste) {
   const lang = getLang();
   host.innerHTML = `<label class="dim">Văn bản gốc để AI viết lại thành bài đăng (không bắt buộc)<textarea id="sgRaw" rows="4" spellcheck="false" placeholder="Dán một đoạn văn: AI sẽ viết lại thành các bài đăng ngắn. Để trống thì AI tự viết bài mới."></textarea></label>
     <div class="row"><label class="dim grow">Lĩnh vực<input id="sgF" type="text" placeholder="đời sống, công nghệ, du lịch (để trống: AI tự chọn)"></label><label class="dim">Số bài mỗi lĩnh vực <input id="sgN" type="number" min="1" max="10" value="3" style="width:72px"></label><label class="dim">Trình độ <input id="sgL" type="text" placeholder="HSK2, N4, A2…" style="width:120px"></label></div>
-    <div class="row"><button class="btn primary" id="sgCopy">📋 Chép prompt</button><button class="btn" id="sgPaste">📥 Dán kết quả của AI</button></div>
+    <div class="row"><button class="btn primary" id="sgCopy">📤 Chép prompt</button><button class="btn" id="sgPaste">📥 Dán kết quả của AI</button></div>
     <textarea id="sgOut" class="mono" rows="9" readonly spellcheck="false"></textarea>
     <div class="dim">Cách dùng: bấm “Chép prompt” → dán vào ChatGPT hoặc Claude → chép toàn bộ kết quả AI trả về → quay lại bấm “Dán kết quả của AI”.</div>`;
   const out = $('#sgOut', host);
@@ -570,7 +570,7 @@ function drawImport() {
       <details class="help"><summary>🤖 Nhờ AI viết bài (prompt)</summary><div id="sgHost"></div></details>
       <label class="dim">Nội dung nhập<textarea id="imText" class="mono" rows="14" spellcheck="false" placeholder="Dán kết quả của AI (hoặc tự viết theo cú pháp) vào đây…"></textarea></label>
       <div id="imCheck" class="dim"></div>
-      <div class="row"><button class="btn primary" id="imGo">📥 Nhập vào <b>${K.name}</b></button><button class="btn" id="imFile">📄 Mở file .txt</button><button class="btn" id="imEx">Chèn ví dụ</button></div>
+      <div class="row"><button class="btn primary" id="imGo">📥 Nhập vào <b>${K.name}</b></button><button class="btn" id="imFile">📥 Mở file .txt</button><button class="btn" id="imEx">Chèn ví dụ</button></div>
     </div>`;
   const ta = $('#imText');
   const check = () => {

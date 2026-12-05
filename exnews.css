@@ -2401,3 +2401,28 @@ body[data-view="review"]:has(.jl-root) :is(#lameEdge, .lameBubble, .lameFly, .la
 #xlDlg .xlrow:hover{background:rgba(127,127,127,.12)}
 .xgrp .xlink{margin:4px 2px 6px}
 .xpick .xplink{margin:8px 0}
+/* v333: màu, biểu tượng, ghim, khóa học cho mọi vật chứa (js/cmeta.js) */
+.cm-ic { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }
+.cm-ic.cm-bg { background: var(--fc); box-shadow: 0 0 0 2px var(--fi); padding: 1px 3px; border-radius: 4px; }
+.cm-pin { display: inline-block; margin-left: 2px; }
+.fclr .cm-pin .pix, .fclr .cm-ic .pix, .wf.fclr .wfa .pix { filter: none; }
+.cm-icons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+button.cm-icb, button.cm-icb:hover { display: grid; place-items: center; margin: 0; padding: 8px 4px; background: var(--panel); border: 2px solid var(--ink); clip-path: none; box-shadow: none; cursor: pointer; font-size: 22px; }
+button.cm-icb.on, button.cm-icb.on:hover { outline: 3px solid var(--accent, #5ab4ff); outline-offset: 1px; background: var(--bg2, #eef4ff); }
+.cm-dlg .bd { display: grid; gap: 8px; }
+.cm-pinrow { align-items: center; gap: 6px; cursor: pointer; }
+.crs-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 2px; }
+.crs-bar select { flex: 1; min-width: 160px; }
+@media (max-width: 480px) { .cm-icons { grid-template-columns: repeat(4, 1fr); } }
+/* v334: hộp báo trùng khi thêm thẻ (cardadd.js) và Kiểm tra từ trùng (dupes.js) */
+.dup-dlg { width: min(640px, 96vw); }
+.dup-dlg .bd { display: grid; gap: 8px; max-height: 78vh; overflow: auto; }
+.dup-list { display: grid; gap: 8px; }
+.dup-row { display: grid; gap: 4px; padding: 8px 10px; border: 2px solid var(--ink); background: var(--panel); }
+.dup-row > b { font-size: 1.1em; }
+.dup-v { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.dup-v input { margin: 0; }
+.dup-new { color: var(--accent, #2f7ad1); }
+.dup-row .seg { flex-wrap: wrap; }
+.trash-top { align-items: center; gap: 6px; flex-wrap: wrap; }
+.trash-top select { min-width: 160px; }

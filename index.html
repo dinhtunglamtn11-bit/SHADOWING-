@@ -59,7 +59,7 @@
 <nav id="nav">
   <button data-view="passport"><i>🛂</i><span>Passport</span></button>
   <button data-view="library" class="on"><i>📚</i><span>Thư viện</span></button>
-  <button data-view="review"><i>📒</i><span>Ôn tập</span><em id="rvDue"></em></button>
+  <button data-view="review"><i>🧠</i><span>Ôn tập</span><em id="rvDue"></em></button>
   <button data-view="world" title="Thế giới của tôi"><i>🌍</i><span>Thế giới</span></button>
   <button data-view="scm" title="Chuỗi cung ứng: tình huống thực chiến"><i>📦</i><span>SCM</span></button>
   <button data-view="quest"><i>🎯</i><span>Nhiệm vụ</span><em id="qBadge"></em></button>
@@ -219,7 +219,7 @@
       <div id="lessonBox" hidden></div>
       <div id="pronBox" hidden></div>
       <div id="libMain">
-      <div class="row"><button class="btn primary" id="libAdd">＋ Thêm video</button><button class="btn" id="libLink">🔗 Thêm bằng link</button><button class="btn" id="newFolder" title="Tạo một mục (thư mục) mới để gom video, tài liệu hoặc ghi chú" hidden>📁 Mục mới</button><button type="button" class="btn" id="libCompose" title="Soạn văn bản, gắn video / âm thanh vào chữ" hidden>✍️ Mở trình soạn</button><button class="btn" id="libFind" title="Tìm một từ hay một câu trong mọi phụ đề, ghi chú và thẻ">🔎 Tìm câu</button><input id="libSearch" type="search" placeholder="🔍 Tìm theo tên…" style="flex:1;min-width:120px;max-width:260px"></div>
+      <div class="row"><button class="btn primary" id="libAdd">＋ Thêm video</button><button class="btn" id="libLink">🔗 Thêm bằng link</button><button class="btn" id="newFolder" title="Tạo một thư mục mới để gom video, tài liệu hoặc ghi chú" hidden>📁 Thư mục mới</button><button type="button" class="btn" id="libCompose" title="Soạn văn bản, gắn video / âm thanh vào chữ" hidden>✍️ Mở trình soạn</button><button class="btn" id="libFind" title="Tìm một từ hay một câu trong mọi phụ đề, ghi chú và thẻ">🔎 Tìm câu</button><input id="libSearch" type="search" placeholder="🔍 Tìm theo tên…" style="flex:1;min-width:120px;max-width:260px"></div>
       <div id="libItems" class="lbs"></div>
       </div>
     </div>
@@ -231,16 +231,16 @@
       <div id="rvCont" class="pp-cont" hidden></div>
       <div class="seg" id="rvGroups">
         <button data-gr="on" class="on">📒 Ôn</button>
-        <button data-gr="mine">📋 Bài tập</button>
+        <button data-gr="mine">🧩 Bài tập</button>
         <button data-gr="words">🔠 Từ và chữ</button>
         <button data-gr="study" title="Chọn video, bài tập và thẻ đang học">📖 Đang học</button>
       </div>
       <div class="seg" id="rvTabs">
         <button data-t="cards" data-g="on" class="on">📒 Ôn thẻ</button>
         <button data-t="free" data-g="on" data-alias="quiz" hidden>🎲 Luyện ngẫu nhiên</button>
-        <button data-t="quiz" data-g="on">🧩 Câu hỏi</button>
+        <button data-t="quiz" data-g="on">❓ Câu hỏi</button>
         <button data-t="mistakes" data-g="on">📕 Sổ lỗi</button>
-        <button data-t="mine" data-g="mine">📋 Bài tập của tôi</button>
+        <button data-t="mine" data-g="mine">🧩 Bài tập của tôi</button>
         <button data-t="vocab" data-g="words" data-alias="deck" hidden>🔠 Kho từ vựng</button>
         <button data-t="deck" data-g="words">🗂 Thẻ và từ</button>
         <button data-t="write" data-g="words">🖊 Viết chữ</button>
@@ -335,7 +335,7 @@
 </dialog>
 
 <dialog id="vocDlg" class="wide">
-  <div class="hd"><span class="grow">📚 Từ vựng trong video</span><button class="btn" id="vocClose">✕</button></div>
+  <div class="hd"><span class="grow">🔠 Từ vựng trong video</span><button class="btn" id="vocClose">✕</button></div>
   <div class="row subtools">
     <label class="chk"><input type="checkbox" id="vocHave" checked> Ẩn từ đã có trong sổ thẻ</label>
     <label class="chk"><input type="checkbox" id="vocMin2" checked> Chỉ từ 2 chữ trở lên</label>
@@ -394,11 +394,11 @@
 <dialog id="pgDlg" class="wide">
   <div class="hd"><span class="grow">📄 Thêm phụ đề</span><button class="btn" id="pgClose">✕</button></div>
   <div class="bd form">
-    <div class="seg" id="pgTabs"><button data-t="file">📄 Từ file</button><button data-t="paste" class="on">📋 Dán văn bản</button><button data-t="export">⬇ Tải xuống</button></div>
+    <div class="seg" id="pgTabs"><button data-t="file">📥 Từ file</button><button data-t="paste" class="on">📋 Dán văn bản</button><button data-t="export">📤 Tải xuống</button></div>
 
     <div id="pgFilePane" hidden>
       <small>Chọn file <b>.srt</b> hoặc <b>.vtt</b>. File có thể có 1, 2 hoặc 3 dòng chữ mỗi câu: dòng 1 chữ gốc, dòng 2 phiên âm, dòng 3 nghĩa.</small>
-      <div class="row"><button class="btn primary" id="pgPick">📄 Chọn file phụ đề</button></div>
+      <div class="row"><button class="btn primary" id="pgPick">📥 Chọn file phụ đề</button></div>
     </div>
 
     <div id="pgExportPane" hidden>
@@ -647,7 +647,7 @@
     <div class="dim" id="offStat"></div>
     <div class="row"><button id="offGo" class="btn primary">⬇ Tải mục đã chọn</button></div>
     </div></details>
-    <details class="uigrp"><summary>🧠 Prompt tổng</summary><div class="uigb">
+    <details class="uigrp"><summary>🤖 Prompt tổng</summary><div class="uigb">
     <small class="dim">Một chỗ chứa mọi prompt để nhờ ChatGPT / Claude soạn nội dung đúng cú pháp của app. Chọn loại, điền các ô, sửa nội dung prompt theo ý bạn (tự lưu, đồng bộ khi đã đăng nhập), rồi bấm “Chép prompt”.</small>
     <div class="uirow"><span>Loại nội dung</span><select id="pgType"></select></div>
     <div class="uirow"><span>Ngôn ngữ</span><select id="pgLang"></select></div>
@@ -670,7 +670,7 @@
     <details class="uigrp"><summary>💾 Dữ liệu & tài khoản</summary><div class="uigb"><h4>Tài khoản video</h4>
     <div class="uirow"><span>YouTube / TikTok</span><button class="btn" id="loginOpen">🔑 Đăng nhập…</button></div>
 <h4>Dữ liệu</h4>
-    <div class="row"><button id="btnData" class="btn">💾 Sao lưu và khôi phục…</button><button id="btnTrash" class="btn">🗑 Thùng rác</button></div>
+    <div class="row"><button id="btnData" class="btn">💾 Sao lưu và khôi phục…</button><button id="btnTrash" class="btn">🗑 Thùng rác</button><button id="btnDupes" class="btn" title="Quét Kho từ vựng, Sổ thẻ và Viết chữ: thẻ trùng, từ gần trùng, cùng từ khác nghĩa; chọn bản giữ hoặc nghĩa chốt">🔍 Kiểm tra từ trùng</button></div>
     <div class="uirow"><span>Nhắc sao lưu</span><div class="seg uiseg" data-k="bk"><button data-v="0">Tắt</button><button data-v="7">Mỗi tuần</button><button data-v="14">2 tuần</button><button data-v="30">Mỗi tháng</button></div></div>
     <small class="dim" id="bkLast"></small>
     <small class="dim" id="setUsage"></small>
@@ -684,9 +684,9 @@
   <div class="hd"><span class="grow">🗑 Thùng rác</span><button class="btn" id="trashClose">✕</button></div>
   <div class="bd">
     <small class="dim" style="display:block;padding:6px 8px">Mục đã xóa được giữ 30 ngày. File video, PDF, âm thanh đã bị xóa khỏi máy ngay khi xóa nên không khôi phục được (chỉ khôi phục phần thông tin, bạn chọn lại file sau).</small>
+    <div class="row trash-top" style="padding:6px 8px"><select id="trashKind"><option value="">Tất cả loại</option></select><span class="grow dim" id="trashInfo"></span><button class="btn danger" id="trashClear">🗑 Xóa hoàn toàn</button></div>
     <div id="trashEmpty" class="empty" hidden>Thùng rác trống.</div>
     <div id="trashList"></div>
-    <div class="row" style="padding:8px"><button class="btn danger" id="trashClear">Dọn sạch thùng rác</button></div>
   </div>
 </dialog>
 

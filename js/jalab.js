@@ -102,7 +102,7 @@ const learned = () => { const s = new Set(); for (const u of UNITS) { const g = 
 
 // ---------- trạng thái ----------
 const MODES = [['type', '🎧 Nghe &amp; gõ', 'Nghe rồi gõ kana'], ['disc', '🔀 Phân biệt', 'Nghe rồi chọn để phân biệt âm gần giống'], ['speak', '🎙 Đọc &amp; nói', 'Đọc theo mẫu, ghi âm và so sánh'], ['abc', '🔤 Bảng chữ', 'Hiragana, katakana, âm đục, âm ghép, chữ dễ nhầm'], ['pron', '📚 Phát âm', 'Lộ trình bài học phát âm theo giáo trình']];
-const ASUB = [['table', '📋 Bảng kana'], ['conf', '👯 Dễ nhầm'], ['card', '🃏 Thẻ học'], ['pick', '🔀 Chọn âm'], ['type', '⌨ Gõ Latinh']];
+const ASUB = [['table', '🔤 Bảng kana'], ['conf', '👯 Dễ nhầm'], ['card', '🃏 Thẻ học'], ['pick', '🔀 Chọn âm'], ['type', '⌨ Gõ Latinh']];
 const LVN = ['Mọi mức', 'Âm đơn', 'Từ', 'Câu'];
 const DGROUPS = ['all', 'va', 'dg', 'yo', 'ch', 'so', 'nn'];
 const PKEY = 'jalab:ui';

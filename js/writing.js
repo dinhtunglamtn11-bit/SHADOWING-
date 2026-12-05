@@ -201,7 +201,7 @@ let box = null, state = { units: [], u: 0, p: 0, mode: 'free', view: 'list', hid
 
 export function render(el) {
   // ba màn: luyện từng chữ trong danh sách, “Bộ viết” (nhập nghĩa + chữ, ẩn chữ khi làm bài), “Từ mới” (từ vựng theo cấp / chương)
-  el.innerHTML = '<div class="seg" id="hwView"><button data-v="list">📚 Luyện chữ</button><button data-v="sets">📝 Bộ viết (nghĩa → chữ)</button><button data-v="words">🔠 Từ mới (cấp · chương)</button></div><div id="hwBody"></div>';
+  el.innerHTML = '<div class="seg" id="hwView"><button data-v="list">✍️ Luyện chữ</button><button data-v="sets">📝 Bộ viết (nghĩa → chữ)</button><button data-v="words">🔠 Từ mới (cấp · chương)</button></div><div id="hwBody"></div>';
   $$('#hwView button', el).forEach(b => { b.classList.toggle('on', b.dataset.v === state.view); b.onclick = () => { state.view = b.dataset.v; render(el); }; });
   box = $('#hwBody', el);
   if (state.view === 'sets') { cleanup(); import('./writeset.js').then(m => m.renderSets(box)); return; }

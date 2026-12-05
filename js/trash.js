@@ -3,7 +3,7 @@ import { $, esc, toast, fmtMB } from './util.js';
 import * as store from './store.js';
 
 const KEEP_DAYS = 30, DAY = 864e5;
-const KIND = { items: 'Video / tài liệu / ghi chú', cards: 'Thẻ', sets: 'Bộ bài tập', wsets: 'Bộ viết', folders: 'Mục', articles: 'Bài đọc', wfolders: 'Thư mục chủ đề', tests: 'Bài kiểm tra', mistakes: 'Sổ lỗi', wwords: 'Từ vựng Thế giới', posts: 'Bài Flash / Focus / Keyword', events: 'Lịch', hwwords: 'Từ luyện viết', topics: 'Chủ đề (Topics)', topiclogs: 'Bài Topics', mail: 'Hộp thư' };
+const KIND = { items: 'Video / tài liệu / ghi chú', cards: 'Thẻ', sets: 'Bộ bài tập', wsets: 'Bộ viết', folders: 'Thư mục', articles: 'Bài đọc', wfolders: 'Chuyên mục', tests: 'Bài kiểm tra', mistakes: 'Sổ lỗi', wwords: 'Từ vựng (Kho)', posts: 'Bài Flash / Focus / Keyword', events: 'Lịch', hwwords: 'Từ Viết chữ', topics: 'Chủ đề (Topics)', topiclogs: 'Bài Topics', mail: 'Hộp thư' };
 
 function label(c, d) {
   if (c === 'cards') return [d.front, (d.back || [])[0]].filter(Boolean).join(' · ');
@@ -17,7 +17,7 @@ function label(c, d) {
 }
 function icon(c, d) {
   if (c === 'items') return d.type === 'video' ? '🎬' : d.type === 'note' ? '📝' : '📄';
-  return { cards: '📒', sets: '🧩', wsets: '🖊', folders: '📂', articles: '📰', wfolders: '📂', tests: '📋', mistakes: '📕', wwords: '🌍', posts: '📱', events: '📆', hwwords: '🔠', topics: '🎯', topiclogs: '🎯', mail: '✉️' }[c] || '📄';
+  return { cards: '📒', sets: '🧩', wsets: '🖊', folders: '📁', articles: '📰', wfolders: '🗞', tests: '🧾', mistakes: '📕', wwords: '🔠', posts: '📱', events: '📆', hwwords: '🖊', topics: '🎯', topiclogs: '🎯', mail: '✉️' }[c] || '📄';
 }
 const deletedAt = d => d.deletedAt || d.u || 0;
 
@@ -32,10 +32,17 @@ function ago(t) {
   return n <= 0 ? 'hôm nay' : n + ' ngày trước';
 }
 
+let kind = ''; // lọc theo loại; nút “Xóa hoàn toàn” áp dụng cho loại đang lọc
 function render() {
-  const list = entries(), box = $('#trashList');
+  const every = entries(), list = kind ? every.filter(x => x.c === kind) : every, box = $('#trashList');
+  const kinds = [...new Set(every.map(x => x.c))];
+  if (kind && !kinds.includes(kind)) { kind = ''; return render(); }
+  $('#trashKind').innerHTML = `<option value="">Tất cả loại (${every.length})</option>` + kinds.map(c => `<option value="${c}" ${c === kind ? 'selected' : ''}>${icon(c, {})} ${KIND[c] || c} (${every.filter(x => x.c === c).length})</option>`).join('');
+  $('#trashKind').hidden = !every.length;
+  $('#trashInfo').textContent = list.length ? `${list.length} mục` : '';
   $('#trashEmpty').hidden = list.length > 0;
   $('#trashClear').disabled = !list.length;
+  $('#trashClear').textContent = kind ? `🗑 Xóa hoàn toàn loại này (${list.length})` : `🗑 Xóa hoàn toàn tất cả (${list.length})`;
   box.innerHTML = list.map(({ c, d }) => {
     const left = Math.max(0, KEEP_DAYS - Math.floor((Date.now() - deletedAt(d)) / DAY));
     return `<div class="lib"><span class="ti">${icon(c, d)}</span>
@@ -56,6 +63,8 @@ export function init() {
   const dlg = $('#trashDlg');
   $('#btnTrash').onclick = () => { render(); dlg.showModal(); };
   $('#trashClose').onclick = () => dlg.close();
+  $('#trashKind').onchange = e => { kind = e.target.value; render(); };
+  $('#btnDupes')?.addEventListener('click', async () => (await import('./dupes.js')).openScanner());
   $('#btnSettings').addEventListener('click', refresh);
   $('#trashList').onclick = e => {
     const r = e.target.closest('[data-r]'), p = e.target.closest('[data-p]');
@@ -70,10 +79,10 @@ export function init() {
     }
   };
   $('#trashClear').onclick = () => {
-    const list = entries();
-    if (!list.length || !confirm(`Xóa hẳn ${list.length} mục trong thùng rác? Không thể khôi phục nữa.`)) return;
+    const list = entries().filter(x => !kind || x.c === kind);
+    if (!list.length || !confirm(`Xóa hoàn toàn ${list.length} mục${kind ? ' loại “' + KIND[kind] + '”' : ''} trong thùng rác để giải phóng bộ nhớ? Không thể khôi phục nữa.`)) return;
     list.forEach(({ c, d }) => store.purge(c, d.id));
-    render(); toast('Đã dọn sạch thùng rác');
+    toast(`Đã xóa hoàn toàn ${list.length} mục`); render();
   };
   refresh();
 }

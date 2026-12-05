@@ -1,6 +1,7 @@
 // Thư viện: chia theo ngôn ngữ, theo loại (video / tài liệu / ghi chú) và theo mục tự tạo.
 import { $, $$, esc, fmtMB, fmtS, toast, bus, uid, pickFile, getLang, langInfo, LANGS, classifySrc, hostOf } from './util.js';
 import * as fcl from './foldercolor.js';
+import * as cm from './cmeta.js';
 import * as store from './store.js';
 import * as tracker from './tracker.js';
 import { pickAndAdd, openItem, addByLink } from './player.js';
@@ -54,12 +55,12 @@ function render() {
   if (isPron) { openLab(getLang()); scrollTo(0, 0); return; }
   Object.values(LABS).forEach(l => l.mod?.leave());
   if (isLesson) { lessons.render($('#lessonBox'), { openDoc, openEdit, addDocs, addLink: openLinkDialog }); return; }
-  const all = itemsOf(tab), folders = foldersOf(getLang());
+  const crs = cm.filter(getLang()), all = itemsOf(tab), folders = foldersOf(getLang()).filter(f => !crs || cm.courseOf('folders', f.id, getLang()) === crs);
   const q = ($('#libSearch').value || '').trim().toLowerCase();
   const home = i => (folders.some(f => f.id === i.folder) ? i.folder : ''); // mục không còn thư mục thì về “Chưa phân mục”
   const group = list => { const m = new Map(); for (const i of list) { const k = home(i); (m.get(k) || m.set(k, []).get(k)).push(i); } return m; };
   const hit = group(all.filter(i => !q || (i.title || '').toLowerCase().includes(q) || (i.body || '').toLowerCase().includes(q)).sort(byOrder));
-  const order = [...folders.map(f => [f.id, f.name]), ['', 'Chưa xếp thư mục']]; // thứ chưa xếp luôn ở cuối
+  const order = [...folders.map(f => [f.id, f.name]), ...(crs ? [] : [['', 'Chưa xếp thư mục']])]; // thứ chưa xếp luôn ở cuối
   const bars = order.filter(([id]) => hit.has(id)); // thư mục chưa có gì ở tab này thì không hiện (quản lý ở tab Bài học)
 
   const addLabel = { video: '＋ Thêm video', pdf: '＋ Thêm tài liệu (PDF, TXT)', note: '＋ Ghi chú mới' }[tab];
@@ -70,13 +71,14 @@ function render() {
   const bar = ([id, name]) => {
     const list = hit.get(id), open = !!q || OPEN.has(tab + id);
     const tools = `<button class="btn" data-add="${id}" title="Thêm vào thư mục này">＋ Thêm</button>${tab === 'video' ? `<button class="btn" data-lnk="${id}" title="Thêm bằng link vào thư mục này">🔗 Link</button>` : ''}` +
-      (id ? `<button class="btn" data-color="${id}" title="Đổi màu thư mục">🎨 Màu</button><button class="btn" data-ren="${id}" title="Đổi tên thư mục">✎ Đổi tên</button><button class="btn" data-del="${id}" title="Xóa thư mục (nội dung bên trong không bị xóa)">🗑 Xóa thư mục</button>` : '');
+      (id ? `<button class="btn" data-color="${id}" title="Màu, biểu tượng, ghim lên đầu">🎨 Màu, biểu tượng</button><button class="btn" data-ren="${id}" title="Đổi tên thư mục">✎ Đổi tên</button><button class="btn" data-del="${id}" title="Xóa thư mục (nội dung bên trong không bị xóa)">🗑 Xóa thư mục</button>` : '');
     return `<section class="lb ${open ? 'open' : ''}" data-lb="${esc(id)}" style="--cc:${id ? fcl.colorOf(id, store.get('folders', id)).ink : colorOf(name)}">
-      <div class="lbh" data-tg="${esc(id)}" role="button" tabindex="0" aria-expanded="${open}"><span class="lbx">${open ? '▼' : '▶'}</span><span class="lba${id ? ' fclr' : ''}"${id ? ` style="${fcl.vars(id, store.get('folders', id))}"` : ''}>${id ? '📁' : '📂'}</span><b class="lbn ${id ? 'gt' : ''}">${esc(name)}</b><small class="lbc">${list.length}</small></div>
+      <div class="lbh" data-tg="${esc(id)}" role="button" tabindex="0" aria-expanded="${open}"><span class="lbx">${open ? '▼' : '▶'}</span><span class="lba">${id ? cm.icon('folders', id, getLang()) : '📭'}</span><b class="lbn ${id ? 'gt' : ''}">${esc(name)}</b><small class="lbc">${list.length}</small></div>
       ${open ? `<div class="lbt">${tools}</div><div class="cards">${list.map(card).join('')}</div>` : ''}</section>`;
   };
-  $('#libItems').innerHTML = (bars.length ? bars.map(bar).join('') :
+  $('#libItems').innerHTML = cm.bar(getLang()) + (bars.length ? bars.map(bar).join('') :
     `<div class="empty">${q ? 'Không tìm thấy mục nào.' : `Chưa có mục nào cho ${esc(langInfo().name)}.<br>Bấm nút “${addLabel}” ở trên.`}</div>`);
+  cm.wireBar($('#libItems'), getLang(), render);
   // trạng thái: có file trong máy / phát từ link / cần chọn lại file
   $$('#libItems .card[data-asset]').forEach(el => {
     const a = el.dataset.asset, hasSrc = el.dataset.src === '1', b = $('[data-loc]', el);
@@ -147,7 +149,7 @@ export async function openDoc(id) {
   bus.emit('nav', 'doc');
   const a = await store.getAsset(it.assetId);
   if (!a) {
-    body.innerHTML = `<div class="empty">File chưa có trên máy này.<br><button class="btn primary" id="docPick">📄 Chọn lại file ${esc(it.fileName || '')}</button></div>`;
+    body.innerHTML = `<div class="empty">File chưa có trên máy này.<br><button class="btn primary" id="docPick">📥 Chọn lại file ${esc(it.fileName || '')}</button></div>`;
     $('#docPick').onclick = () => pickFile('.pdf,.txt,.md,application/pdf,text/plain').then(async ([f]) => {
       if (!f) return;
       const aid = it.assetId || uid();
@@ -207,7 +209,7 @@ export function init() {
     if (b) {
       e.stopPropagation();
       const d = b.dataset, id = d.add ?? d.lnk ?? d.ren ?? d.del ?? d.color, f = store.get('folders', id);
-      if (d.color !== undefined) fcl.pick('folders', id, render);
+      if (d.color !== undefined) cm.edit('folders', id, getLang(), render, { name: f?.name });
       else if (d.add !== undefined) addInto(id, false);
       else if (d.lnk !== undefined) addInto(id, true);
       else if (d.ren !== undefined) { const name = (prompt('Tên mới:', f?.name) || '').trim(); if (name) { store.put('folders', id, { name }); render(); } }

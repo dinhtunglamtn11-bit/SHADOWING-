@@ -94,7 +94,7 @@ const learned = () => { const s = new Set(); for (const u of UNITS) { const g = 
 
 // ---------- trạng thái ----------
 const MODES = [['type', '🎧 Nghe &amp; gõ', 'Nghe rồi gõ chữ Hangeul'], ['disc', '🔀 Phân biệt', 'Nghe rồi chọn để phân biệt âm gần giống'], ['speak', '🎙 Đọc &amp; nói', 'Đọc theo mẫu, ghi âm và so sánh'], ['abc', '🔤 Bảng chữ', '40 chữ cái Hangeul và bảng ghép âm'], ['pron', '📚 Phát âm', 'Lộ trình bài học phát âm theo giáo trình']];
-const ASUB = [['table', '📋 Chữ cái'], ['grid', '🧱 Ghép âm'], ['card', '🃏 Thẻ học'], ['pick', '🔀 Chọn âm'], ['type', '⌨ Gõ Latinh']];
+const ASUB = [['table', '🔤 Chữ cái'], ['grid', '🧱 Ghép âm'], ['card', '🃏 Thẻ học'], ['pick', '🔀 Chọn âm'], ['type', '⌨ Gõ Latinh']];
 const LVN = ['Mọi mức', 'Âm tiết', 'Từ', 'Câu'];
 const PKEY = 'kolab:ui';
 const V = { mode: 'type', abc: 'table', lv: 0, grp: 'all', lg: 'all', fopen: null, view: 'home', unit: null, rmode: 'mix', letter: 'Lㅏ', tense: false, fin: '', rom: true };

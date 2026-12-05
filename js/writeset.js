@@ -230,7 +230,7 @@ function drawEditor() {
     <label class="dim">Nội dung, mỗi dòng một mục:  <code>nghĩa tiếng Việt | chữ cần viết | phiên âm (không bắt buộc)</code>
       <textarea id="wsText" class="mono" rows="10" spellcheck="false" placeholder="xin chào | 你好 | nǐ hǎo">${esc(s?.text || '')}</textarea></label>
     <div id="wsCheck" class="dim"></div>
-    <div class="row"><button class="btn primary" id="wsSave">💾 Lưu</button><button class="btn" id="wsTry">▶ Lưu và làm bài</button><button class="btn" id="wsEx">Chèn ví dụ</button><button class="btn" id="wsCards">＋ Từ sổ thẻ</button><button class="btn" id="wsFile">📄 Mở file .txt</button><span class="grow"></span><button class="btn" id="wsBack">← Quay lại</button></div>
+    <div class="row"><button class="btn primary" id="wsSave">💾 Lưu</button><button class="btn" id="wsTry">▶ Lưu và làm bài</button><button class="btn" id="wsEx">Chèn ví dụ</button><button class="btn" id="wsCards">＋ Từ sổ thẻ</button><button class="btn" id="wsFile">📥 Mở file .txt</button><span class="grow"></span><button class="btn" id="wsBack">← Quay lại</button></div>
   </div>`;
   const ta = $('#wsText', host), lg = () => $('#wsLang', host).value;
   const check = () => {

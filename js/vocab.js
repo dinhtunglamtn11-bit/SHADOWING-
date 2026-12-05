@@ -2,6 +2,7 @@
 import { $, $$, esc, toast, getLang } from './util.js';
 import * as dict from './dict.js';
 import * as cards from './cards.js';
+import { addCards, report } from './cardadd.js';
 import * as store from './store.js';
 import { currentCues, currentItemId, currentLang } from './player.js';
 
@@ -49,9 +50,7 @@ export function init() {
   $('#vocNone').onclick = () => { $$('#vocList input').forEach(x => { x.checked = false; }); count(); };
   $('#vocAdd').onclick = () => {
     const withMean = $('#vocMean').checked, title = store.get('items', currentItemId())?.title || 'Từ vựng';
-    const list = checked(); let n = 0;
-    for (const r of list) { cards.addManual({ lang: 'zh', front: r.w, back: [r.py, withMean ? r.mean : ''], title, type: 'word' }); n++; }
-    toast(`Đã thêm ${n} từ vào sổ thẻ 📒`);
-    render();
+    const list = checked();
+    addCards('zh', list.map(r => ({ front: r.w, back: [r.py, withMean ? r.mean : ''], title, type: 'word' }))).then(res => { const m = report(res, 'từ'); if (m) toast(m + ' 📒', 3500); render(); }); // từ đã có thẻ thì hỏi trước, không tạo thêm
   };
 }

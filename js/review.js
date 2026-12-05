@@ -5,6 +5,8 @@ import { $, $$, esc, toast, bus, getLang, langInfo } from './util.js';
 import * as store from './store.js';
 import * as cards from './cards.js';
 import * as decks from './decks.js';
+import * as cm from './cmeta.js';
+import { addCards } from './cardadd.js';
 import { playClip, canPlay, say, stopClip } from './clip.js';
 import { prefs, savePrefs } from './prefs.js';
 import * as quiz from './quiz.js';
@@ -165,12 +167,12 @@ document.addEventListener('keydown', e => {
 // ---------- sổ thẻ ----------
 let deckN = 60; // sổ thẻ hàng trăm thẻ: chỉ dựng 60 thẻ đầu, bấm “Hiện thêm” mới dựng tiếp (900 thẻ từng gây đứng máy ~2 giây)
 function renderDeck() {
-  const lang = getLang(), f = deckFilter(), all = cards.allCards(lang).filter(c => decks.matches(c, f)).sort((a, b) => a.due - b.due), list = all.slice(0, deckN), now = Date.now();
+  const lang = getLang(), f = deckFilter(), crs = cm.filter(lang), inCrs = id => !crs || cm.courseOf('deck', id, lang) === crs, all = cards.allCards(lang).filter(c => decks.matches(c, f) && (f !== '*' || !crs || (c.deck && inCrs(c.deck)))).sort((a, b) => a.due - b.due), list = all.slice(0, deckN), now = Date.now();
   const chosen = f !== '*' && f !== '';
   const when = c => (!c.last ? 'thẻ mới' : c.due <= now ? 'đến hạn' : 'ôn sau ' + Math.max(1, Math.ceil((c.due - now) / 864e5)) + ' ngày');
   body().innerHTML = `<div class="qcard deckbar">
-      <label class="dim deckpick">Thư mục thẻ<select id="dkFilter">${decks.options(lang, f, { all: true })}</select></label>
-      <div class="row"><button class="btn" id="dkNew">＋ Thư mục mới</button>${chosen && decks.isTop(f) ? '<button class="btn" id="dkSub">＋ Nhóm con</button>' : ''}${chosen ? '<button class="btn" id="dkRen">✎ Đổi tên</button><button class="btn" id="dkDrop">🗑 Xóa thư mục</button>' : ''}</div>
+      ${cm.bar(lang)}<label class="dim deckpick">${chosen ? cm.icon('deck', f, lang) + ' ' : ''}Thư mục thẻ<select id="dkFilter">${decks.options(lang, f, { all: true, keep: inCrs })}</select></label>
+      <div class="row"><button class="btn" id="dkNew">＋ Thư mục mới</button>${chosen && decks.isTop(f) ? '<button class="btn" id="dkSub">＋ Nhóm con</button>' : ''}${chosen ? '<button class="btn" id="dkRen">✏️ Đổi tên</button><button class="btn" id="dkMeta" title="Màu, biểu tượng, khóa học, ghim lên đầu">🎨 Màu, khóa học</button><button class="btn" id="dkDrop">🗑 Xóa thư mục</button>' : ''}</div>
     </div>
     <div class="row"><button class="btn primary" id="dkAdd">＋ Thêm thẻ</button><span class="grow"></span><span class="dim">${all.length} thẻ ${esc(langInfo().name)}</span></div>
     <div id="dkForm" class="qcard" hidden>
@@ -186,7 +188,9 @@ function renderDeck() {
   $('#dkMore')?.addEventListener('click', () => { deckN += 60; const y = scrollY; renderDeck(); scrollTo(0, y); });
   const choose = v => { setDeckFilter(v); deckN = 60; renderDeck(); };
   $('#dkFilter').onchange = e => choose(e.target.value);
-  $('#dkNew').onclick = () => { const id = decks.add(lang, prompt('Tên mục thẻ mới (ví dụ: Truyện, Bài 1):') || ''); if (id) choose(id); };
+  cm.wireBar(body(), lang, () => { deckN = 60; renderDeck(); });
+  $('#dkMeta')?.addEventListener('click', () => cm.edit('deck', f, lang, renderDeck, { name: decks.nameOf(f) }));
+  $('#dkNew').onclick = () => { const id = decks.add(lang, prompt('Tên thư mục thẻ mới (ví dụ: Truyện, Bài 1):') || ''); if (id) choose(id); };
   $('#dkSub')?.addEventListener('click', () => { const id = decks.add(lang, prompt('Tên nhóm con trong mục này:') || '', f); if (id) choose(id); });
   $('#dkRen')?.addEventListener('click', () => { const n = prompt('Tên mới:', decks.list(lang).find(d => d.id === f)?.n || ''); if (n) { decks.rename(f, n); renderDeck(); } });
   $('#dkDrop')?.addEventListener('click', () => { if (confirm('Xóa thư mục này? Thẻ bên trong không bị xóa, chỉ trở về “Chưa xếp thư mục”.')) { decks.remove(f); choose('*'); } });
@@ -196,8 +200,9 @@ function renderDeck() {
   $('#dkSave').onclick = () => {
     const front = $('#dkFront').value.trim();
     if (!front) { toast('Hãy nhập mặt trước của thẻ'); return; }
-    cards.addManual({ lang, front, back: [$('#dkPron').value.trim(), $('#dkMean').value.trim()], deck: $('#dkDeck').value });
-    toast('Đã thêm thẻ'); renderDeck(); updateBadge();
+    addCards(lang, [{ front, back: [$('#dkPron').value.trim(), $('#dkMean').value.trim()], deck: $('#dkDeck').value }]).then(r => { // đã có thẻ cùng chữ: hỏi trước, không tạo thêm
+      if (r.cancel) return; toast(r.added ? 'Đã thêm thẻ' : r.changed ? 'Đã cập nhật thẻ cũ' : `“${front}” đã có trong Sổ thẻ, không thêm`, 3000); renderDeck(); updateBadge();
+    });
   };
   $$('[data-del]', body()).forEach(b => b.onclick = () => { if (confirm('Xóa thẻ này?')) { cards.remove(b.dataset.del); renderDeck(); updateBadge(); } });
 }

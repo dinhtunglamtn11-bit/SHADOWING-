@@ -4,6 +4,7 @@ import { $, $$, esc, toast, langInfo, autoFocus } from './util.js';
 import { celebrate } from './celebrate.js';
 import * as tracker from './tracker.js';
 import * as cards from './cards.js';
+import { addCards, report } from './cardadd.js';
 import { sayable, withSpeaker, say } from './tts.js';
 import { rngOf, shuffle, norm } from './quiz.js';
 import { zhText } from './prefs.js';
@@ -339,13 +340,9 @@ export function runQuiz(box0, o) {
       <div class="row"><button class="btn primary" id="msAgain">↻ Làm lại</button>${wrong.length ? '<button class="btn" id="msWrong">🔁 Làm lại câu sai</button><button class="btn" id="msToCards">📒 Câu sai → sổ thẻ</button>' : ''}${(o.extra || []).map((x, k) => `<button class="btn" data-x="${k}">${esc(x.label)}</button>`).join('')}<button class="btn" id="msList">${esc(o.exitLabel || 'Danh sách')}</button></div></div>`;
     $('#msAgain', box).onclick = () => (o.onAgain ? (stop(), o.onAgain()) : begin(o.qs.map(reshuffle)));
     $('#msWrong', box)?.addEventListener('click', () => begin(wrong.map(reshuffle)));
-    $('#msToCards', box)?.addEventListener('click', () => {
-      let n = 0;
-      for (const q of wrong) {
-        const c = cardOf(q, L); if (!c || !c.front) continue;
-        cards.addManual({ lang: L, front: c.front, back: c.back.filter(Boolean) }); n++;
-      }
-      toast(`Đã thêm ${n} thẻ vào sổ ôn 📒`);
+    $('#msToCards', box)?.addEventListener('click', async () => { // kiểm tra trùng: từ đã có thẻ thì hỏi trước, không tạo thêm
+      const list = wrong.map(q => cardOf(q, L)).filter(c => c && c.front);
+      const r = await addCards(L, list); const m = report(r); if (m) toast(m + ' 📒', 3500);
     });
     $$('[data-x]', box).forEach(b => b.onclick = () => { stop(); o.extra[+b.dataset.x].fn(); });
     $('#msList', box).onclick = () => { stop(); o.onExit?.(); };

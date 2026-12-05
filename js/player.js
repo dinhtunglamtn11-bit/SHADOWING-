@@ -172,7 +172,7 @@ function showNoSource(it, src) {
   now.innerHTML = `<div class="main small">${msg}</div><div class="sub">${esc(it.fileName || it.title)}</div><div class="row c">` +
     (src.kind === 'tiktok' ? '<button class="btn" id="viaSide">▶ Xem ở khung bên cạnh</button>' : '') +
     (it.src ? `<a class="btn" href="${esc(it.src)}" target="_blank" rel="noopener">↗ Mở link</a>` : '') +
-    '<button class="btn primary" id="pickV">📄 Chọn file video</button></div>';
+    '<button class="btn primary" id="pickV">📥 Chọn file video</button></div>';
   $('#viaSide')?.addEventListener('click', () => bus.emit('openSide', { id: itemId, start: 0 }));
   $('#pickV').onclick = () => pickFile('video/*,audio/*').then(async ([f]) => {
     if (!f) return;

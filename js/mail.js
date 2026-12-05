@@ -224,7 +224,7 @@ function newsHtml() {
 function importHtml() {
   const block = (k, title, help, ph) => `<section class="ml-imp"><h4>${title}</h4><div class="dim">${help}</div>
       <textarea data-d="${k}" rows="7" placeholder="${ph}">${esc(draft[k])}</textarea>
-      <div class="row"><button type="button" class="btn" data-prompt="${k}">📋 Chép prompt</button><button type="button" class="btn primary" data-add="${k}">＋ Thêm vào</button></div></section>`;
+      <div class="row"><button type="button" class="btn" data-prompt="${k}">📤 Chép prompt</button><button type="button" class="btn primary" data-add="${k}">＋ Thêm vào</button></div></section>`;
   return block('letters', '✉️ Nhập thư', 'Chép prompt, đưa cho AI, rồi dán kết quả vào đây. Thư vào hàng đợi và được phát mỗi ngày một lá.', '===THƯ===')
     + block('news', '📰 Nhập bản tin', 'Chép prompt, dán nội dung của bạn vào cuối prompt, đưa cho AI, rồi dán kết quả vào đây.', '===BÁO===')
     + '<div class="ml-say" role="status"></div>';

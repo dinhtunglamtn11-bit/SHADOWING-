@@ -9,7 +9,7 @@ const byName = (a, b) => nameOf(a).localeCompare(nameOf(b), 'vi', { numeric: tru
 
 export function byOrder(a, b) {
   const m = sortMode();
-  return (m === 'new' ? timeOf(b) - timeOf(a) : m === 'old' ? timeOf(a) - timeOf(b) : 0) || byName(a, b);
+  return (!!b?.pin - !!a?.pin) || (m === 'new' ? timeOf(b) - timeOf(a) : m === 'old' ? timeOf(a) - timeOf(b) : 0) || byName(a, b);
 }
 // thứ tự HỌC (nút “Bài tiếp theo”): không bao giờ đi ngược từ bài mới nhất về bài đầu
 export const studyOrder = (a, b) => (sortMode() === 'name' ? 0 : timeOf(a) - timeOf(b)) || byName(a, b);

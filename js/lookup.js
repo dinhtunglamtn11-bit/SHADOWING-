@@ -10,6 +10,7 @@ import * as cards from './cards.js';
 import * as store from './store.js';
 import * as wvocab from './wvocab.js';
 import * as decks from './decks.js';
+import * as wl from './wordlink.js';
 import * as vi from './wiktvi.js';
 
 const BLOCK = '#now .l1, #cueList .cue .m, #nPreview, #docBody, .qtext, .qback, .qexp, #rvBody .rvbig, .nw-text, .nw-ttl, .sp-text';
@@ -176,7 +177,7 @@ function pickDeck() {
   const w = curWord(), sel = $('#lkDeck');
   if (!w) return;
   if (sel.value === '__new') {
-    const id = decks.add(w.lang, prompt('Tên mục thẻ mới (ví dụ: Truyện, Bài 1):') || '', '', { on: true }); // đang tra từ trong bài đang học
+    const id = decks.add(w.lang, prompt('Tên thư mục thẻ mới (ví dụ: Truyện, Bài 1):') || '', '', { on: true }); // đang tra từ trong bài đang học
     sel.innerHTML = decks.options(w.lang, id || '', { create: true });
   }
   try { localStorage.setItem(deckKey(w.lang), sel.value === '__new' ? '' : sel.value); } catch { /* bỏ qua */ }
@@ -263,14 +264,16 @@ export function init() {
     const w = curWord();
     if (!w) return;
     const deck = $('#lkDeck').value === '__new' ? '' : $('#lkDeck').value;
+    const mean = $('#lkMean').value.trim() || w.meaning, wref = wl.ensure(w.lang, { word: w.word, pron: w.pron, meaning: mean, sentence: cur.sentence }); // một từ, một nơi: từ cũng vào Kho từ vựng
     const old = cards.allCards(w.lang).find(x => x.front === w.word);
+    if (old && !old.wref) store.put('cards', old.id, { wref });
     if (old) { // đã có thẻ: chỉ chuyển mục nếu bạn chọn mục khác
-      if (deck && old.deck !== deck) { store.put('cards', old.id, { deck }); toast(`Đã chuyển thẻ sang mục “${decks.nameOf(deck)}”`); }
+      if (deck && old.deck !== deck) { store.put('cards', old.id, { deck }); toast(`Đã chuyển thẻ sang thư mục thẻ “${decks.nameOf(deck)}”`); }
       else toast('Từ này đã có trong sổ thẻ');
       return;
     }
-    cards.addManual({ lang: w.lang, front: w.word, back: [w.pron, $('#lkMean').value.trim() || w.meaning, cur.sentence].filter(Boolean), title: 'Từ điển', type: 'word', deck });
-    toast(deck ? `Đã thêm “${w.word}” vào mục “${decks.nameOf(deck)}”` : `Đã thêm “${w.word}” vào sổ thẻ 📒`);
+    store.put('cards', cards.addManual({ lang: w.lang, front: w.word, back: [w.pron, mean, cur.sentence].filter(Boolean), title: 'Từ điển', type: 'word', deck }), { wref });
+    toast(deck ? `Đã thêm “${w.word}” vào thư mục thẻ 📇 “${decks.nameOf(deck)}”` : `Đã thêm “${w.word}” vào Sổ thẻ 🗂`);
   };
   $('#lkDeck').onchange = pickDeck;
   $('#lkWorld').onclick = () => {

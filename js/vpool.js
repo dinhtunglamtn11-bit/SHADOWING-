@@ -4,6 +4,7 @@
 import * as store from './store.js';
 import * as cards from './cards.js';
 import * as decks from './decks.js';
+import * as cm from './cmeta.js';
 
 const DAY = 864e5;
 const HAN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
@@ -14,7 +15,7 @@ export const bankWords = lang => store.list('wwords').filter(w => (w.lang || 'zh
   .map(w => ({ ...w, src: 'w', ref: w.id }));
 
 // Sổ thẻ: chỉ lấy thẻ từ (mặt trước ngắn) có nghĩa. Thẻ thêm từ Kho có dạng [phiên âm, nghĩa, câu ví dụ]:
-// với tiếng Trung, nghĩa là ô cuối KHÔNG chứa chữ Hán. Kết quả làm bài lưu ở trường q* của thẻ để không đụng lịch ôn.
+// với tiếng Trung, nghĩa là ô cuối KHÔNG chứa chữ Hán. Kết quả làm bài lưu ở trường q* của thẻ để không đụng lịch ôn; thẻ nối với Kho (wref) thì dùng kết quả của từ trong Kho.
 export function cardWords(lang) {
   return cards.allCards(lang).filter(c => !c.deleted && c.front && Array.isArray(c.back)).map(c => {
     const front = String(c.front).trim(), b = c.back.map(s => String(s || '').trim()).filter(Boolean);
@@ -22,9 +23,9 @@ export function cardWords(lang) {
     // tiếng khác: câu ví dụ chứa chính từ đó, nên nghĩa là ô cuối KHÔNG chứa từ
     const lf = front.toLowerCase(), mi = lang === 'zh' ? b.findLastIndex(s => !/\p{Script=Han}/u.test(s)) : b.findLastIndex(s => !s.toLowerCase().includes(lf)), meaning = mi >= 0 ? b[mi] : b[b.length - 1];
     if (!meaning) return null;
-    const deck = decks.exists(c.deck) ? c.deck : '';
+    const deck = decks.exists(c.deck) ? c.deck : '', k = c.wref && store.get('wwords', c.wref), st = k && !k.deleted ? { ok: k.ok || 0, bad: k.bad || 0, seen: k.seen || 0, st: k.st || 0, lastBad: k.lastBad || 0 } : { ok: c.qok || 0, bad: c.qbad || 0, seen: c.qseen || 0, st: c.qst || 0, lastBad: c.qlastBad || 0 }; // thẻ nối với Kho: dùng kết quả chung của từ
     return { id: 'c:' + c.id, ref: c.id, src: 'c', lang, word: front, pron: b.length > 1 && mi !== 0 ? b[0] : '', meaning, group: deck, deck,
-      ok: c.qok || 0, bad: c.qbad || 0, seen: c.qseen || 0, st: c.qst || 0, lastBad: c.qlastBad || 0, weak: !!c.weak || (c.lapses || 0) > 0, created: c.created || 0 };
+      ...st, wref: c.wref || '', weak: !!c.weak || (c.lapses || 0) > 0, created: c.created || 0 };
   }).filter(Boolean);
 }
 export const inDeck = (w, id) => (id === '_none' ? !w.deck : decks.matches({ deck: w.deck }, id));
@@ -55,6 +56,12 @@ export function record(results) {
   for (const { w, ok } of by.values()) {
     if ((w.src || 'w') === 'c') {
       const cur = store.get('cards', w.ref); if (!cur || cur.deleted) continue;
+      const k = cur.wref && store.get('wwords', cur.wref);
+      if (k && !k.deleted) { // một từ, một nơi: thẻ nối với Kho thì ghi vào từ trong Kho (thẻ chỉ giữ dấu “câu yếu”)
+        if (!by.has('w:' + cur.wref)) store.put('wwords', cur.wref, ok ? { ok: (k.ok || 0) + 1, seen: now, st: (k.st || 0) + 1 } : { bad: (k.bad || 0) + 1, lastBad: now, seen: now, st: 0 }); // từ Kho cũng có trong bài: chỉ tính một lần
+        if (!ok && !cur.weak) store.put('cards', w.ref, { weak: true });
+        continue;
+      }
       store.put('cards', w.ref, ok ? { qok: (cur.qok || 0) + 1, qseen: now, qst: (cur.qst || 0) + 1 } : { qbad: (cur.qbad || 0) + 1, qlastBad: now, qseen: now, qst: 0, ...(cur.weak ? {} : { weak: true }) });
     } else {
       const id = w.ref || w.id, cur = store.get('wwords', id); if (!cur || cur.deleted) continue;
@@ -75,5 +82,21 @@ export const linkSize = link => (link && ((link.w || []).length + (link.c || [])
 // Tên các nguồn đã nối, để hiện cho người dùng
 export const linkLabel = link => [
   ...(link.w || []).map(k => k.startsWith('c:') ? '🗃 ' + decodeURIComponent(k.slice(2)) : (([c, g]) => '🔖 ' + (c ? decodeURIComponent(c) + ' › ' : '') + (decodeURIComponent(g || '') || '—'))(k.slice(2).split('/'))),
-  ...(link.c || []).map(id => '📒 ' + (id === '_none' ? 'Thẻ chưa xếp thư mục' : decks.nameOf(id) || '?')),
+  ...(link.c || []).map(id => '📇 ' + (id === '_none' ? 'Thẻ chưa xếp thư mục' : decks.nameOf(id) || '?')),
 ];
+
+// Khóa học: từ của các mục lớn (Kho) và thư mục thẻ đã chọn thuộc khóa học này
+export function courseWords(lang, cid) {
+  if (!cid) return [];
+  const out = new Map();
+  for (const w of bankWords(lang)) if (w.cat && cm.courseOf('vcat', w.cat, lang) === cid) out.set(w.word, w);
+  for (const w of cardWords(lang)) if (!out.has(w.word) && w.deck && cm.courseOf('deck', w.deck, lang) === cid) out.set(w.word, w);
+  return [...out.values()];
+}
+// Từ vựng của một thư mục bài tập: phần nối tay (🔗) + từ của khóa học nếu đây là thư mục gốc (khóa học)
+export function folderWords(lang, fid) {
+  const f = store.get('folders', fid); if (!f || f.deleted) return [];
+  const out = new Map(linkWords(lang, f.vlink).map(w => [w.word, w]));
+  if (cm.courseOf('folders', fid, lang) === fid) for (const w of courseWords(lang, fid)) if (!out.has(w.word)) out.set(w.word, w);
+  return [...out.values()];
+}

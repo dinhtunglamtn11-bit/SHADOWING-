@@ -4,6 +4,7 @@ import { $, $$, esc, toast, langInfo } from './util.js';
 import { celebrate } from './celebrate.js';
 import * as tracker from './tracker.js';
 import * as cards from './cards.js';
+import { addCards, report } from './cardadd.js';
 import { sayable, withSpeaker, say } from './tts.js';
 import { okAnswer, same, joiner, blanksOf, fullOf, cardOf, reshuffle, dialogHtml, passageHtml, talkOf } from './exrun.js';
 import { grabChip } from './dnd.js';
@@ -238,10 +239,8 @@ export function runSheet(box, o) {
       <div class="row"><button class="btn primary" id="shAgain">↻ Làm lại</button>${wrong.length ? '<button class="btn" id="shWrong">🔁 Làm lại câu sai</button><button class="btn" id="shCards">📒 Câu sai → sổ thẻ</button>' : ''}${(o.extra || []).map((x, k) => `<button class="btn" data-x="${k}">${esc(x.label)}</button>`).join('')}${o.onExit ? `<button class="btn" id="shExit">${esc(o.exitLabel || 'Thoát')}</button>` : ''}</div></div>`;
     $('#shAgain', box).onclick = () => (o.onAgain ? o.onAgain() : runSheet(box, { ...o, qs: qs.map(reshuffle) }));
     $('#shWrong', box)?.addEventListener('click', () => runSheet(box, { ...o, qs: wrong.map(reshuffle), onDone: null, timeLimit: 0, title: (o.title ? o.title + ' · ' : '') + 'câu sai' }));
-    $('#shCards', box)?.addEventListener('click', () => {
-      let n = 0;
-      for (const q of wrong) { const c = cardOf(q, L); if (!c || !c.front) continue; cards.addManual({ lang: L, front: c.front, back: c.back.filter(Boolean) }); n++; }
-      toast(`Đã thêm ${n} thẻ vào sổ ôn 📒`);
+    $('#shCards', box)?.addEventListener('click', async () => { // kiểm tra trùng: từ đã có thẻ thì hỏi trước, không tạo thêm
+      const r = await addCards(L, wrong.map(q => cardOf(q, L)).filter(c => c && c.front)); const m = report(r); if (m) toast(m + ' 📒', 3500);
     });
     $$('[data-x]', box).forEach(b => b.onclick = () => o.extra[+b.dataset.x].fn());
     $('#shExit', box)?.addEventListener('click', () => o.onExit());

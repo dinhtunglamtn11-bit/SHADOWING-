@@ -584,7 +584,7 @@ function playStage(st, bonus = null) {
         q.w = liar;
       } else if (m === 'phan') {
         q.prompt = W(w, true);
-        q.opts = bins.map(b => ({ t: (w.src === 'c' ? '📒 ' : '🔖 ') + b.n, ok: b.g === w.grp, sys: true }));
+        q.opts = bins.map(b => ({ t: (w.src === 'c' ? '📇 ' : '🔖 ') + b.n, ok: b.g === w.grp, sys: true }));
       } else if (m === 'ghep') {
         const chars = getLang() === 'en' ? [...w.word.toLowerCase()] : [...w.word];
         const extraN = Math.min(9, chars.length + 3) - chars.length, extra = [];

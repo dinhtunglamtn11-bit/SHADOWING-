@@ -352,7 +352,7 @@ export function promptPanel(host, ctx) {
   host.innerHTML = `<div class="pkinds">${KIND_ORDER.filter(k => allow.includes(k)).map(k => `<label class="pk"><input type="checkbox" data-k="${k}" ${st.kinds.includes(k) ? 'checked' : ''}> <b>${k}</b> ${KIND_INFO[k].name}</label>`).join('')}</div>
     <div class="row">${(ctx.fields || []).map(f => `<label class="dim">${f.label} <input id="pkf_${f.id}" type="${f.type || 'text'}" value="${esc(f.value ?? '')}" placeholder="${esc(f.placeholder || '')}" ${f.min != null ? `min="${f.min}" max="${f.max}" style="width:72px"` : ''}></label>`).join('')}
       <label class="dim">Số câu mỗi dạng <input type="number" id="pkN" min="1" max="30" value="${st.count}" style="width:64px"></label></div>
-    <div class="row"><button class="btn primary" id="pkCopy">📋 Chép prompt</button><button class="btn" id="pkPaste">📥 Dán kết quả của AI</button></div>
+    <div class="row"><button class="btn primary" id="pkCopy">📤 Chép prompt</button><button class="btn" id="pkPaste">📥 Dán kết quả của AI</button></div>
     <textarea id="pkOut" class="mono" rows="9" readonly spellcheck="false"></textarea>
     <div class="dim">Cách dùng: bấm “Chép prompt” → dán vào ChatGPT hoặc Claude (nếu prompt chưa có nội dung thì dán thêm văn bản / phụ đề vào cuối) → chép toàn bộ kết quả AI trả về → quay lại bấm “Dán kết quả của AI”.</div>`;
   const out = $('#pkOut', host);

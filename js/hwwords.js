@@ -5,6 +5,8 @@
 // Mỗi từ là một tài liệu trong bộ sưu tập “hwwords” (đồng bộ, vào Thùng rác khi xóa).
 import { $, $$, esc, toast, uid, bus, getLang, langInfo, loadSimplifier } from './util.js';
 import * as store from './store.js';
+import * as cm from './cmeta.js';
+import * as wl from './wordlink.js';
 import * as tracker from './tracker.js';
 import { say } from './tts.js';
 import { prefs, savePrefs, zhText } from './prefs.js';
@@ -36,7 +38,7 @@ const scoreCls = s => (s >= 85 ? 'ok' : s >= 60 ? 'miss' : 'bad');
 
 // ---------- dữ liệu ----------
 const wordsOf = lang => store.list(COL).filter(w => (w.lang || 'zh') === lang)
-  .sort((a, b) => cmp(a.level, b.level) || cmp(a.chapter, b.chapter) || (a.created || 0) - (b.created || 0));
+  .sort((a, b) => cm.pinSort('hwl', lang)(a.level || '', b.level || '') || cmp(a.level, b.level) || cmp(a.chapter, b.chapter) || (a.created || 0) - (b.created || 0));
 
 // chỉ nhận từ vựng, không nhận cả câu
 function wordError(word, lang) {
@@ -81,6 +83,7 @@ function saveWords(entries, lang, level, chapter) {
     let id = have.get(e.word);
     if (id) { if (!ids.has(id)) updated++; store.put(COL, id, { pron: e.pron || store.get(COL, id).pron || '', meaning: e.meaning }); }
     else { id = uid(); have.set(e.word, id); added++; store.put(COL, id, { lang, word: e.word, pron: e.pron, meaning: e.meaning, level, chapter, created: now + i, deleted: false }); }
+    store.put(COL, id, { wref: wl.ensure(lang, { word: e.word, pron: e.pron, meaning: e.meaning }) }); // một từ, một nơi: từ cũng vào Kho từ vựng
     ids.add(id);
   });
   return { ids: [...ids], added, updated };
@@ -128,8 +131,9 @@ const labelSpan = (v, none) => (v ? `<span class="hww-u">${esc(v)}</span>` : `<s
 const optionHtml = (v, sel, none) => (v ? `<option class="hww-u" value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(v)}</option>` : `<option value="" ${sel === '' ? 'selected' : ''}>${none}</option>`);
 
 function drawList() {
-  const lang = S.lang, o = S.opt, all = wordsOf(lang), bcp = langInfo(lang).bcp;
-  const levels = [...new Set(all.map(w => w.level || ''))].sort(cmp);
+  wl.migrate(S.lang);
+  const lang = S.lang, o = S.opt, crs = cm.filter(lang), all = wordsOf(lang).filter(w => !crs || (w.level && cm.courseOf('hwl', w.level, lang) === crs)), bcp = langInfo(lang).bcp;
+  const levels = [...new Set(all.map(w => w.level || ''))].sort((a, b) => cm.pinSort('hwl', lang)(a, b) || cmp(a, b));
   if (o.level !== '*' && !levels.includes(o.level)) o.level = '*';
   const chapters = [...new Set(all.filter(w => o.level === '*' || (w.level || '') === o.level).map(w => w.chapter || ''))].sort(cmp);
   if (o.chapter !== '*' && !chapters.includes(o.chapter)) o.chapter = '*';
@@ -147,7 +151,7 @@ function drawList() {
 
   host.innerHTML = `<div class="qcard">
       <div class="dim">Nhập từ vựng mới (chữ, phiên âm, nghĩa), gắn cấp và chương, rồi chỉ viết đúng các từ đó. Từ nhiều chữ được viết cùng lúc trên các ô cạnh nhau.</div>
-      <div class="row"><button class="btn primary" id="hwwAdd">＋ Nhập từ mới</button></div>
+      <div class="row"><button class="btn primary" id="hwwAdd">＋ Nhập từ mới</button>${o.level !== '*' && o.level ? `<button class="btn" id="hwwLvMeta" title="Màu, biểu tượng, khóa học, ghim lên đầu">🎨 Cấp: màu, khóa học</button>` : ''}</div>${cm.bar(lang)}
     </div>
     ${all.length ? `<div class="qcard">
       <div class="hww-filters">
@@ -161,10 +165,10 @@ function drawList() {
         <label class="dim"><input type="checkbox" id="hwwPron" ${o.pron ? 'checked' : ''}> Hiện phiên âm khi kiểm tra</label>
       </div>
       <div class="dim">${list.length} từ trong bộ lọc · ${weak.length} từ chưa đạt</div>
-      <div class="row"><button class="btn primary" id="hwwPractice" ${target.length ? '' : 'disabled'}>✍️ Luyện / ôn viết (${target.length})</button><button class="btn" id="hwwTest" ${target.length ? '' : 'disabled'}>📋 Kiểm tra (${target.length})</button></div>
+      <div class="row"><button class="btn primary" id="hwwPractice" ${target.length ? '' : 'disabled'}>✍️ Luyện / ôn viết (${target.length})</button><button class="btn" id="hwwTest" ${target.length ? '' : 'disabled'}>🧾 Kiểm tra (${target.length})</button></div>
     </div>
     <div class="qcard">
-      ${groups.map(g => `<div class="hww-group"><b>${labelSpan(g.level, 'Không cấp')} · ${labelSpan(g.chapter, 'Không chương')}</b><span class="dim">${total(g.key)} từ</span></div>
+      ${groups.map(g => `<div class="hww-group"><b>${g.level ? cm.icon('hwl', g.level, lang) : '🪜'} ${labelSpan(g.level, 'Không cấp')} · 📑 ${labelSpan(g.chapter, 'Không chương')}</b><span class="dim">${total(g.key)} từ</span></div>
         ${g.rows.map(w => `<div class="hww-row">
           <b class="hww-u hww-word" lang="${bcp}">${esc(w.word)}</b>
           <span class="hww-info"><span class="hww-u dim">${esc(w.pron || '')}</span><span class="hww-u">${esc(w.meaning || '')}</span></span>
@@ -175,6 +179,7 @@ function drawList() {
       ${o.level !== '*' || o.chapter !== '*' ? `<div class="row"><span class="grow"></span><button class="btn" id="hwwDelAll">🗑 Xóa ${list.length} từ đang lọc</button></div>` : ''}
     </div>` : `<div class="empty">Chưa có từ mới ${esc(langInfo(lang).name)} nào. Bấm “＋ Nhập từ mới”.</div>`}`;
 
+  $('#hwwLvMeta', host)?.addEventListener('click', () => cm.edit('hwl', o.level, lang, drawList, { name: o.level }));
   $('#hwwAdd', host).onclick = () => { // đang lọc một cấp / chương thì nhập thẳng vào đó
     if (o.level !== '*') o.newLevel = o.level;
     if (o.chapter !== '*') o.newChapter = o.chapter;
@@ -183,6 +188,7 @@ function drawList() {
   if (!all.length) return;
   const set = (key, val) => { o[key] = val; S.shown = PAGE; saveOpt(); drawList(); };
   $('#hwwLevel', host).onchange = e => { o.chapter = '*'; set('level', e.target.value); };
+  cm.wireBar(host, lang, drawList);
   $('#hwwChapter', host).onchange = e => set('chapter', e.target.value);
   $('#hwwStrict', host).value = hwLevel();
   $('#hwwStrict', host).onchange = e => { prefs.hwLevel = e.target.value; savePrefs(); };
@@ -240,7 +246,7 @@ function drawAdd() {
         <label class="dim">Chủ đề (không bắt buộc)<input id="hwwTopic" type="text" placeholder="Ví dụ: đồ ăn"></label>
         <label class="dim">Số từ<input id="hwwN" type="number" min="1" max="60" value="15"></label>
       </div>
-      <div class="row"><button class="btn" id="hwwCopy">📋 Chép prompt</button></div>
+      <div class="row"><button class="btn" id="hwwCopy">📤 Chép prompt</button></div>
       <textarea id="hwwPrompt" rows="8" readonly hidden></textarea>
     </div>`;
   const ta = $('#hwwText', host);
@@ -333,7 +339,7 @@ function drawRun() {
   const lang = S.lang, hint = S.opt.hint, last = r.i + 1 >= r.q.length;
   host.innerHTML = `<div class="row"><button class="btn" id="hwwQuit">← Thoát</button><span class="dim">${test ? 'Đang kiểm tra' : 'Luyện / ôn viết'} · ${labelSpan(w.level, 'Không cấp')} · ${labelSpan(w.chapter, 'Không chương')}</span></div>
     <div class="qprog"><span>Từ ${r.i + 1}/${r.q.length}</span><progress max="${r.q.length}" value="${r.i}"></progress></div>
-    ${test ? '' : '<div class="seg" id="hwwHint"><button data-h="trace" title="Tập viết có gợi ý từng nét">🖊 Tập nét</button><button data-h="model">👁 Tô theo mẫu</button><button data-h="memo">🧠 Tự nhớ</button></div>'}
+    ${test ? '' : '<div class="seg" id="hwwHint"><button data-h="trace" title="Tập viết có gợi ý từng nét">🖊 Tập nét</button><button data-h="model">👁 Tô theo mẫu</button><button data-h="memo">💭 Tự nhớ</button></div>'}
     <div class="qcard" id="hwwBox"></div>
     ${test ? '' : `<div class="row c"><button class="btn" id="hwwPrev" ${r.i ? '' : 'disabled'}>◀ Từ trước</button><button class="btn" id="hwwSay">🔊 Nghe đọc</button><button class="btn" id="hwwSkip">${last ? 'Xem kết quả ▶' : 'Từ sau ▶'}</button></div>`}`;
   $('#hwwQuit', host).onclick = () => {
@@ -451,7 +457,7 @@ function drawResult() {
     <div class="row">
       <button class="btn primary" id="hwwAgain">${test ? '↻ Kiểm tra lại' : '↻ Luyện lại'}</button>
       ${weak.length ? `<button class="btn" id="hwwWeakAgain">🔁 Luyện ${weak.length} từ chưa đạt</button>` : ''}
-      ${test ? '' : '<button class="btn" id="hwwToTest">📋 Kiểm tra các từ này</button>'}
+      ${test ? '' : '<button class="btn" id="hwwToTest">🧾 Kiểm tra các từ này</button>'}
       <button class="btn" id="hwwList">Danh sách</button>
     </div></div>`;
   $('#hwwAgain', host).onclick = () => start(r.kind, r.q);

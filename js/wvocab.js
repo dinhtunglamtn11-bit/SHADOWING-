@@ -59,7 +59,7 @@ function drawList() {
   const mark = (s, word) => esc(s).split(esc(word)).join(`<mark>${esc(word)}</mark>`);
   root.innerHTML = `<div class="row"><button class="btn" id="wvBack">← Thế giới của tôi</button><b>📖 Từ vựng Thế giới</b></div>
     <div class="qcard"><div class="dim">${all.length} từ đã lưu${arts.length ? ` · từ ${arts.length} bài đọc` : ''}</div><div class="dim">Khi đọc bài, bật “Tra từ”, chạm vào chữ rồi bấm “Lưu vào từ vựng Thế giới”: từ được lưu kèm câu chứa nó.</div>
-      <div class="row"><button class="btn primary big" id="wvTest" ${all.length >= 2 ? '' : 'disabled'}>🧠 Kiểm tra từ vựng</button><button class="btn" id="wvCards" ${all.length ? '' : 'disabled'} title="Thêm các từ chưa có vào sổ thẻ để ôn theo lịch lặp lại">📒 Thêm vào sổ thẻ</button><button class="btn" id="wvAdd">＋ Thêm từ</button></div>
+      <div class="row"><button class="btn primary big" id="wvTest" ${all.length >= 2 ? '' : 'disabled'}>🧾 Kiểm tra từ vựng</button><button class="btn" id="wvCards" ${all.length ? '' : 'disabled'} title="Thêm các từ chưa có vào sổ thẻ để ôn theo lịch lặp lại">📒 Thêm vào sổ thẻ</button><button class="btn" id="wvAdd">＋ Thêm từ</button></div>
       <div id="wvForm" hidden>
         <div class="row"><label class="dim grow">Từ<input id="wvWord" type="text" lang="${bcp}"></label><label class="dim grow">Phiên âm<input id="wvPron" type="text"></label></div>
         <label class="dim">Nghĩa<input id="wvMean" type="text"></label>
@@ -115,7 +115,7 @@ function linesOf(words, pool, withCtx) {
 
 function drawTest() {
   const lang = getLang(), all = wordsOf(lang), arts = [...new Map(all.map(w => [w.article || '', artLabel(w)])).entries()];
-  root.innerHTML = `<div class="row"><button class="btn" id="vtBack">← Từ vựng Thế giới</button><b>🧠 Kiểm tra từ vựng</b></div>
+  root.innerHTML = `<div class="row"><button class="btn" id="vtBack">← Từ vựng Thế giới</button><b>🧾 Kiểm tra từ vựng</b></div>
     <div class="qcard">
       <label class="dim">Lấy từ<select id="vtArt"><option value="all">Tất cả từ vựng (${all.length} từ)</option>${arts.map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join('')}</select></label>
       <div class="dim">Cách ra đề</div>

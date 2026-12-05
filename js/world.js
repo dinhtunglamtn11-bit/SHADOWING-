@@ -5,6 +5,7 @@
 //   --- hỏi           rồi các dòng câu hỏi (cùng cú pháp với “Bài tập của tôi”: TN, DS, S, G, Đ, K, N, NG)
 import { $, $$, esc, toast, uid, pickFile, getLang, langInfo, bus, LANGS, looksViet } from './util.js';
 import * as fcl from './foldercolor.js';
+import * as cm from './cmeta.js';
 import * as store from './store.js';
 import * as tracker from './tracker.js';
 import { rngOf } from './quiz.js';
@@ -31,7 +32,7 @@ const pkQ = { kinds: ['TN', 'DS', 'S', 'K'], count: 5 }, pkN = { kinds: ['TN', '
 
 const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const artsOf = lang => store.list('articles').filter(a => (a.lang || 'zh') === lang);
-const foldersOf = lang => store.list('wfolders').filter(f => (f.lang || 'zh') === lang).sort((a, b) => a.name.localeCompare(b.name));
+const foldersOf = lang => store.list('wfolders').filter(f => (f.lang || 'zh') === lang).sort((a, b) => (!!b.pin - !!a.pin) || a.name.localeCompare(b.name));
 const folderOf = a => { const f = a.folder && store.get('wfolders', a.folder); return f && !f.deleted ? f : null; };
 const colorOf = a => COLORS[hash(folderOf(a)?.name || a.title || '') % COLORS.length];
 const colorOfName = n => COLORS[hash(n || '') % COLORS.length];
@@ -241,7 +242,7 @@ function card(a, big) {
 function folderTiles(all, folders) {
   const none = all.filter(a => !folderOf(a)).length;
   const tile = (id, name, n, art, col, user, extra = '') => `<button class="wf ${extra ? 'fclr ' : ''}${filter.folder === id ? 'on' : ''}" data-wf="${esc(id)}" style="--cc:${col};${extra}"><span class="wfa">${pix(art)}</span><b class="${user ? 'gt' : ''}">${esc(name)}</b><small>${n}</small></button>`;
-  return `<div class="wfs">${tile('', 'Tất cả', all.length, 'a_world', '#7ec3ff')}${folders.map(f => tile(f.id, f.name, all.filter(a => a.folder === f.id).length, 'a_folder', fcl.colorOf(f.id, f).ink, true, fcl.vars(f.id, f))).join('')}${none && folders.length ? tile('_none', 'Chưa phân loại', none, 'a_folder', '#c9c3e6') : ''}<button class="wf add" id="wfNew"><span class="wfa">${pix('a_plus')}</span><b>Thư mục mới</b></button></div>`;
+  return `<div class="wfs">${tile('', 'Tất cả', all.length, 'a_world', '#7ec3ff')}${folders.map(f => tile(f.id, f.name, all.filter(a => a.folder === f.id).length, cm.iconName('wfolders', f.id, f.lang || 'zh'), fcl.colorOf(f.id, f).ink, true, fcl.vars(f.id, f))).join('')}${none && folders.length ? tile('_none', 'Chưa phân loại', none, 'emptybox', '#c9c3e6') : ''}<button class="wf add" id="wfNew"><span class="wfa">${pix('a_plus')}</span><b>Thư mục mới</b></button></div>`;
 }
 
 let feedN = 36, feedKey = ''; // thư viện bài đọc hàng trăm bài: chỉ dựng 36 thẻ đầu, bấm “Hiện thêm” mới dựng tiếp (đổi bộ lọc hoặc ngôn ngữ thì về 36)
@@ -249,7 +250,7 @@ let nwMore = false; // nhóm nút phụ (viết bài, nhập, từ vựng, kiể
 function drawFeed() {
   leaveFull();
   tools(false);
-  const lang = getLang(), all = artsOf(lang), folders = foldersOf(lang);
+  const lang = getLang(), crs = cm.filter(lang), folders = foldersOf(lang).filter(f => cm.pass('wfolders', f.id, lang)), all = artsOf(lang).filter(a => !crs || folders.some(f => f.id === a.folder));
   if (filter.folder && filter.folder !== '_none' && !folders.some(f => f.id === filter.folder)) filter.folder = '';
   const inF = a => (!filter.folder || (filter.folder === '_none' ? !folderOf(a) : a.folder === filter.folder));
   const list = all.filter(a => inF(a) && (!filter.unread || !a.done)).sort((a, b) => (b.created || 0) - (a.created || 0));
@@ -257,7 +258,7 @@ function drawFeed() {
   const avg = sc.length ? Math.round(sc.reduce((n, a) => n + a.best, 0) / sc.length) : null;
   const head = `${secBar()}<div class="nw-mast"><div class="nw-art">${pix('a_world')}</div><div class="nw-name">THẾ GIỚI CỦA TÔI</div><div class="nw-date">${dateLine()}</div>${all.length ? `<div class="nw-stats"><span>${all.length} bài</span><span>Đã đọc ${done}/${all.length}</span>${avg != null ? `<span>⭐ Điểm TB ${avg}%</span>` : ''}</div>` : ''}</div>`;
   if (!all.length) {
-    root.innerHTML = `${head}<div class="empty"><div class="emptyart">${pix('a_world')}</div>Chưa có bài ${esc(langInfo().name)} nào.<br>Viết bài, nhập nhiều bài một lúc bằng cú pháp (kèm prompt nhờ AI), hoặc thêm vài bài mẫu để xem thử.
+    root.innerHTML = `${head}${cm.bar(lang)}<div class="empty"><div class="emptyart">${pix('a_world')}</div>Chưa có bài ${esc(langInfo().name)} nào.<br>Viết bài, nhập nhiều bài một lúc bằng cú pháp (kèm prompt nhờ AI), hoặc thêm vài bài mẫu để xem thử.
       <div class="row c" style="margin-top:12px"><button class="btn primary" id="nwAdd">＋ Viết bài</button><button class="btn" id="nwImport">📥 Nhập nhiều bài</button><button class="btn" id="nwSample">✨ Thêm bài mẫu</button></div></div>`;
     bindFeed(); return;
   }
@@ -266,10 +267,10 @@ function drawFeed() {
   const rest = list.filter(a => a !== hero);
   const fsel = filter.folder && filter.folder !== '_none' ? folders.find(f => f.id === filter.folder) : null;
   root.innerHTML = `${head}
-    <div class="row"><button class="btn primary big" id="nwRandom" title="Chọn ngẫu nhiên một chủ đề (thư mục) rồi mở một bài trong đó; chủ đề được phép lặp lại">🎲 Chủ đề ngẫu nhiên</button><button class="chip ${filter.unread ? 'on' : ''}" id="nwUnread">● Chưa đọc xong <small>${all.length - done}</small></button><button class="btn ${nwMore ? 'on' : ''}" id="nwMore">⋯ Thêm <span class="ar">${nwMore ? '▲' : '▼'}</span></button></div>
-    <div class="row nw-more" ${nwMore ? '' : 'hidden'}><button class="btn" id="nwAdd">＋ Viết bài</button><button class="btn" id="nwImport">📥 Nhập nhiều bài</button><button class="btn" id="nwVocab" title="Từ đã lưu khi đọc bài, kèm câu chứa từ; ôn và làm bài kiểm tra từ vựng">📖 Từ vựng (${wvocab.wordsOf(lang).length})</button><button class="btn" id="nwTest" title="Gom câu hỏi của các bài đọc thành một bài kiểm tra, theo nhóm hoặc ngẫu nhiên">📋 Tạo bài kiểm tra</button><button class="btn" id="nwMoveAll" title="Chọn nhiều bài rồi chuyển sang mục ngôn ngữ khác (ví dụ VN)">🔀 Chuyển ngôn ngữ</button></div>
-    ${folderTiles(all, folders)}
-    ${fsel ? `<div class="row"><b class="gt">${esc(fsel.name)}</b><button class="btn" id="wfRen">✎ Đổi tên</button><button class="btn" id="wfDel">🗑 Xóa thư mục</button></div>` : ''}
+    <div class="row"><button class="btn primary big" id="nwRandom" title="Chọn ngẫu nhiên một chủ đề (chuyên mục) rồi mở một bài trong đó; chủ đề được phép lặp lại">🎲 Chủ đề ngẫu nhiên</button><button class="chip ${filter.unread ? 'on' : ''}" id="nwUnread">● Chưa đọc xong <small>${all.length - done}</small></button><button class="btn ${nwMore ? 'on' : ''}" id="nwMore">⋯ Thêm <span class="ar">${nwMore ? '▲' : '▼'}</span></button></div>
+    <div class="row nw-more" ${nwMore ? '' : 'hidden'}><button class="btn" id="nwAdd">＋ Viết bài</button><button class="btn" id="nwImport">📥 Nhập nhiều bài</button><button class="btn" id="nwVocab" title="Từ đã lưu khi đọc bài, kèm câu chứa từ; ôn và làm bài kiểm tra từ vựng">📖 Từ vựng (${wvocab.wordsOf(lang).length})</button><button class="btn" id="nwTest" title="Gom câu hỏi của các bài đọc thành một bài kiểm tra, theo nhóm hoặc ngẫu nhiên">🧾 Tạo bài kiểm tra</button><button class="btn" id="nwMoveAll" title="Chọn nhiều bài rồi chuyển sang mục ngôn ngữ khác (ví dụ VN)">🔀 Chuyển ngôn ngữ</button></div>
+    ${cm.bar(lang)}${folderTiles(all, folders)}
+    ${fsel ? `<div class="row"><b class="gt">${esc(fsel.name)}</b><button class="btn" id="wfRen">✏️ Đổi tên</button><button class="btn" id="wfMeta" title="Màu, biểu tượng, khóa học, ghim lên đầu">🎨 Màu, biểu tượng</button><button class="btn" id="wfDel">🗑 Xóa chuyên mục</button></div>` : ''}
     ${hero ? `<div class="nw-sec">⭐ Bài nổi bật hôm nay</div>${card(hero, true)}` : ''}
     ${list.length ? `<div class="nw-sec">${filter.folder || filter.unread ? 'Kết quả' : 'Mới nhất'}</div><div class="nw-grid">${rest.slice(0, feedN).map(a => card(a)).join('')}</div>${rest.length > feedN ? `<div class="row c"><button class="btn" id="nwMoreCards">▼ Hiện thêm ${Math.min(36, rest.length - feedN)} bài (còn ${rest.length - feedN})</button></div>` : ''}` : '<div class="empty">Không có bài nào khớp bộ lọc.</div>'}`;
   bindFeed();
@@ -291,16 +292,18 @@ function bindFeed() {
   $('#nwUnread')?.addEventListener('click', () => { filter.unread = !filter.unread; drawFeed(); });
   $$('[data-wf]', root).forEach(b => b.onclick = () => { filter.folder = b.dataset.wf; drawFeed(); });
   $('#wfNew')?.addEventListener('click', () => {
-    const name = (prompt('Tên thư mục chủ đề mới (ví dụ: Văn hóa, Du lịch, Khoa học):') || '').trim();
+    const name = (prompt('Tên chuyên mục mới (ví dụ: Văn hóa, Du lịch, Khoa học):') || '').trim();
     if (name) { filter.folder = ensureFolder(name, getLang()); drawFeed(); }
   });
+  cm.wireBar(root, getLang(), drawFeed);
+  $('#wfMeta')?.addEventListener('click', () => { const f = store.get('wfolders', filter.folder); cm.edit('wfolders', filter.folder, getLang(), drawFeed, { name: f?.name }); });
   $('#wfRen')?.addEventListener('click', () => {
     const f = store.get('wfolders', filter.folder), name = (prompt('Tên mới:', f?.name) || '').trim();
     if (name) { store.put('wfolders', filter.folder, { name }); drawFeed(); }
   });
   $('#wfDel')?.addEventListener('click', () => {
     const f = store.get('wfolders', filter.folder);
-    if (!confirm(`Xóa thư mục “${f?.name}”? Các bài bên trong chuyển về “Chưa phân loại”.`)) return;
+    if (!confirm(`Xóa chuyên mục “${f?.name}”? Các bài bên trong chuyển về “Chưa phân loại”.`)) return;
     store.list('articles').filter(a => a.folder === filter.folder).forEach(a => store.put('articles', a.id, { folder: '' }));
     store.del('wfolders', filter.folder); filter.folder = ''; drawFeed();
   });
@@ -474,7 +477,7 @@ function drawEditor() {
   root.innerHTML = `<div class="row"><button class="btn" id="edBack">← Quay lại</button><b>${a ? '✎ Sửa bài' : '＋ Viết bài mới'}</b></div>
     <div class="qcard">
       <label class="dim">Tiêu đề<input id="edTitle" type="text" value="${esc(a?.title || '')}" placeholder="Tiêu đề bài đọc"></label>
-      <div class="row"><label class="dim grow">Thư mục chủ đề<select id="edFolder"><option value="">Chưa phân loại</option>${folders.map(f => `<option value="${f.id}" ${a?.folder === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}<option value="_new">＋ Thư mục mới…</option></select></label><label class="dim">Biểu tượng bài<input id="edEmoji" type="text" value="${esc(a?.emoji || '')}" maxlength="4" style="width:72px" placeholder="📰"></label>
+      <div class="row"><label class="dim grow">🗞 Chuyên mục<select id="edFolder"><option value="">Chưa phân loại</option>${folders.map(f => `<option value="${f.id}" ${a?.folder === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}<option value="_new">＋ Chuyên mục mới…</option></select></label><label class="dim">Biểu tượng bài<input id="edEmoji" type="text" value="${esc(a?.emoji || '')}" maxlength="4" style="width:72px" placeholder="📰"></label>
         <label class="dim grow">Nguồn<input id="edSrc" type="text" value="${esc(a?.source || '')}" placeholder="(không bắt buộc)"></label></div>
       <div class="dim">Nội dung bài (các đoạn cách nhau một dòng trống)</div>
       <div class="rtbar" id="edBar">
@@ -523,9 +526,9 @@ function drawEditor() {
   body.addEventListener('input', () => { if (!$('#edPreview').hidden) showPv(); });
   fsel.onchange = () => {
     if (fsel.value !== '_new') return;
-    const name = (prompt('Tên thư mục chủ đề mới:') || '').trim();
+    const name = (prompt('Tên chuyên mục mới:') || '').trim();
     const id = name ? ensureFolder(name, lang) : '';
-    fsel.innerHTML = `<option value="">Chưa phân loại</option>${foldersOf(lang).map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join('')}<option value="_new">＋ Thư mục mới…</option>`;
+    fsel.innerHTML = `<option value="">Chưa phân loại</option>${foldersOf(lang).map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join('')}<option value="_new">＋ Chuyên mục mới…</option>`;
     fsel.value = id;
   };
   const check = () => {
@@ -577,7 +580,7 @@ function drawMove() {
   const row = a => `<label class="mvrow"><input type="checkbox" data-id="${a.id}"><span class="gt">${folderOf(a) ? `<b>${esc(folderOf(a).name)}</b> · ` : ''}${esc(a.title)}</span></label>`;
   root.innerHTML = `<div class="row"><button class="btn" id="mvBack">← Quay lại</button><b>🔀 Chuyển ngôn ngữ</b></div>
     <div class="qcard">
-      <div class="dim">Đang ở mục ${esc(langInfo().name)} (${all.length} bài). Tick các bài muốn chuyển, chọn mục đích rồi bấm Chuyển. Bài giữ nguyên nội dung, câu hỏi và điểm; thư mục chủ đề được tạo theo ở mục mới. Chuyển nhầm thì chuyển lại được.</div>
+      <div class="dim">Đang ở mục ${esc(langInfo().name)} (${all.length} bài). Tick các bài muốn chuyển, chọn mục đích rồi bấm Chuyển. Bài giữ nguyên nội dung, câu hỏi và điểm; chuyên mục được tạo theo ở ngôn ngữ mới. Chuyển nhầm thì chuyển lại được.</div>
       <div class="row"><button class="btn" id="mvViet" title="Tick các bài có dấu tiếng Việt và không có chữ Hán / Hàn / Nhật">✨ Chọn bài tiếng Việt</button><button class="btn" id="mvAll">Chọn hết</button><button class="btn" id="mvNone">Bỏ chọn</button></div>
       <div class="mvlist">${all.length ? all.map(row).join('') : '<div class="empty">Mục này chưa có bài nào.</div>'}</div>
       <div class="row"><label class="dim">Chuyển sang <select id="mvTo">${targets.map(l => `<option value="${l.id}" ${l.id === 'vi' ? 'selected' : ''}>${l.short} · ${esc(l.name)}</option>`).join('')}</select></label>
@@ -625,13 +628,13 @@ function drawImport() {
     <div class="qcard">
       <details class="help"><summary>📖 Cú pháp bài đọc + câu hỏi</summary>
         <pre class="mono nw-syn">${esc(NEWS_SYNTAX)}</pre>
-        <p>Mỗi bài bắt đầu bằng dòng <code>=== Tiêu đề</code>. Dòng <code>@chủ đề:</code> là tên thư mục chủ đề (chưa có thì tự tạo); <code>@biểu tượng:</code> và <code>@nguồn:</code> không bắt buộc. Các đoạn văn cách nhau một dòng trống. Dòng <code>--- hỏi</code> mở phần câu hỏi, dùng đúng cú pháp của “Bài tập của tôi” (TN, DS, S, G, Đ, K, N, NG). Nhiều bài thì viết nối tiếp nhau.</p></details>
+        <p>Mỗi bài bắt đầu bằng dòng <code>=== Tiêu đề</code>. Dòng <code>@chủ đề:</code> là tên chuyên mục (chưa có thì tự tạo); <code>@biểu tượng:</code> và <code>@nguồn:</code> không bắt buộc. Các đoạn văn cách nhau một dòng trống. Dòng <code>--- hỏi</code> mở phần câu hỏi, dùng đúng cú pháp của “Bài tập của tôi” (TN, DS, S, G, Đ, K, N, NG). Nhiều bài thì viết nối tiếp nhau.</p></details>
       <details class="help"><summary>🤖 Nhờ AI chia văn bản / viết bài kèm câu hỏi (prompt)</summary>
         <label class="dim">Văn bản gốc để AI chia thành bài (không bắt buộc)<textarea id="imRaw" rows="5" spellcheck="false" placeholder="Dán một văn bản dài: AI sẽ chia thành nhiều bài đọc ngắn và tự tạo câu hỏi. Để trống thì AI tự viết bài mới."></textarea></label>
         <div id="imAiHost"></div></details>
       <label class="dim">Nội dung nhập<textarea id="imText" class="mono" rows="14" spellcheck="false" placeholder="Dán kết quả của AI (hoặc tự viết theo cú pháp) vào đây…"></textarea></label>
       <div id="imCheck" class="dim"></div>
-      <div class="row"><button class="btn primary" id="imGo">📥 Nhập</button><button class="btn" id="imFile">📄 Mở file .txt</button><button class="btn" id="imEx">Chèn ví dụ</button></div>
+      <div class="row"><button class="btn primary" id="imGo">📥 Nhập</button><button class="btn" id="imFile">📥 Mở file .txt</button><button class="btn" id="imEx">Chèn ví dụ</button></div>
     </div>`;
   const ta = $('#imText');
   const check = () => {
@@ -665,7 +668,7 @@ function drawTestBuilder() {
   tools(false);
   const lang = getLang(), folders = foldersOf(lang), all = artsOf(lang).filter(a => qCount(a) > 0);
   const total = f => all.filter(a => (f ? a.folder === f : true)).reduce((n, a) => n + qCount(a), 0);
-  root.innerHTML = `<div class="row"><button class="btn" id="wtBack">← Quay lại</button><b>📋 Tạo bài kiểm tra từ câu hỏi bài đọc</b></div>
+  root.innerHTML = `<div class="row"><button class="btn" id="wtBack">← Quay lại</button><b>🧾 Tạo bài kiểm tra từ câu hỏi bài đọc</b></div>
     <div class="qcard">
       <label class="dim">Lấy câu hỏi từ<select id="wtFolder"><option value="">Tất cả bài đọc</option>${folders.map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join('')}</select></label>
       <div class="dim">Cách ra đề</div>

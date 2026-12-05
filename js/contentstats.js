@@ -17,7 +17,7 @@ const SECTIONS = [
   { group: 'Ôn tập' },
   { icon: '🔠', name: 'Kho từ vựng', unit: 'từ', get: () => store.list('wwords') },
   { icon: '📒', name: 'Thẻ ôn tập', unit: 'thẻ', get: () => store.list('cards') },
-  { icon: '📋', name: 'Bài tập của tôi', unit: 'bộ', get: () => store.list('sets') },
+  { icon: '🧩', name: 'Bài tập của tôi', unit: 'bộ', get: () => store.list('sets') },
   { group: 'Thư viện' },
   { icon: '🎬', name: 'Video', unit: 'video', get: items('video') },
   { icon: '📄', name: 'Tài liệu', unit: 'tài liệu', get: items('pdf', 'doc') },

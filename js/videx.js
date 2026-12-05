@@ -114,7 +114,7 @@ function drawEdit(it) {
     <div id="vxInfo" class="dim"></div>
     <div class="row"><button class="btn primary" id="vxSave">💾 Lưu bài tập</button><button class="btn" id="vxExample">Chèn ví dụ</button><button class="btn danger" id="vxClear">🗑 Xóa bài</button></div>
     <details class="vxsyn" open><summary>📋 Cú pháp nhập câu hỏi (chép để dùng)</summary><textarea id="vxSyn" class="mono" rows="10" readonly spellcheck="false"></textarea>
-      <div class="row"><button class="btn primary" id="vxSynCopy">📋 Chép cú pháp</button></div></details>
+      <div class="row"><button class="btn primary" id="vxSynCopy">📤 Chép cú pháp</button></div></details>
     <details class="vxsyn" open><summary>🤖 Prompt nhờ AI ra đề từ phụ đề của video</summary><div id="vxAiHost" class="help"></div></details>`;
   const ta = $('#vxText', box), info = $('#vxInfo', box);
   const check = () => {

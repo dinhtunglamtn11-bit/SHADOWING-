@@ -33,7 +33,7 @@ export function dailyPool(g = prefs.goalMin || 15) {
     q('quiz', '🧩', 'Đề hôm nay (10 câu)', 10, a => a.q),
     q('hw', '🖊', 'Viết 10 chữ', 10, a => a.x, 'chữ'),
     q('world', '🌍', 'Đọc xong 1 bài ở Thế giới của tôi', 1, a => a.n, 'bài'),
-    q('test', '📋', 'Nộp 1 bài kiểm tra', 1, a => a.t, 'bài'),
+    q('test', '🧾', 'Nộp 1 bài kiểm tra', 1, a => a.t, 'bài'),
     q('right', '🎯', 'Làm đúng 8 câu bài tập', 8, a => a.qc),
   ];
 }
@@ -45,7 +45,7 @@ export const weeklyPool = () => [
   q('cards', '📒', 'Ôn 70 thẻ', 70, w => w.c, 'thẻ'),
   q('quiz', '🧩', 'Làm 60 câu bài tập', 60, w => w.q),
   q('right', '🎯', 'Làm đúng 40 câu bài tập', 40, w => w.qc),
-  q('test', '📋', 'Nộp 3 bài kiểm tra', 3, w => w.t, 'bài'),
+  q('test', '🧾', 'Nộp 3 bài kiểm tra', 3, w => w.t, 'bài'),
   q('world', '🌍', 'Đọc xong 5 bài ở Thế giới của tôi', 5, w => w.n, 'bài'),
   q('write', '✍️', 'Viết 3 ghi chú', 3, w => w.w, 'bài'),
   q('dict', '🎧', 'Chép chính tả 25 câu', 25, w => w.d),
@@ -57,7 +57,7 @@ export const monthlyPool = () => [
   q('time', '⏱', 'Học đủ 600 phút trong tháng', 600, m => m.sec / 60, 'phút'),
   q('goal', '🔥', 'Đạt mục tiêu thời gian 15 ngày', 15, m => m.goalDays, 'ngày'),
   q('quiz', '🧩', 'Làm 250 câu bài tập', 250, m => m.q),
-  q('test', '📋', 'Nộp 10 bài kiểm tra', 10, m => m.t, 'bài'),
+  q('test', '🧾', 'Nộp 10 bài kiểm tra', 10, m => m.t, 'bài'),
   q('good', '🏅', 'Có 3 bài kiểm tra từ 80 điểm', 3, m => m.tp, 'bài'),
   q('world', '🌍', 'Đọc xong 20 bài ở Thế giới của tôi', 20, m => m.n, 'bài'),
   q('shadow', '🗣', 'Shadow 600 câu', 600, m => m.s),

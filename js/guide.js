@@ -19,14 +19,26 @@ const S = [
 ]],
 ['📚 Thư viện', 'Nơi chứa tài liệu học. Các tab: Bài học, Video, Tài liệu, Ghi chú, Luyện âm.', [
   ['🎓 Bài học', 'Cây thư mục để xếp lộ trình (ví dụ HSK1 › Bài 1). Một thư mục chứa video, tài liệu, ghi chú, bài tập và bài kiểm tra, có thanh tiến độ.', 'Tạo “Thư mục lớn”, vào trong tạo thư mục con. Nút “Bài tiếp theo” mở việc đầu tiên chưa xong. Việc được tính là xong khi: video xem từ 85%, bài học đã đánh dấu, bộ bài tập đã làm ít nhất một lần, bài kiểm tra đạt từ 80%.'],
-  ['📋 Bài kiểm tra', 'Gom câu từ các bộ bài tập trong thư mục thành một đề, làm trên một trang, có thể hẹn giờ.', 'Vào một thư mục → “Bài kiểm tra mới”.'],
-  ['📂 Chưa xếp thư mục', 'Thứ đã thêm nhưng chưa nằm trong thư mục nào. Luôn ở cuối.', 'Bấm 📁 ở một dòng, hoặc tick nhiều dòng rồi “Xếp các mục đã chọn”.'],
+  ['🧾 Bài kiểm tra', 'Gom câu từ các bộ bài tập trong thư mục thành một đề, làm trên một trang, có thể hẹn giờ.', 'Vào một thư mục → “Bài kiểm tra mới”.'],
+  ['📭 Chưa xếp thư mục', 'Thứ đã thêm nhưng chưa nằm trong thư mục nào. Luôn ở cuối.', 'Bấm 📁 ở một dòng, hoặc tick nhiều dòng rồi “Xếp các mục đã chọn”.'],
   ['🎬 Video', 'Danh sách video theo thư mục. Chỉ hiện thư mục đang có video.', 'Bấm tên thư mục để mở; nút ⋯ trên video để đổi tên, đổi thư mục, đổi khung ngang / dọc, xem bài tập gắn với video.'],
   ['📄 Tài liệu', 'Đọc PDF và file chữ ngay trong app, có đọc to và tra từ với file chữ.', '“Thêm tài liệu” rồi chọn file.'],
   ['📝 Ghi chú', 'Ghi chép, có thể gắn video hoặc âm thanh vào chữ.', '“Ghi chú mới” hoặc “Mở trình soạn”. Bôi đen chữ → gắn video / âm thanh; ở chế độ Xem bấm chữ đó để phát.'],
   ['🔎 Tìm câu', 'Tìm một từ trong mọi phụ đề, ghi chú, thẻ.', 'Gõ chữ Hán, phiên âm (không cần dấu) hoặc tiếng Việt.'],
   ['🔊 Luyện âm', 'Có cho Trung, Hàn, Nhật: nghe và gõ, phân biệt âm gần giống, đọc và nói, bảng chữ (hoặc bộ thủ), lộ trình phát âm.', 'Nghe câu → gõ hoặc nói lại → xem đáp án. Giọng đọc là giọng của máy bạn.'],
   ['⚠ Sắp xếp', 'Thứ tự thư mục và bài.', 'Cài đặt → Học tập → “Sắp xếp thư mục và bài”: bảng chữ cái, mới trước, hoặc cũ trước.'],
+]],
+['📁 Cách xếp: khóa học, vật chứa, biểu tượng', 'Mỗi biểu tượng chỉ một nghĩa; mọi vật chứa có thể đổi màu, biểu tượng và ghim lên đầu.', [
+  ['🎓 Khóa học', 'Mỗi thư mục bài học ở cấp ngoài cùng (ví dụ HSK1) là một khóa học. Mục lớn trong Kho từ vựng, thư mục thẻ, chuyên mục Thế giới và cấp Viết chữ có thể chọn thuộc một khóa học.', 'Bấm 🎨 ở mục đó → “Thuộc khóa học”. Ô “🎓 Khóa học” ở đầu Thư viện, Bài tập của tôi, Kho từ vựng, Sổ thẻ, Viết chữ và Thế giới chỉ hiện những thứ thuộc khóa đã chọn.'],
+  ['▶ Làm cả thư mục (khóa học)', 'Ở Bài tập của tôi, thư mục khóa học tự thêm câu hỏi từ vựng của các mục lớn và thư mục thẻ thuộc khóa đó; 🔗 Nối từ vựng vẫn thêm được nguồn khác.', ''],
+  ['📖 Đang học theo khóa', 'Tick cả khóa học một lần: video, bài tập trong các thư mục của khóa và các thư mục thẻ thuộc khóa.', 'Ôn tập → Đang học → mục 🎓 Khóa học.'],
+  ['🎨 Màu, biểu tượng, 📌 ghim', 'Đổi màu, chọn 1 trong 12 biểu tượng vật chứa, ghim lên đầu danh sách.', 'Có ở thư mục bài học, chuyên mục Thế giới, thư mục thẻ, mục lớn và nhóm của Kho, cấp Viết chữ.'],
+  ['Biểu tượng vật chứa', '📁 thư mục bài học · 📇 thư mục thẻ · 🗃 mục lớn · 🔖 nhóm · 🗞 chuyên mục · 🪜 cấp, 📑 chương · 📭 chưa xếp vào đâu.', ''],
+  ['Biểu tượng nội dung và hành động', '🎬 video · 📄 tài liệu · 📝 ghi chú · 📰 bài đọc · 🧩 bộ bài tập · 🧾 bài kiểm tra · ❓ câu hỏi · 🔠 từ · 📒 thẻ · 📕 lỗi. Nút: 📥 nhập / mở file · 📤 chép / xuất · 📋 dán · 🎲 bài mới ngẫu nhiên.', ''],
+  ['Một từ, một nơi', 'Kho từ vựng là bản gốc của mỗi từ. Thẻ từ và từ Viết chữ cùng chữ được nối về từ trong Kho: sửa phiên âm / nghĩa trong Kho thì thẻ và từ Viết chữ đổi theo; kết quả làm bài của thẻ ghi chung vào từ trong Kho.', 'Thêm từ bằng Tra từ hoặc Viết chữ cũng tự thêm (hoặc dùng lại) từ trong Kho.'],
+  ['🔍 Kiểm tra từ trùng', 'Cài đặt → Dữ liệu. Quét 4 nhóm: thẻ trùng trong Sổ thẻ, cùng từ khác nghĩa (Kho / thẻ / Viết chữ), từ gần trùng trong Kho (hoa / thường, phồn / giản), cùng từ ở nhiều cấp Viết chữ.', 'Mỗi nhóm chọn bản giữ hoặc gõ nghĩa chốt; “Giữ cả” để lần sau không hỏi lại; “Tự gộp hết theo gợi ý” khi có nhiều. Bản bị bỏ vào Thùng rác 30 ngày.'],
+  ['Thêm thẻ không bị trùng', 'Thêm thẻ, Câu sai → thẻ và Từ vựng trong video không tạo thẻ trùng: từ đã có thì hiện hộp nêu rõ từng từ.', 'Cùng nghĩa: bỏ qua hoặc vẫn thêm, có nút xóa thẻ trùng sẵn có. Khác nghĩa: giữ thẻ cũ, thay nghĩa mới, gộp hai nghĩa hoặc giữ cả hai.'],
+  ['🗑 Thùng rác', 'Giữ thứ đã xóa 30 ngày.', 'Lọc theo loại, “Xóa hoàn toàn” loại đang lọc hoặc tất cả để giải phóng bộ nhớ (không khôi phục được nữa).'],
 ]],
 ['🎧 Màn học video (shadowing)', 'Mở một video để vào.', [
   ['⏮ ↺ ▶ ⏭', 'Câu trước, nghe lại câu, phát / dừng, câu sau. Chạm một câu trong danh sách để nhảy tới.', 'Phím tắt đổi được ở Cài đặt → Phím tắt.'],
@@ -46,7 +58,7 @@ const S = [
   ['🔤 Từ vựng', 'Liệt kê từ trong phụ đề để chọn thêm vào sổ thẻ (tiếng Trung).', ''],
   ['⛶ Tập trung', 'Ẩn thanh trên và dưới để học toàn màn hình.', 'Thoát bằng nút Thoát hoặc Esc.'],
 ]],
-['📒 Ôn tập', 'Bốn nhóm: Ôn, Bài tập, Từ và chữ, Đang học.', [
+['🧠 Ôn tập', 'Bốn nhóm: Ôn, Bài tập, Từ và chữ, Đang học.', [
   ['Học tiếp', 'Mở lại video đang xem dở.', ''],
   ['Ôn → Ôn thẻ', 'Thẻ được hẹn ôn lại đúng lúc bạn sắp quên (lặp lại ngắt quãng).', 'Bấm “Bắt đầu ôn”, nhớ đáp án, lật thẻ, chấm Quên / Khó / Được / Dễ. Ví dụ chấm Dễ thì lâu mới gặp lại, Quên thì gặp lại ngay trong buổi.'],
   ['Ôn → Câu hỏi → Đề hôm nay', '10 câu ra từ video và thẻ tự thêm đang học; đề giữ nguyên trong ngày.', 'Dạng: chọn nghĩa, nghe chọn câu, điền từ. Câu sai vào sổ ôn.'],
@@ -67,7 +79,7 @@ const S = [
   ['Tốc độ đọc', 'Chỉnh giọng máy chậm / vừa / nhanh.', ''],
 ]],
 ['🌍 Thế giới của tôi', 'Góc đọc. Nội dung do bạn tự viết hoặc nhập (có prompt nhờ AI).', [
-  ['📰 Article', 'Bài đọc theo chủ đề, cuối bài có câu hỏi.', 'Đọc → trả lời → “Hoàn thành bài đọc”. Đạt từ 80% lần đầu được thêm xu.'],
+  ['📰 Article', 'Bài đọc xếp theo 🗞 chuyên mục, cuối bài có câu hỏi. Chuyên mục đổi được màu, biểu tượng, khóa học, ghim (nút 🎨 khi đang mở chuyên mục).', 'Đọc → trả lời → “Hoàn thành bài đọc”. Đạt từ 80% lần đầu được thêm xu.'],
   ['⚡ Flash, 🔭 Focus', 'Bài đăng ngắn lướt dọc, không có câu hỏi.', 'Có lưu ⭐, bình luận, nghe.'],
   ['🔑 Keyword', 'Thuật ngữ theo lĩnh vực.', ''],
   ['📜 Story', 'Đọc truyện dài chia chương, nhớ chỗ đang đọc.', 'Dán chữ hoặc chọn file .txt, app tự chia chương.'],

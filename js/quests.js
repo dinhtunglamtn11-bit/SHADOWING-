@@ -195,7 +195,7 @@ function todayTab(m, today) {
     ${fz(m).usedYesterday ? '<div class="fz-used">🎟 Hôm qua đã dùng 1 vé nghỉ, chuỗi ngày vẫn giữ.</div>' : ''}
     ${keepBox(t, goalMin, fz(m))}
     ${calendar.todayHtml()}
-    ${group('day-main', '📋 Nhiệm vụ chính', done, ds.length, done * 8 + (done === ds.length ? 20 : 0), ds.length * 8 + 20, ds.map(q => questCard(q, t, `+8 ${xu()}`)).join('') + allRow(done === ds.length, 20))}
+    ${group('day-main', '🎯 Nhiệm vụ chính', done, ds.length, done * 8 + (done === ds.length ? 20 : 0), ds.length * 8 + 20, ds.map(q => questCard(q, t, `+8 ${xu()}`)).join('') + allRow(done === ds.length, 20))}
     ${extraGroup(m, 'day', today)}
     ${stampWeek(m, today, goalMin)}
     ${habitHtml()}
@@ -215,7 +215,7 @@ function periodTab(m, today, kind) {
   return `<div class="qhead"><div><div class="dim">${week ? 'Nhiệm vụ tuần' : 'Nhiệm vụ tháng'} · ${fmt(start)} – ${fmt(end)}</div><h2>${week ? 'Tuần này' : 'Tháng này'}</h2></div>
       <div class="streak"><b>${left}</b><span class="sl">ngày còn lại<br><span class="dim">${done}/${defs.length} đã xong</span></span></div></div>
     <div class="dim" style="margin:2px">${week ? `Mỗi nhiệm vụ chính của tuần xong thưởng +30 🪙 và +${reward} XP. Bộ nhiệm vụ đổi vào thứ Hai đầu tuần.` : `Mỗi nhiệm vụ chính của tháng xong thưởng +100 🪙 và +${reward} XP. Bộ nhiệm vụ đổi vào đầu tháng.`}</div>
-    ${group(`${kind}-main`, '📋 Nhiệm vụ chính', done, defs.length, done * coin, defs.length * coin, defs.map(q => questCard(q, agg, `+${coin} ${xu()} · +${reward} XP`)).join(''))}
+    ${group(`${kind}-main`, '🎯 Nhiệm vụ chính', done, defs.length, done * coin, defs.length * coin, defs.map(q => questCard(q, agg, `+${coin} ${xu()} · +${reward} XP`)).join(''))}
     ${extraGroup(m, kind, today)}
     ${done === defs.length ? `<div class="allDone">${week ? '🎉 Hoàn thành hết nhiệm vụ tuần này!' : '🎉 Hoàn thành hết nhiệm vụ tháng này!'}</div>` : ''}
     <div class="dim" style="margin:10px 2px">${week ? 'Tuần trước' : 'Tháng trước'}: hoàn thành ${prevDone}/${prevDefs.length} nhiệm vụ.</div>`;

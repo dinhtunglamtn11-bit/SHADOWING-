@@ -156,6 +156,39 @@ const ICONS = {
     '.kkkkkkkkk.', 'kbbbbbbbbBk', 'kbbkkkkbbBk', 'kbbbbybbbBk', 'kkkkkkkkkkk', 'kbbbbbbbbBk',
     'kbbkkkkbbBk', 'kbbbbybbbBk', 'kkkkkkkkkkk', 'kbbbbbbbbBk', 'kbbkkkkbbBk', 'kBBBByBBBBk', '.kkkkkkkkk.',
   ],
+  brain: [ // Ôn tập (khu vực): bộ não hồng
+    '..kkk.kkk..', '.kpppkpppk.', 'kppwpkpwppk', 'kpppPkpppPk', 'kpwppkppwpk', 'kpppPkPpppk', 'kppppkppppk', '.kPPPkPPPk.', '..kkk.kkk..',
+  ],
+  cardindex: [ // Thư mục thẻ: hộp thẻ xanh ngọc có thẻ trắng nhô lên
+    '..kkkk.....', '..kwwkkkkk.', '.kwwwwwwwk.', '.kwbbbbbwk.', 'kkkkkkkkkkk', 'kttttttttTk', 'ktttkkktTTk', 'kttttttttTk', 'kTTTTTTTTTk', 'kkkkkkkkkkk',
+  ],
+  paperroll: [ // Chuyên mục (Thế giới): tờ báo cuộn có dây đỏ
+    '.kkkkkkkkk.', 'kwkcBcrcBck', 'kkwkccrccck', 'kwkcBcrcBck', 'kkwkccrccck', 'kwkcBcrcBck', '.kkkkkkkkk.',
+  ],
+  ladder: [ // Cấp (Viết chữ): cái thang gỗ
+    'kk.....kk', 'knk...knk', 'knkkkkknk', 'knnnnnnnk', 'knkkkkknk', 'knk...knk', 'knkkkkknk', 'knnnnnnnk', 'knkkkkknk', 'knk...knk', 'kk.....kk',
+  ],
+  emptybox: [ // Chưa xếp vào đâu: hộp thư xám, khe trống
+    '..kkkkkkk..', '.ksssssssk.', 'kssssssssSk', 'kskkkkkksSk', 'kskdddddkSk', 'kskkkkkksSk', 'kssssssssSk', 'kSSSSSSSSSk', 'kkkkkkkkkkk', '....knk....', '....knk....', '...kkkkk...',
+  ],
+  testsheet: [ // Bài kiểm tra: tờ bài có dấu tích
+    '.kkkkkkkk.', 'krrrrrrrRk', 'kwwwwwwwsk', 'kwwwgwwwsk', 'kgwgwkkksk', 'kwgwwwwwsk', 'kwwwwwwwsk', 'kwwwgwwwsk', 'kgwgwkkksk', 'kwgwwwwwsk', 'kssssssssk', '.kkkkkkkk.',
+  ],
+  gradcap: [ // Bài học: mũ tốt nghiệp
+    '....kkk....', '..kkvvvkk..', 'kkvvvvvvvkk', '..kkvvvkk.y', '..kVkkkVk.y', '..kVVVVVk.y', '..kVVVVVkyy', '...kkkkk.yy',
+  ],
+  inbox: [ // Nhập / mở file: khay có mũi tên xuống
+    '....kkk....', '....kgk....', '....kgk....', '..kkkgkkk..', '...kgggk...', '....kgk....', 'k....k....k', 'ksk.....ksk', 'ksskkkkkssk', 'ksssssssssk', 'kkkkkkkkkkk',
+  ],
+  outbox: [ // Chép / xuất: khay có mũi tên lên
+    '.....k.....', '....kbk....', '...kbbbk...', '..kkkbkkk..', '....kbk....', '....kbk....', 'k...kkk...k', 'ksk.....ksk', 'ksskkkkkssk', 'ksssssssssk', 'kkkkkkkkkkk',
+  ],
+  pin: [ // Ghim lên đầu
+    '..kkkkk..', '..krwrk..', '..krrrk..', '.kkrrrkk.', 'krrrrrRRk', '.kkkkkkk.', '....k....', '....k....', '....k....',
+  ],
+  question: [ // Câu hỏi
+    '..kkkkk..', '.krrrrrk.', 'krrkkkrrk', 'kkk..krrk', '....krrk.', '...krrk..', '...kkkk..', '...krrk..', '...kkkk..',
+  ],
   crate: [ // SCM: thùng hàng có băng keo
     '.kkkkkkkkk.', 'knnnyyynnnk', 'knnnyyynnnk', 'knnnnnnnnnk', 'kkkkkkkkkkk', 'knnnnynnnnk',
     'knnnnynnnnk', 'knnnnynnnNk', 'kNNNNyNNNNk', '.kkkkkkkkk.',
@@ -441,7 +474,7 @@ const MAP = {
 // Mỗi mục lớn có biểu tượng riêng: trước đây 📝 📄 📋 📑 cùng là tờ giấy, ✍ ✏ 🖊 cùng là bút chì, 📖 📚 📕 cùng là cuốn sách…
 Object.assign(MAP, { '🛂': 'passport', '📝': 'memo', '📋': 'clipboard', '📑': 'sections', '🖊': 'brush', '✍': 'writing', '📚': 'books', '📕': 'redbook', '🗂': 'box', '⚡': 'bolt', '📓': 'journal', '🔭': 'scope', '📜': 'scroll', '🔖': 'bookmark', '🔤': 'abc', '💬': 'subtitle', '⛶': 'expand', '📅': 'cal', '🗓': 'cal2', '🏅': 'medal', '🌅': 'sun', '🎓': 'book', '📦': 'crate', '🔑': 'key', '🔠': 'vocab' });
 // Kho từ vựng: mục lớn = tủ hồ sơ, nhóm = dải nhãn (trước cùng là thư mục vàng, dễ nhầm với thư mục bài học)
-Object.assign(MAP, { '🗃': 'cabinet', '🔖': 'bookmark' });
+Object.assign(MAP, { '🗃': 'cabinet', '🔖': 'bookmark', '🧠': 'brain', '📇': 'cardindex', '🗞': 'paperroll', '🪜': 'ladder', '📭': 'emptybox', '🧾': 'testsheet', '🎓': 'gradcap', '📥': 'inbox', '📤': 'outbox', '📌': 'pin', '❓': 'question' });
 const RE = new RegExp('(' + Object.keys(MAP).join('|') + ')\\uFE0F?', 'gu');
 // vùng chứa nội dung của người dùng hoặc ô nhập: không đổi emoji ở đó
 const DENY = 'script,style,textarea,input,select,option,.pxe,#now,.cue:not(.ed),.qtext,.qexp,.preview,.txt,.wans,.wmeaning,.pvrow,.srow,.wvw,.wvm,.wvs,.mbq,.nw-emoji,.stc-cover,.nw-h,.nw-lead,.nw-ttl,.nw-text,.sp-text,.sp-ct,.sp-av,.sp-tags,.wchip,.slot,.tp-u,[contenteditable]';

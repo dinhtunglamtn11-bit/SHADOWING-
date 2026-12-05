@@ -56,9 +56,9 @@ export function matches(card, filter) {
 }
 export const fixFilter = f => (f === '*' || f === '' || exists(f) ? f : '*');
 // <option> cho ô chọn; tên mục là chữ của người dùng nên mang lớp không dịch
-export function options(lang, selected, { all: withAll = false, none = 'Chưa xếp thư mục', create = false } = {}) {
+export function options(lang, selected, { all: withAll = false, none = 'Chưa xếp thư mục', create = false, keep = null } = {}) { // keep(id): chỉ hiện thư mục thẻ thỏa (ví dụ theo khóa học)
   return (withAll ? `<option value="*" ${selected === '*' ? 'selected' : ''}>Tất cả thư mục</option>` : '') +
     `<option value="" ${selected === '' ? 'selected' : ''}>${none}</option>` +
-    list(lang).map(d => `<option class="cal-u" value="${d.id}" ${selected === d.id ? 'selected' : ''}>${d.depth ? '　└ ' : ''}${esc(d.n)}</option>`).join('') +
+    list(lang).filter(d => !keep || d.id === selected || keep(d.id)).map(d => `<option class="cal-u" value="${d.id}" ${selected === d.id ? 'selected' : ''}>${d.depth ? '　└ ' : ''}${esc(d.n)}</option>`).join('') +
     (create ? '<option value="__new">＋ Tạo thư mục mới…</option>' : '');
 }

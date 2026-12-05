@@ -68,7 +68,11 @@ export const undelete = (c, id) => put(c, id, { deleted: false, deletedAt: 0, pu
 export const TRASHABLE = ['mail', 'items', 'folders', 'cards', 'sets', 'wsets', 'articles', 'wfolders', 'tests', 'mistakes', 'wwords', 'posts', 'stories', 'chapters', 'events', 'hwwords', 'topics', 'topiclogs'];
 export const listDeleted = c => [...mem[c]].filter(([, d]) => d.deleted && !d.purged).map(([id, d]) => ({ id, ...d }));
 const BLANK = { cues: '', body: '', text: '', front: '', back: [], title: '', name: '', src: '', fileName: '', assetId: '', qtext: '', source: '', qj: '', label: '', word: '', pron: '', meaning: '', sentence: '', comments: [], note: '', place: '', content: '', sections: [], from: '' };
-export function purge(c, id) { if (mem[c].has(id)) put(c, id, { ...BLANK, deleted: true, purged: true }); }
+export function purge(c, id) { // xóa hẳn: gửi bản rỗng lên mạng, trong máy chỉ giữ dấu “đã xóa” để giải phóng bộ nhớ
+  if (!mem[c].has(id)) return;
+  const d = put(c, id, { ...BLANK, deleted: true, purged: true }), slim = { deleted: true, purged: true, deletedAt: d.deletedAt || 0, u: d.u };
+  mem[c].set(id, slim); saveLocal(c, id, slim);
+}
 export function purgeOld(days = 30, max = 300) {
   const lim = Date.now() - days * 864e5; let n = 0;
   for (const c of TRASHABLE) for (const [id, d] of [...mem[c]]) {
