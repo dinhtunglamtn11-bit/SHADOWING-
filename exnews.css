@@ -2451,7 +2451,7 @@ button.cm-icb.on, button.cm-icb.on:hover { outline: 3px solid var(--accent, #5ab
 .wvrow .ci > .vc-meta > .vc-chip { white-space: normal; overflow-wrap: anywhere; }
 /* ô chọn có tên dài (khóa, mục, thư mục thẻ): không giãn quá khung, nhất là trên điện thoại */
 .crs-bar select, .crs-dlg select, .vc-filter select, .deckpick select, #dkPkTo, #tdDeck { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
-.crs-bar select { min-width: 0; flex: 1 1 140px; }
+.crs-bar select { min-width: 0; flex: 1 1 auto; width: auto; }
 .vc-filter select { flex: 1 1 140px; }
 .crs-dlg .bd, .crs-dlg .bd > label, .crs-dlg .dup-row, .crs-dlg .as-row > .grow { min-width: 0; max-width: 100%; }
 .crs-dlg .bd > label { display: flex; align-items: center; gap: 6px; }
@@ -2476,3 +2476,6 @@ button.cm-icb.on, button.cm-icb.on:hover { outline: 3px solid var(--accent, #5ab
   .uirow.vrow > span { flex: 1 1 100%; }
   .uirow.vrow input[type=range] { flex: 1 1 auto; width: auto; }
 }
+/* ô Khóa học trong Ôn tập: #rvBody label xếp dọc; thanh này cần nằm một hàng (nhãn · ô chọn · Cả khóa), xuống hàng khi hẹp */
+#rvBody .crs-bar { flex-direction: row; align-items: center; justify-content: flex-start; }
+#rvBody .crs-bar select { flex: 1 1 160px; max-width: 420px; min-height: 36px; height: auto; }
