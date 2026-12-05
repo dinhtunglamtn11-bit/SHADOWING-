@@ -556,13 +556,21 @@
     <small class="dim">Cũng là nút 🔊 ở đầu trang: tắt / bật cùng lúc cả nhạc nền và tiếng nút bấm.</small>
 <h4>Tiếng nút bấm</h4>
     <div class="uirow"><span>Âm thanh</span><div class="seg uiseg" data-k="sfx" data-nosfx><button data-v="1">Bật</button><button data-v="0">Tắt</button></div></div>
-    <div class="uirow"><span>Âm lượng</span><input id="sfxVol" type="range" min="0" max="100" step="5"></div>
+    <div class="uirow"><span>Âm lượng chung</span><input id="sfxVol" type="range" min="0" max="100" step="5"></div>
     <div class="uirow"><span>Kiểu âm</span><div class="seg uiseg" data-k="sfxKind" data-nosfx><button data-v="glass">Thủy tinh (mới)</button><button data-v="soft">Pixel mịn</button><button data-v="chip">Pixel cổ điển</button><button data-v="bubble">Nhẹ nhàng</button></div></div>
     <div class="row"><button id="sfxTest" class="btn" data-nosfx>🔊 Thử âm</button></div>
     <small class="dim">Âm thanh do máy tự tạo (không có file âm thanh) nên tự cập nhật cùng app. Bật / tắt, âm lượng và kiểu âm được đồng bộ giữa các máy khi đã đăng nhập. Thanh phát video và khung luyện nói luôn im lặng để không lẫn vào tiếng bạn đang nghe hoặc ghi âm.</small>
 <h4>Tiếng đúng, sai</h4>
     <div class="uirow"><span>Khi chấm câu</span><div class="seg uiseg" data-k="ansSfx" data-nosfx><button data-v="1">Bật</button><button data-v="0">Tắt</button></div></div>
     <small class="dim">Công tắc riêng, không phụ thuộc tiếng nút bấm. Dùng chung thanh âm lượng ở trên.</small>
+<h4>Âm lượng từng mục</h4>
+    <div class="uirow vrow"><span>🔘 Nút bấm</span><input type="range" min="0" max="100" step="5" data-vol="ui"><small class="vpc"></small><button class="btn" data-vtest="ui" data-nosfx title="Nghe thử">▶</button></div>
+    <div class="uirow vrow"><span>✅ Đúng, sai</span><input type="range" min="0" max="100" step="5" data-vol="ans"><small class="vpc"></small><button class="btn" data-vtest="ans" data-nosfx title="Nghe thử">▶</button></div>
+    <div class="uirow vrow"><span>✨ Hiệu ứng, đóng dấu</span><input type="range" min="0" max="100" step="5" data-vol="fx"><small class="vpc"></small><button class="btn" data-vtest="fx" data-nosfx title="Nghe thử">▶</button></div>
+    <div class="uirow vrow"><span>✈️ Tiếng JETLAG</span><input type="range" min="0" max="100" step="5" data-vol="jl"><small class="vpc"></small><button class="btn" data-vtest="jl" data-nosfx title="Nghe thử">▶</button></div>
+    <div class="uirow vrow"><span>🍅 Pomodoro</span><input type="range" min="0" max="100" step="5" data-vol="pomo"><small class="vpc"></small><button class="btn" data-vtest="pomo" data-nosfx title="Nghe thử">▶</button></div>
+    <div class="uirow vrow"><span>🛫 Màn chờ sân bay</span><input type="range" min="0" max="100" step="5" data-vol="splash"><small class="vpc"></small></div>
+    <small class="dim">Mỗi mục nhân với âm lượng chung ở trên: 100% là to bằng âm lượng chung, 0% là im hẳn mục đó. Mỗi danh sách nhạc bên dưới cũng có thanh âm lượng riêng. Các mức này được đồng bộ giữa các máy khi đã đăng nhập.</small>
 <h4>Nhạc nền</h4>
     <div id="musicBox">
       <div id="muNow" class="dim"></div>
@@ -576,48 +584,56 @@
       <div class="uirow"><span>Mờ dần khi đổi nhạc</span><select id="muFade" data-nosfx><option value="0">Tắt</option><option value="0.6">Ngắn (0,6 giây)</option><option value="1.5">Vừa (1,5 giây)</option><option value="3">Dài (3 giây)</option></select></div>
       <div class="mu-sec" data-l="bg">
         <div class="row"><b class="grow">🎧 Nhạc nền (ở ngoài)</b><button class="btn" data-on></button></div>
+        <div class="uirow vrow"><span>Âm lượng</span><input type="range" min="0" max="100" step="5" data-vol="bg"><small class="vpc"></small></div>
         <small class="dim">Phát liên tục ở mọi mục (Passport, Thư viện, Ôn tập, SCM, Nhiệm vụ…), kể cả ở Thế giới khi bạn chưa bấm đọc toàn màn hình.</small>
         <div class="row"><button class="btn primary" data-add>＋ Thêm nhạc</button><button class="btn" data-clr>🗑 Xóa hết</button></div>
         <div class="mu-list"></div>
       </div>
       <div class="mu-sec" data-l="world">
         <div class="row"><b class="grow">🌍 Nhạc khi đọc Thế giới</b><button class="btn" data-on></button></div>
+        <div class="uirow vrow"><span>Âm lượng</span><input type="range" min="0" max="100" step="5" data-vol="world"><small class="vpc"></small></div>
         <small class="dim">Phát khi bạn bấm 📺 Đọc toàn màn hình ở Article, Flash, Focus hoặc Keyword; thoát toàn màn hình thì quay lại nhạc nền (đổi cách chuyển ở phía trên).</small>
         <div class="row"><button class="btn primary" data-add>＋ Thêm nhạc</button><button class="btn" data-clr>🗑 Xóa hết</button></div>
         <div class="mu-list"></div>
       </div>
       <div class="mu-sec" data-l="story">
         <div class="row"><b class="grow">📖 Nhạc khi đọc Story</b><button class="btn" data-on></button></div>
+        <div class="uirow vrow"><span>Âm lượng</span><input type="range" min="0" max="100" step="5" data-vol="story"><small class="vpc"></small></div>
         <small class="dim">Phát khi bạn bấm 📺 đọc toàn màn hình ở Story (đọc sách); thoát ra thì quay lại nhạc nền.</small>
         <div class="row"><button class="btn primary" data-add>＋ Thêm nhạc</button><button class="btn" data-clr>🗑 Xóa hết</button></div>
         <div class="mu-list"></div>
       </div>
       <div class="mu-sec" data-l="game">
         <div class="row"><b class="grow">🍵 Nhạc TeaLab (game)</b><button class="btn" data-on></button></div>
+        <div class="uirow vrow"><span>Âm lượng</span><input type="range" min="0" max="100" step="5" data-vol="game"><small class="vpc"></small></div>
         <small class="dim">Phát riêng khi bạn đang chơi TeaLab; thoát game thì quay lại nhạc nền. Danh sách trống thì game dùng nhạc nền.</small>
         <div class="row"><button class="btn primary" data-add>＋ Thêm nhạc</button><button class="btn" data-clr>🗑 Xóa hết</button></div>
         <div class="mu-list"></div>
       </div>
       <div class="mu-sec" data-l="jetlag">
         <div class="row"><b class="grow">✈️ Nhạc JETLAG (game)</b><button class="btn" data-on></button></div>
+        <div class="uirow vrow"><span>Âm lượng</span><input type="range" min="0" max="100" step="5" data-vol="jetlag"><small class="vpc"></small></div>
         <small class="dim">Phát riêng khi bạn mở JETLAG (Ôn tập → Từ và chữ); sang mục khác thì quay lại nhạc nền. Danh sách trống thì game dùng nhạc nền.</small>
         <div class="row"><button class="btn primary" data-add>＋ Thêm nhạc</button><button class="btn" data-clr>🗑 Xóa hết</button></div>
         <div class="mu-list"></div>
       </div>
       <div class="mu-sec" data-l="combo">
         <div class="row"><b class="grow">🔥 Nhạc Combo</b><button class="btn" data-on></button></div>
+        <div class="uirow vrow"><span>Âm lượng</span><input type="range" min="0" max="100" step="5" data-vol="combo"><small class="vpc"></small></div>
         <small class="dim">Trả lời đúng liên tiếp 30, 60, 90, 120… câu thì phát một bài, hết bài lại về nhạc đang nghe.</small>
         <div class="row"><button class="btn primary" data-add>＋ Thêm nhạc</button><button class="btn" data-clr>🗑 Xóa hết</button></div>
         <div class="mu-list"></div>
       </div>
       <div class="mu-sec" data-l="streak">
         <div class="row"><b class="grow">📅 Nhạc mốc chuỗi</b><button class="btn" data-on></button></div>
+        <div class="uirow vrow"><span>Âm lượng</span><input type="range" min="0" max="100" step="5" data-vol="streak"><small class="vpc"></small></div>
         <small class="dim">Hôm sau ngày đạt chuỗi 5, 10, 15…: bài đầu tiên nghe khi vào app, một lần trong ngày.</small>
         <div class="row"><button class="btn primary" data-add>＋ Thêm nhạc</button><button class="btn" data-clr>🗑 Xóa hết</button></div>
         <div class="mu-list"></div>
       </div>
       <div class="mu-sec" data-l="stamp">
         <div class="row"><b class="grow">🏆 Nhạc dấu 4★, 5★</b><button class="btn" data-on></button></div>
+        <div class="uirow vrow"><span>Âm lượng</span><input type="range" min="0" max="100" step="5" data-vol="stamp"><small class="vpc"></small></div>
         <small class="dim">Vào Nhiệm vụ, dấu 4 hoặc 5 sao đóng xong thì phát một bài rồi về nhạc nền.</small>
         <div class="row"><button class="btn primary" data-add>＋ Thêm nhạc</button><button class="btn" data-clr>🗑 Xóa hết</button></div>
         <div class="mu-list"></div>

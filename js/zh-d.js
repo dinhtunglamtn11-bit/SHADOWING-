@@ -2533,4 +2533,12 @@ export default {
   "Nothing is linked to this course yet. Assign the course to Word bank categories, card folders and Writing levels (the “Assign courses…” button below), or pick the course in the Course box before creating them: new ones join that course automatically.": "还没有内容关联到这个课程。请为词库大类、卡片文件夹和写字级别指定课程（下方“指定课程…”按钮），或先在课程框中选好课程再创建：新建的会自动归入该课程。",
   "Nothing for this lesson yet. Name the Word bank group, card subfolder and Writing chapter the same as this folder (their category, folder and level must belong to this course) and they will show here.": "这一课还没有内容。把词库小组、卡片子文件夹和写字章节命名为与此文件夹相同（它们所在的大类、文件夹和级别须属于本课程），就会显示在这里。",
   "Name to use:": "应使用的名称：",
+  "Overall volume": "总音量",
+  "Volume for each sound": "各项音量",
+  "Button taps": "按键声",
+  "Right / wrong": "答对 / 答错",
+  "Effects and stamps": "特效与盖章",
+  "JETLAG sounds": "JETLAG 音效",
+  "Airport intro screen": "机场开场画面",
+  "Each level is multiplied by the overall volume above: 100% is as loud as the overall volume, 0% silences that sound. Each music list below also has its own volume slider. These levels sync across your devices when you're signed in.": "每项音量都会乘以上方的总音量：100% 与总音量一样大，0% 则让该项完全静音。下方每个音乐列表也有自己的音量滑块。登录后，这些设置会在各设备间同步。",
 }

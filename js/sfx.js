@@ -1,7 +1,7 @@
 // Âm thanh nút bấm kiểu pixel nhưng mịn: máy tự tạo bằng WebAudio (không có file âm thanh nên cập nhật cùng app).
 // Sóng vuông / tam giác như máy game cổ, nhưng vào âm mềm, lọc bớt chói và trượt nhẹ cao độ để nghe êm tai.
 // Bật / tắt, âm lượng, kiểu âm nằm trong prefs (đồng bộ giữa các máy khi đã đăng nhập).
-import { prefs } from './prefs.js';
+import { prefs, volOf } from './prefs.js';
 import { bus } from './util.js';
 
 // Nút âm thanh chung ở đầu trang: tắt / bật cả tiếng nút bấm lẫn nhạc nền (lưu riêng từng máy)
@@ -61,6 +61,14 @@ function tone(n, k, out = master) {
   }
 }
 
+// Âm lượng riêng từng loại tiếng (Cài đặt → Âm lượng từng mục): mỗi lần phát một nút gain riêng, nhân với âm lượng chung ở master
+const catOf = kind => (kind === 'right' || kind === 'wrong' ? 'ans' : /^stamp\d$/.test(kind) || kind === 'reward' || kind === 'unlock' ? 'fx' : 'ui'); // tiếng thưởng / mở khóa là hiệu ứng, không phải nút bấm
+function catNode(k, dest, life = 6000) {
+  const g = ac.createGain(); g.gain.value = Math.pow(volOf(k), 1.5); g.connect(dest);
+  setTimeout(() => { try { g.disconnect(); } catch { /* bỏ qua */ } }, life);
+  return g;
+}
+
 // force: phát dù đang tắt (nút “Thử âm” trong Cài đặt)
 // tap: tiếng chạm chung (do onClick phát) — đi qua một cổng riêng để tiếng riêng của nút (đúng/sai/thưởng…) tới ngay sau cắt được nó
 let lastTap = null;
@@ -76,15 +84,17 @@ export function play(kind = 'tap', force = false, tap = false) {
   if (!a) return;
   if (a.state === 'suspended') a.resume();
   const vol = Math.max(0, Math.min(1, +prefs.sfxVol));
-  if (!vol) return;
+  const cat = catOf(kind);
+  if (!vol || !volOf(cat)) return;
   master.gain.value = 0.5 * Math.pow(vol, 1.5);
-  if (/^stamp\d$/.test(kind)) { stampPlay(+kind.slice(5)); return; }
-  if (kind === 'right' || kind === 'wrong') { answerPlay(kind === 'right'); return; }
+  if (/^stamp\d$/.test(kind)) { stampPlay(+kind.slice(5), catNode(cat, glassBus().input)); return; }
+  if (kind === 'right' || kind === 'wrong') { answerPlay(kind === 'right', catNode(cat, glassBus().input)); return; }
   const k = KINDS[prefs.sfxKind] || KINDS.glass;
+  const out = catNode(cat, k.glass ? glassBus().input : master, 3000);
   let gate = null;
-  if (tap) { const g = gate = a.createGain(); g.connect(k.glass ? glassBus().input : master); lastTap = { gate: g, t: now }; setTimeout(() => g.disconnect(), 1500); }
-  if (k.glass) { glassPlay(kind, gate); return; }
-  for (const n of NOTES[kind] || NOTES.tap) tone(n, k, gate || master);
+  if (tap) { const g = gate = a.createGain(); g.connect(out); lastTap = { gate: g, t: now }; setTimeout(() => g.disconnect(), 1500); }
+  if (k.glass) { glassPlay(kind, gate || out); return; }
+  for (const n of NOTES[kind] || NOTES.tap) tone(n, k, gate || out);
 }
 
 // Chạm vào đâu thì kêu: nút, thẻ, tab, ô chọn. Thanh phát video và khung luyện nói im lặng để không lẫn vào tiếng đang nghe / ghi âm.
@@ -178,8 +188,8 @@ function nz(o, out) { // tiếng nhiễu qua bộ lọc: tắt nhanh, hoặc ph�
   if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t0 + o.d);
   f.Q.value = o.q || 1.2; g.gain.value = o.v; src.connect(f); f.connect(g); g.connect(out); src.start(t0);
 }
-function stampPlay(level) {
-  const bus = glassBus(), out = bus.input;
+function stampPlay(level, to) {
+  const bus = glassBus(), out = to || bus.input;
   bus.wet.gain.value = 0.18;
   const n = o => gv(o, out, 1.2), z = o => nz(o, out);
   const thud = (t = 0, v = 0.5, deep = 1) => { n({ f: 150 / deep, to: 82 / deep, d: 0.17 * deep, v, t, p: [[1, 1, 'sine'], [2, 0.12, 'sine']] }); z({ t, d: 0.03, f: 520, v: 0.19 }); };
@@ -208,8 +218,8 @@ function stampPlay(level) {
 // Gọi sau combo.hit: tới mốc combo thì tiếng thưởng kêu trước, tiếng đúng tự nhường (chống chồng 40 ms trong play).
 export const answer = ok => play(ok ? 'right' : 'wrong');
 const ANS_VOL = 0.75; // độ to riêng của tiếng đúng / sai (người dùng muốn nhỏ hơn các tiếng khác)
-function answerPlay(ok) {
-  const bus = glassBus(), out = bus.input;
+function answerPlay(ok, to) {
+  const bus = glassBus(), out = to || bus.input;
   bus.wet.gain.value = 0.006;
   if (ok) { // “ting-ting” đi lên
     const bell = [[1, 1, 'sine'], [2, 0.24, 'sine'], [3, 0.08, 'sine']];
@@ -223,8 +233,8 @@ function answerPlay(ok) {
 // ---------- tiếng cho hiệu ứng động: máy capsule (bộ “máy cơ thật”) và các tiếng dùng chung ----------
 // Mỗi tên là một đoạn ngắn, thời điểm tính từ lúc gọi (khớp nhịp hoạt cảnh gọi nó). Theo công tắc và âm lượng tiếng nút bấm.
 const FX_GAIN = 1.35;
-function fxKit() {
-  const bus = glassBus(), out = bus.input;
+function fxKit(to) {
+  const bus = glassBus(), out = to || bus.input;
   bus.wet.gain.value = 0.12;
   const g = o => gv(o, out, FX_GAIN), n = o => nz({ q: 1.4, ...o, v: o.v * FX_GAIN }, out);
   const BELL = [[1, 1, 'sine'], [2.76, 0.22, 'sine'], [5.4, 0.07, 'sine']], WOOD = [[1, 1, 'sine'], [2.4, 0.3, 'triangle']], TRI = [[1, 1, 'triangle']];
@@ -311,11 +321,18 @@ const FX = {
   jl_turb({ n }) { for (let i = 0; i < 5; i++) n({ t: i * 0.09, d: 0.12, f: 110 + i * 15, v: 0.42, q: 0.8, type: 'lowpass' }); n({ d: 0.6, f: 300, v: 0.15, q: 0.6, swell: true }); },
   jl_alarm({ g }) { for (let i = 0; i < 3; i++) { g({ f: 880, t: i * 0.36, d: 0.16, v: 0.13, p: [[1, 1, 'square']] }); g({ f: 660, t: i * 0.36 + 0.17, d: 0.16, v: 0.13, p: [[1, 1, 'square']] }); } },
 };
-export function fx(name, opt) {
-  if (muted() || !prefs.sfx || !FX[name] || !ctx()) return;
+export function fx(name, opt, force = false) {
+  if ((!force && (muted() || !prefs.sfx)) || !FX[name] || !ctx()) return;
   if (ac.state === 'suspended') ac.resume();
-  const vol = Math.max(0, Math.min(1, +prefs.sfxVol));
-  if (!vol) return;
+  const vol = Math.max(0, Math.min(1, +prefs.sfxVol)), cat = name.startsWith('jl_') ? 'jl' : 'fx';
+  if (!vol || !volOf(cat)) return;
   master.gain.value = 0.5 * Math.pow(vol, 1.5);
-  FX[name](fxKit(), opt);
+  FX[name](fxKit(catNode(cat, glassBus().input)), opt);
+}
+// nút ▶ nghe thử cạnh thanh âm lượng từng loại tiếng (phát dù đang tắt, như nút Thử âm)
+export function test(k) {
+  if (k === 'ui') { play('tap', true); setTimeout(() => play('ok', true), 220); }
+  else if (k === 'ans') { play('right', true); setTimeout(() => play('wrong', true), 600); }
+  else if (k === 'fx') play('stamp1', true);
+  else if (k === 'jl') fx('jl_ding', null, true);
 }

@@ -7,7 +7,7 @@
 import { $, $$, esc, toast, bus, uid, pickFile, fmtMB, vnDate, addDays } from './util.js';
 import * as tracker from './tracker.js';
 import * as freeze from './freeze.js';
-import { prefs } from './prefs.js';
+import { prefs, volOf } from './prefs.js';
 import * as store from './store.js';
 import { M } from './media.js';
 import { muted, setMuted } from './sfx.js';
@@ -30,6 +30,7 @@ const pos = { bg: null, world: null, story: null, game: null, jetlag: null };
 let special = null; // đang phát bài mừng: { l, ending } — trong lúc này không đổi sang danh sách khác
 let hold = '', holdT = 0, queued = ''; // hold: đang chờ bài mừng nên chưa phát nhạc nền; queued: bài mừng xếp hàng sau bài đang phát // bài và vị trí đang nghe của từng danh sách, để quay lại đúng chỗ sau khi chuyển danh sách
 let lastCtx = 'bg', rampT = 0, rampG = 0;
+const tv = () => cfg.vol * volOf(curL || ctx()); // âm lượng chung × âm lượng riêng của danh sách đang phát (Cài đặt, đồng bộ qua prefs.vols)
 
 // Danh sách nhạc theo chỗ bạn đang đứng. Mặc định chỉ khi ĐỌC TOÀN MÀN HÌNH (body.sp-reading, dùng chung cho Article / Flash / Focus / Keyword / Story)
 // mới đổi sang nhạc Thế giới / Story; còn lại là nhạc nền, không bị ngắt. worldMode = 'enter' trả về cách cũ (vào Thế giới là đổi).
@@ -82,9 +83,9 @@ async function play(id) {
     if (rp && rp.id === id && !explicit && rp.t > 1) aud.addEventListener('loadedmetadata', () => { try { aud.currentTime = Math.min(rp.t, Math.max(0, (aud.duration || rp.t + 1) - 1)); } catch { /* bỏ qua */ } }, { once: true }); // quay lại đúng chỗ đang nghe
     fadeIn = cfg.fade > 0;
   }
-  clearInterval(rampT); clearTimeout(rampG); aud.volume = fadeIn ? 0 : cfg.vol;
-  try { await aud.play(); if (fadeIn) ramp(cfg.vol, cfg.fade); } catch {
-    aud.volume = cfg.vol;
+  clearInterval(rampT); clearTimeout(rampG); aud.volume = fadeIn ? 0 : tv();
+  try { await aud.play(); if (fadeIn) ramp(tv(), cfg.fade); } catch {
+    aud.volume = tv();
     if (!hinted) { hinted = true; toast('Bấm 🎵 rồi “Phát” một lần để trình duyệt cho phép phát nhạc', 4000); }
   }
   draw();
@@ -122,7 +123,7 @@ export async function playSpecial(l) {
   if (special !== mine) return false;
   aud.pause(); cur = id; curL = l; aud.src = url; aud.loop = false;
   clearInterval(rampT); clearTimeout(rampG); aud.volume = 0;
-  try { await aud.play(); ramp(cfg.vol, 2.2); } catch { special = null; cur = null; if (hold !== 'streak') { hold = ''; sync(); } return false; }
+  try { await aud.play(); ramp(tv(), 2.2); } catch { special = null; cur = null; if (hold !== 'streak') { hold = ''; sync(); } return false; }
   hold = ''; clearTimeout(holdT);
   draw();
   return true;
@@ -238,7 +239,7 @@ export function init() {
   };
   $('#muNext').onclick = () => { if (!lists[ctx()].length) return; forced = forced || !userPause; userPause = false; play(pick(ctx())); };
   $('#muPrev').onclick = () => { aud.currentTime = 0; };
-  $('#muVol').oninput = e => { cfg.vol = (+e.target.value || 0) / 100; clearInterval(rampT); clearTimeout(rampG); aud.volume = cfg.vol; };
+  $('#muVol').oninput = e => { cfg.vol = (+e.target.value || 0) / 100; clearInterval(rampT); clearTimeout(rampG); if (!special?.ending) aud.volume = tv(); };
   $('#muVol').onchange = saveC;
   // tùy chỉnh chuyển nhạc: lúc nào đổi sang nhạc Thế giới, danh sách trống thì sao, quay lại đúng bài, mờ dần
   const segs = { '#muMode': ['worldMode', ['full', 'enter']], '#muFb': ['fallback', ['bg', 'off']] };
@@ -249,6 +250,7 @@ export function init() {
   new MutationObserver(() => recheck()).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-view', 'data-wsec'] });
   bus.on('mute', () => { sync(); draw(); }); // nút âm thanh chung ở đầu trang
   bus.on('settingsOpen', draw);
+  bus.on('vols', k => { if (aud && k === curL && !special?.ending) { clearInterval(rampT); clearTimeout(rampG); aud.volume = tv(); } }); // kéo thanh âm lượng riêng của danh sách đang phát: nghe đổi ngay
   bus.on('wsec', () => { userPause = false; forced = false; sync(); }); // đổi giữa Article / Flash / Focus / Story trong Thế giới
   // đổi mục: vào Thế giới thì chuyển sang nhạc Thế giới, ra ngoài thì về nhạc nền
   bus.on('show', () => { userPause = false; forced = false; sync(); });

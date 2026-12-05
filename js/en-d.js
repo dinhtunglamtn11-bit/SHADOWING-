@@ -2535,4 +2535,13 @@ export default {
   "Chưa có từ, thẻ hay chữ nào gắn vào khóa này. Gán khóa cho mục lớn Kho, thư mục thẻ, cấp Viết chữ (nút “Gán khóa học…” bên dưới), hoặc chọn khóa ở ô Khóa học rồi mới tạo mục: mục mới tự thuộc khóa.": "Nothing is linked to this course yet. Assign the course to Word bank categories, card folders and Writing levels (the “Assign courses…” button below), or pick the course in the Course box before creating them: new ones join that course automatically.",
   "Chưa có gì cho bài này. Đặt tên nhóm trong Kho, nhóm con thẻ và chương Viết chữ trùng tên thư mục này (mục lớn, thư mục thẻ, cấp đó phải thuộc khóa này) thì sẽ hiện ở đây.": "Nothing for this lesson yet. Name the Word bank group, card subfolder and Writing chapter the same as this folder (their category, folder and level must belong to this course) and they will show here.",
   "Tên cần đặt:": "Name to use:",
+  // ===== âm lượng từng mục =====
+  "Âm lượng chung": "Overall volume",
+  "Âm lượng từng mục": "Volume for each sound",
+  "Nút bấm": "Button taps",
+  "Đúng, sai": "Right / wrong",
+  "Hiệu ứng, đóng dấu": "Effects and stamps",
+  "Tiếng JETLAG": "JETLAG sounds",
+  "Màn chờ sân bay": "Airport intro screen",
+  "Mỗi mục nhân với âm lượng chung ở trên: 100% là to bằng âm lượng chung, 0% là im hẳn mục đó. Mỗi danh sách nhạc bên dưới cũng có thanh âm lượng riêng. Các mức này được đồng bộ giữa các máy khi đã đăng nhập.": "Each level is multiplied by the overall volume above: 100% is as loud as the overall volume, 0% silences that sound. Each music list below also has its own volume slider. These levels sync across your devices when you're signed in.",
 }

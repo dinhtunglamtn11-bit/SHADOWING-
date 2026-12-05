@@ -1,6 +1,6 @@
 ﻿// Cài đặt: ngôn ngữ giao diện + tùy biến diện mạo (lưu riêng từng máy trong localStorage 'ui') + vài mục học tập (đồng bộ qua prefs).
 import { $, $$, toast, bus } from './util.js';
-import { prefs, savePrefs } from './prefs.js';
+import { prefs, savePrefs, volOf, setVol } from './prefs.js';
 import { uiLang } from './i18n.js';
 import { pix } from './pixicons.js';
 import { getBk, setBk, checkReminder } from './backup.js';
@@ -28,6 +28,8 @@ export function applyUi(u = getUi()) {
   $('#btnTheme').innerHTML = `<span class="pxe">${pix(theme === 'night' ? 'sun' : 'moon')}</span>`;
 }
 
+// thanh âm lượng riêng từng mục (tiếng và từng danh sách nhạc): giá trị + chữ phần trăm bên cạnh
+const markVol = i => { const v = Math.round(volOf(i.dataset.vol) * 100); i.value = v; const pc = i.parentElement.querySelector('.vpc'); if (pc) pc.textContent = v + '%'; };
 function markSegs(u) {
   const bk = getBk();
   const cur = { ...u, mute: sfx.muted() ? '1' : '0', sfx: prefs.sfx ? '1' : '0', ansSfx: prefs.ansSfx === 0 ? '0' : '1', sfxKind: prefs.sfxKind || 'soft', ttsRate: String(prefs.ttsRate || 0.9), lang: uiLang, bk: String(bk.days), srs: prefs.srs || 'fsrs', retention: String(prefs.retention || 0.9), rate: String(prefs.rate || 1) };
@@ -37,6 +39,7 @@ function markSegs(u) {
   $('#uiGoal').value = prefs.goalMin || 15;
   $('#uiNew').value = prefs.newPerDay || 10;
   $('#sfxVol').value = Math.round((prefs.sfxVol ?? 0.6) * 100);
+  $$('#uiDlg input[data-vol]').forEach(markVol);
 }
 
 export function init() {
@@ -78,6 +81,16 @@ export function init() {
   $('#sfxVol').oninput = e => { prefs.sfxVol = (+e.target.value || 0) / 100; };
   $('#sfxVol').onchange = () => { savePrefs(); bus.emit('prefs'); sfx.play('tap', true); };
   $('#sfxTest').onclick = () => { sfx.play('tap', true); setTimeout(() => sfx.play('ok', true), 220); };
+  // âm lượng riêng từng mục: kéo tới đâu nghe tới đó (nhạc đang phát đổi ngay), thả tay thì lưu + đồng bộ và kêu thử
+  dlg.addEventListener('input', e => {
+    const i = e.target.closest('input[data-vol]'); if (!i) return;
+    setVol(i.dataset.vol, (+i.value || 0) / 100); markVol(i); bus.emit('vols', i.dataset.vol);
+  });
+  dlg.addEventListener('change', e => {
+    const i = e.target.closest('input[data-vol]'); if (!i) return;
+    savePrefs(); bus.emit('prefs'); testVol(i.dataset.vol);
+  });
+  dlg.addEventListener('click', e => { const b = e.target.closest('[data-vtest]'); if (b) testVol(b.dataset.vtest); });
   $('#uiSort').onchange = e => { prefs.sortBy = e.target.value; savePrefs(); bus.emit('prefs'); };
   $('#guideGrp').addEventListener('toggle', async () => { // hướng dẫn: chỉ nạp khi mở
     if (!$('#guideGrp').open || $('#guideBody').childElementCount) return;
@@ -93,3 +106,9 @@ export function init() {
   bus.on('prefs', () => { if (dlg.open) markSegs(getUi()); });
 }
 
+
+// nghe thử một loại tiếng theo âm lượng riêng của nó (danh sách nhạc thì không phát thử: nhạc đang phát đổi âm lượng ngay khi kéo)
+function testVol(k) {
+  if (k === 'pomo') import('./pomo-art.js').then(m => { m.AU(); [784, 1046].forEach((f, i) => m.tone(f, 0.6, 0.05, 'sine', i * 0.15)); });
+  else if (['ui', 'ans', 'fx', 'jl'].includes(k)) sfx.test(k);
+}

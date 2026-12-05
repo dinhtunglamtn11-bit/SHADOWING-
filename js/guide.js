@@ -146,6 +146,8 @@ const S = [
   ['Giao diện, cỡ chữ, ngôn ngữ app', 'Chủ đề, màu, phông, phóng to, tiếng Việt / English / 中文.', ''],
   ['Học tập', 'Thứ tự sắp xếp, mục tiêu ngày, số thẻ mới, thuật toán ôn, mức nhớ.', 'Mức nhớ cao hơn thì ôn dày hơn.'],
   ['Âm thanh và nhạc, Giọng đọc, Phím tắt', 'Nhạc nền riêng của bạn, chọn giọng máy, đổi phím.', ''],
+  ['🎚 Âm lượng từng mục', 'Mỗi loại tiếng một thanh trượt riêng: nút bấm, đúng / sai, hiệu ứng và đóng dấu, tiếng JETLAG, Pomodoro, màn chờ sân bay. Mỗi danh sách nhạc (nhạc nền, Thế giới, Story, TeaLab, JETLAG, Combo, mốc chuỗi, dấu) cũng có thanh Âm lượng riêng.', 'Cài đặt → Âm thanh & nhạc. Mức riêng nhân với âm lượng chung: 100% là bằng âm lượng chung, 0% là im mục đó. Bấm ▶ để nghe thử. Các mức được đồng bộ giữa các máy; nút loa trên cùng vẫn tắt tất cả.'],
+  ['✈️ Nhạc JETLAG', 'Danh sách nhạc riêng phát khi bạn mở JETLAG (Ôn tập → Từ và chữ); rời game thì về nhạc nền.', 'Cài đặt → Âm thanh & nhạc → ✈️ Nhạc JETLAG: Bật / Tắt, ＋ Thêm nhạc và thanh Âm lượng riêng. Danh sách trống hoặc tắt thì game dùng nhạc nền.'],
   ['Dùng offline', 'Tải sẵn từ điển, phông, dữ liệu nét, mô hình AI để dùng khi mất mạng.', ''],
   ['Prompt tổng', 'Chép prompt, dán vào ChatGPT / Claude để nó soạn nội dung đúng cú pháp của app.', ''],
   ['💾 Sao lưu và khôi phục', 'Giữ an toàn dữ liệu chữ và tiến độ (không gồm file video, PDF).', 'Nên tạo file sao lưu trước mỗi lần cập nhật app.'],

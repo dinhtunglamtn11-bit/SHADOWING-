@@ -2464,3 +2464,15 @@ button.cm-icb.on, button.cm-icb.on:hover { outline: 3px solid var(--accent, #5ab
 .crs-here > * { min-width: 0; }
 .crs-here .crs-chip .gt { overflow-wrap: anywhere; }
 .crs-here-ft { flex-wrap: wrap; gap: 6px; }
+
+/* Âm lượng từng mục (Cài đặt → Âm thanh & nhạc): nhãn | thanh trượt | % | ▶ trên một dòng, điện thoại không tràn */
+.uirow.vrow { flex-wrap: nowrap; gap: 8px; }
+.uirow.vrow > span { flex: 1 1 auto; min-width: 0; font-size: 18px; overflow-wrap: anywhere; }
+.uirow.vrow input[type=range] { flex: 0 1 45%; width: 45%; min-width: 80px; margin: 0; }
+.uirow.vrow .vpc { flex: none; width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
+.uirow.vrow .btn { flex: none; padding: 0 8px; min-height: 0; }
+@media (max-width: 520px) { /* điện thoại: nhãn một dòng riêng, thanh trượt dài ra ở dòng dưới */
+  .uirow.vrow { flex-wrap: wrap; row-gap: 2px; }
+  .uirow.vrow > span { flex: 1 1 100%; }
+  .uirow.vrow input[type=range] { flex: 1 1 auto; width: auto; }
+}

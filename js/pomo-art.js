@@ -1,4 +1,6 @@
 // Nền Pomodoro: 20 cảnh pixel 240×150, mỗi cảnh 5 chặng + đồng hồ riêng + chạm + âm nền. Gộp từ bản thử zz-pomo.
+import { volOf } from './prefs.js';
+import { bus } from './util.js';
 let cv=null,G=null,g=null;const W=240,H=150;
 const inR=(r,x,y)=>r&&x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3];
 const B4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16),bay=(x,y)=>B4[(y&3)*4+(x&3)];
@@ -21,9 +23,9 @@ const FONT={A:['010','101','111','101','101'],V:['101','101','101','101','010'],
 const txt=(s,x,y,c)=>{let cx=x;for(const ch of s){FONT[ch].forEach((row,yy)=>[...row].forEach((b,xx)=>b==='1'&&P(cx+xx,y+yy,c)));cx+=FONT[ch][0].length+1}};
 const birds=(t,n,col,y0)=>{const ph=(t%26)/26;if(ph>.5)return;const x=-20+ph*2*290,y=y0+Math.sin(t*.8)*3;for(let i=0;i<n;i++){const bx=x-(i?((i+1)>>1)*7:0),by=y+(i?((i+1)>>1)*4*(i%2?1:-1):0),f=Math.sin(t*9+i)>0;P(bx,by,col);P(bx-1,by-(f?1:0),col);P(bx+1,by-(f?1:0),col);P(bx-2,by-(f?2:-1),col);P(bx+2,by-(f?2:-1),col)}};
 const YS=['#ffb43a','#ffd04a','#ffe27a','#fff3b8'],OS=['#e8602a','#ff8a3a','#ffb066','#ffd8a0'];
-let ac=null;const AU=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac};
-const tone=(f,d,v=.05,type='sine',delay=0,to=0)=>{const c=AU(),o=c.createOscillator(),gg=c.createGain(),tt=c.currentTime+delay;o.type=type;o.frequency.setValueAtTime(f,tt);if(to)o.frequency.exponentialRampToValueAtTime(to,tt+d);gg.gain.setValueAtTime(0,tt);gg.gain.linearRampToValueAtTime(v,tt+.01);gg.gain.exponentialRampToValueAtTime(.0005,tt+d);o.connect(gg);gg.connect(c.destination);o.start(tt);o.stop(tt+d)};
-let nb=null;const noise=(d,v=.04,f=800,delay=0,swell=false)=>{const c=AU();if(!nb){nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const a=nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}const s=c.createBufferSource(),bf=c.createBiquadFilter(),gg=c.createGain(),tt=c.currentTime+delay;s.buffer=nb;s.loop=true;bf.type='lowpass';bf.frequency.value=f;gg.gain.setValueAtTime(0,tt);gg.gain.linearRampToValueAtTime(v,tt+(swell?d/2:.02));gg.gain.exponentialRampToValueAtTime(.0005,tt+d);s.connect(bf);bf.connect(gg);gg.connect(c.destination);s.start(tt);s.stop(tt+d)};
+let ac=null,og=null;const OUT=c=>{if(!og){og=c.createGain();og.connect(c.destination)}og.gain.value=Math.pow(volOf('pomo'),1.5);return og};const AU=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac};
+const tone=(f,d,v=.05,type='sine',delay=0,to=0)=>{const c=AU(),o=c.createOscillator(),gg=c.createGain(),tt=c.currentTime+delay;o.type=type;o.frequency.setValueAtTime(f,tt);if(to)o.frequency.exponentialRampToValueAtTime(to,tt+d);gg.gain.setValueAtTime(0,tt);gg.gain.linearRampToValueAtTime(v,tt+.01);gg.gain.exponentialRampToValueAtTime(.0005,tt+d);o.connect(gg);gg.connect(OUT(c));o.start(tt);o.stop(tt+d)};
+let nb=null;const noise=(d,v=.04,f=800,delay=0,swell=false)=>{const c=AU();if(!nb){nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const a=nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}const s=c.createBufferSource(),bf=c.createBiquadFilter(),gg=c.createGain(),tt=c.currentTime+delay;s.buffer=nb;s.loop=true;bf.type='lowpass';bf.frequency.value=f;gg.gain.setValueAtTime(0,tt);gg.gain.linearRampToValueAtTime(v,tt+(swell?d/2:.02));gg.gain.exponentialRampToValueAtTime(.0005,tt+d);s.connect(bf);bf.connect(gg);gg.connect(OUT(c));s.start(tt);s.stop(tt+d)};
 const chirp=()=>{const n=2+Math.random()*3|0,b=2400+Math.random()*1200;for(let i=0;i<n;i++)tone(b,.07,.025,'sine',i*.11,b*1.4)};
 const THEMES=[];const newFx=()=>({leaves:[],ripples:[],rain:0,fishes:[],chestOpen:false,fly:0,beacon:0,wind:0,dig:0,parts:[]});let fx=newFx();
 // ---- chữ số đồng hồ 5x7 ----
@@ -817,3 +819,5 @@ export function frame(i, stage, t, dt, clock, prog) {
 }
 export const tap = (i, x, y, t, stage) => THEMES[i].tap(x, y, t, stage);
 export const amb = (i, stage) => THEMES[i].amb && THEMES[i].amb(stage);
+// kéo thanh âm lượng Pomodoro trong Cài đặt: âm nền đang phát (mưa, gió…) đổi to nhỏ ngay
+bus.on('vols', k => { if (k === 'pomo' && og) og.gain.value = Math.pow(volOf('pomo'), 1.5); });
