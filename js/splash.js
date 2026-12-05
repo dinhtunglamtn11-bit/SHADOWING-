@@ -36,7 +36,7 @@
   const vol = cfg.vol == null ? 0.6 : +cfg.vol;
   let ac = null, out = null;
   // Bật bộ phát âm thanh tốn gần 100 ms, làm khựng hình nếu bật giữa hoạt cảnh. Trình duyệt cũng chỉ cho kêu sau khi
-  // người dùng chạm, nên chỉ bật đúng lúc chạm (lúc đó cửa mở bằng hiệu ứng chạy riêng, không bị khựng).
+  // người dùng chạm: bật một lần trước khi hoạt cảnh chạy (xem cuối file), còn bị chặn thì bật lại lúc chạm.
   function makeAc() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (ac || !AC) return;
@@ -46,7 +46,7 @@
     if (quiet || !vol) return false;
     if (!window.AudioContext && !window.webkitAudioContext) return false;
     if (!ac) { if (now) makeAc(); else return false; }
-    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    if (ac.state === 'suspended' && now) ac.resume().catch(() => {}); // bị chặn: chỉ thử mở lại lúc chạm, khỏi gọi mỗi tiếng lật chữ
     return ac.state === 'running';
   }
   // Tiếng ồn: tạo MỘT đoạn nhiễu trắng 2 giây rồi dùng lại, độ to lên xuống bằng đường cong âm lượng.
@@ -368,5 +368,11 @@
     lastRowDone = true; showLine(); q('.sp-big').style.opacity = 1; q('.sp-pl').style.display = 'none'; complete = true;
     return;
   }
+  // Thử bật âm thanh NGAY TỪ ĐẦU, trước khi hoạt cảnh chạy (bật giữa chừng mới làm khựng hình). App cài trên máy hoặc trang
+  // hay mở thường được trình duyệt cho kêu luôn, nên tiếng lật bảng / chuông / gió có ngay; trình duyệt còn chặn thì vẫn im
+  // tới lần chạm đầu (tap() gọi audio(true) để mở lại). Trình duyệt báo chắc chắn bị chặn thì khỏi bật sớm.
+  let early = true;
+  try { early = navigator.getAutoplayPolicy?.('audiocontext') !== 'disallowed'; } catch { /* trình duyệt không hỗ trợ hàm này */ }
+  if (early) audio(true);
   play();
 })();

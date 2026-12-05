@@ -2371,3 +2371,5 @@ body[data-view="review"]:has(.jl-root) :is(#lameEdge, .lameBubble, .lameFly, .la
 .vc-nav ~ .qcard .bad, .wvrow .bad { text-decoration: none; }
 .vc-gtools, .vc-pickbar .row { flex-wrap: wrap; }
 .vc-gtools > span.grow, .vc-pickbar .row > span.grow { flex: 1 1 160px; min-width: 160px; }
+.wvrow.vc-pk .lbtns { display: none; } /* đang chọn nhiều: ẩn nút Nghe/Sửa/Thẻ/Xóa của từng từ cho rộng chỗ và khỏi bấm nhầm */
+@media (max-width: 640px) { .vc-pickbar { position: static; } } /* điện thoại: thanh chọn cao, dính trên đầu sẽ che mất danh sách */
