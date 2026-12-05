@@ -204,7 +204,10 @@ function renderDeck() {
   $$('[data-move]', body()).forEach(s => s.onchange = () => { store.put('cards', s.dataset.move, { deck: s.value }); renderDeck(); toast('Đã chuyển thư mục'); });
   // ----- chọn nhiều thẻ -----
   const pkN = () => { const n = $('#dkPkN'); if (n) n.textContent = dkSel.size; };
-  const keepY = () => { const y = scrollY; renderDeck(); scrollTo(0, y); };
+  const keepY = () => { // giữ vị trí cuộn của khung đang cuộn (trong app là .view, không phải cả trang)
+    let s = body(); while (s && s !== document.body && !(s.scrollHeight > s.clientHeight && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement;
+    if (!s || s === document.body) s = document.scrollingElement; const y = s.scrollTop; renderDeck(); s.scrollTop = y;
+  };
   for (const id of [...dkSel]) if (!all.some(c => c.id === id)) dkSel.delete(id); // thẻ đã xóa / không còn trong bộ lọc
   $('#dkPick').onclick = () => { dkPick = !dkPick; dkSel.clear(); keepY(); };
   $('#dkOut')?.addEventListener('click', () => { dkOut = !dkOut; dkSel.clear(); deckN = 60; renderDeck(); });

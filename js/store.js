@@ -102,7 +102,11 @@ const MERGE_MAP = { decks: 'd', cmeta: 'm' };
 const same = (a, b) => { if (a === b) return true; if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false; const ka = Object.keys(a), kb = Object.keys(b); return ka.length === kb.length && ka.every(k => same(a[k], b[k])); }; // so sánh không phụ thuộc thứ tự khóa
 export function mergeMap(older = {}, newer = {}) {
   const out = { ...older };
-  for (const [k, v] of Object.entries(newer)) out[k] = v && typeof v === 'object' && older[k] && typeof older[k] === 'object' ? { ...older[k], ...v } : v;
+  for (const [k, v] of Object.entries(newer)) {
+    const o = older[k];
+    if (!(v && typeof v === 'object' && o && typeof o === 'object')) { out[k] = v; continue; }
+    out[k] = (o.ut || 0) > (v.ut || 0) ? { ...v, ...o } : { ...o, ...v }; // mục có ut (lúc sửa mục đó) lớn hơn thắng, kể cả khi nằm ở bản cũ hơn
+  }
   return out;
 }
 

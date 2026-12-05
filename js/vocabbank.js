@@ -1,7 +1,7 @@
 // Mục “Từ vựng” trong Ôn tập: kho từ vựng đầy đủ (nhập nhiều từ bằng cú pháp, sửa, nhóm, xuất ra) và bài tập từ vựng
 // (trắc nghiệm 4 ý hoặc gõ từ, chọn khi làm bài). Dùng chung bộ “wwords” với Từ vựng của Thế giới nên từ tra khi đọc bài cũng nằm trong kho này.
 // Cú pháp nhập (mỗi từ một dòng, các cột cách nhau bằng dấu | hoặc Tab):
-//   từ | phiên âm | nghĩa | câu ví dụ = nghĩa câu | ghi chú   (chỉ cần “từ | nghĩa” cũng được; nghĩa câu ví dụ viết sau “ = ”)
+//   từ | phiên âm | nghĩa | câu ví dụ | ghi chú   (chỉ cần “từ | nghĩa” cũng được; muốn kèm nghĩa câu ví dụ thì viết sau câu, cách bằng “ = ”)
 //   @mục: Tên mục lớn                                    (mục lớn chứa nhiều nhóm; các nhóm phía dưới thuộc mục đó)
 //   # Tên nhóm   hoặc   @nhóm: Tên nhóm                  (các từ phía dưới thuộc nhóm đó)
 //   Dòng “T: từ | phiên âm | nghĩa” của bài tập cũ cũng nhập được.
@@ -349,7 +349,7 @@ function drawImport() {
   root.innerHTML = `${nav('import')}
     <div class="qcard">
       <details class="help"><summary>📖 Cú pháp nhập từ</summary><pre class="mono nw-syn">${esc(SYN)}</pre>
-        <p>Mỗi từ một dòng, các cột: <b>từ | phiên âm | nghĩa | câu ví dụ = nghĩa câu | ghi chú</b>, cách nhau bằng dấu | hoặc Tab (dán thẳng từ Excel, Google Sheets, Quizlet đều được). Chỉ cần <b>từ | nghĩa</b> cũng được: khi đó phiên âm để trống. Nghĩa của câu ví dụ viết ngay sau câu, cách bằng “ = ” (có dấu cách hai bên).</p>
+        <p>Mỗi từ một dòng, các cột: <b>từ | phiên âm | nghĩa | câu ví dụ | ghi chú</b>, cách nhau bằng dấu | hoặc Tab (dán thẳng từ Excel, Google Sheets, Quizlet đều được). Chỉ cần <b>từ | nghĩa</b> cũng được: khi đó phiên âm để trống. Câu ví dụ và ghi chú có thể bỏ trống. Muốn kèm nghĩa của câu ví dụ (không bắt buộc) thì viết ngay sau câu, cách bằng “ = ” (có dấu cách hai bên).</p>
         <p>Dòng “<b class="gt">@mục: Tên mục</b>” mở một <b>mục lớn</b>; các nhóm phía dưới thuộc mục đó. Dòng bắt đầu bằng “<b># </b>” (hoặc “@nhóm:”) là tên nhóm cho các từ bên dưới. Nghĩa có nhiều cách hiểu thì cách nhau bằng dấu ; để bài tập gõ từ nhận cả hai. Dòng “T: …” của bài tập cũ cũng nhập được.</p></details>
       <details class="help"><summary>🤖 Nhờ AI lập danh sách từ (prompt)</summary>
         <div class="row"><label class="dim grow">Chủ đề<input id="vpTopic" type="text" placeholder="đồ ăn, du lịch, công việc… (để trống: AI tự chọn)"></label><label class="dim">Số từ <input id="vpN" type="number" min="5" max="100" value="20" style="width:76px"></label><label class="dim">Trình độ <input id="vpLv" type="text" placeholder="HSK2, N4, A2…" style="width:110px"></label></div>

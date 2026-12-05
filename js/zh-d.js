@@ -2520,4 +2520,7 @@ export default {
   "— No course": "— 不属于任何课程",
   "Every item has a course ✓": "所有项目都已指定课程 ✓",
   "Assigned a course to {1:item|items}": "已为 {1} 个项目指定课程",
+  "{1}/{2} cards learned": "已掌握 {1}/{2} 张卡片",
+  "{1:card|cards} due": "{1} 张卡片待复习",
+  "{1:card|cards} not started": "{1} 张卡片未学",
 }

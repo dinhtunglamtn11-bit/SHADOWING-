@@ -28,7 +28,8 @@ const lkey = (name, cname) => cm.lessonKey(lname(name, cname));
 
 function gather(lang, crs) {
   const cname = cm.courseName(crs), L = new Map(); let ord = 0;
-  const row = (k, name) => { if (!L.has(k)) L.set(k, { k, name: k ? lname(name, cname) : '', ord: 1e6, folder: '', items: 0, sets: 0, tests: 0, kho: new Map(), deck: new Map(), hw: new Map() }); return L.get(k); };
+  const row = (k, name) => { if (!L.has(k)) L.set(k, { k, name: k ? lname(name, cname) : '', ord: 1e6, folder: '', items: 0, sets: 0, tests: 0, kho: new Map(), deck: new Map(), hw: new Map(), cards: new Map(), weak: 0 }); return L.get(k); };
+  const putCards = (r, list) => { for (const c of list) r.cards.set(c.id, c); return list.length; }; // thẻ của bài (để tính tiến độ, không đếm trùng)
   const add = (m, key, val, n = 1) => { const x = m.get(key) || { ...val, n: 0 }; x.n += n; m.set(key, x); };
   // 1. thư mục con của khóa ở Thư viện
   const items = store.list('items').filter(x => lgOf(x) === lang), sets = store.list('sets'), tests = store.list('tests');
@@ -43,15 +44,16 @@ function gather(lang, crs) {
   for (const w of store.list('wwords')) {
     if (lgOf(w) !== lang || !w.cat || cm.courseOf('vcat', w.cat, lang) !== crs) continue;
     const ck = lkey(w.cat, cname), g = ck ? '' : (w.group || ''), k = ck || lkey(g, cname);
-    add(row(k, ck ? w.cat : g).kho, w.cat + '\u0001' + g, { cat: w.cat, group: g, label: g ? `${w.cat} › ${g}` : w.cat });
+    const r = row(k, ck ? w.cat : g); add(r.kho, w.cat + '\u0001' + g, { cat: w.cat, group: g, label: g ? `${w.cat} › ${g}` : w.cat });
+    if ((w.bad || 0) > 0 && (w.bad || 0) * 2 >= (w.ok || 0)) r.weak++; // “từ hay sai”: cùng cách tính với Kho từ vựng
   }
   // 3. Sổ thẻ: thư mục thẻ thuộc khóa; thư mục trùng tên khóa thì chia bài theo nhóm con
   const cs = cards.allCards(lang);
   for (const t of decks.list(lang).filter(d => !d.depth && cm.courseOf('deck', d.id, lang) === crs)) {
     const tk = lkey(t.n, cname);
-    if (tk) { const n = cs.filter(c => decks.matches(c, t.id)).length; add(row(tk, t.n).deck, t.id, { id: t.id, label: t.n }, n); continue; }
-    const own = cs.filter(c => c.deck === t.id).length; if (own) add(row('', '').deck, t.id + ':own', { id: t.id, label: t.n }, own);
-    for (const s of decks.list(lang).filter(d => d.depth && d.p === t.id)) add(row(lkey(s.n, cname), s.n).deck, s.id, { id: s.id, label: `${t.n} › ${s.n}` }, cs.filter(c => c.deck === s.id).length);
+    if (tk) { const r = row(tk, t.n); add(r.deck, t.id, { id: t.id, label: t.n }, putCards(r, cs.filter(c => decks.matches(c, t.id)))); continue; }
+    const own = cs.filter(c => c.deck === t.id); if (own.length) add(root.deck, t.id + ':own', { id: t.id, label: t.n }, putCards(root, own));
+    for (const s of decks.list(lang).filter(d => d.depth && d.p === t.id)) { const r = row(lkey(s.n, cname), s.n); add(r.deck, s.id, { id: s.id, label: `${t.n} › ${s.n}` }, putCards(r, cs.filter(c => c.deck === s.id))); }
   }
   // 4. Viết chữ: cấp thuộc khóa; cấp trùng tên khóa thì chia bài theo chương
   for (const h of store.list('hwwords')) {
@@ -70,6 +72,14 @@ function gather(lang, crs) {
 const chip = (go, ic, text, title = '') => `<button type="button" class="btn crs-chip" data-go="${esc(go)}" title="${esc(title)}">${ic} ${text}</button>`;
 // một bài có nhiều ô cùng loại (ví dụ nhóm “Bai 1” và “Lesson 1”): ghi kèm tên để phân biệt
 const tag = (list, x) => (list.length > 1 ? ` <span class="dim">(<span class="gt">${esc(x.label.split(' › ').pop())}</span>)</span>` : '');
+// tiến độ: thẻ nhớ được từ 21 ngày trở lên coi là “đã thuộc”; thẻ đã học mà tới hạn là “đến hạn ôn”
+const KNOWN = 21;
+function prog(cs, weak, big = false) {
+  const n = cs.length; if (!n && !weak) return '';
+  const now = Date.now(), known = cs.filter(c => (c.interval || 0) >= KNOWN).length, due = cs.filter(c => c.last && c.due <= now).length, fresh = cs.filter(c => !c.last).length, pct = n ? Math.round(known * 100 / n) : 0;
+  const parts = [n ? `<span>${known}/${n} thẻ đã thuộc</span>` : '', due ? `<b class="crs-warn">${due} thẻ đến hạn ôn</b>` : '', fresh ? `<span>${fresh} thẻ chưa học</span>` : '', weak ? `<b class="crs-warn">${weak} từ hay sai</b>` : ''].filter(Boolean);
+  return `<div class="crs-prog ${big ? 'big' : ''}">${n ? `<span class="crs-pbar" title="${pct}%"><i style="width:${pct}%"></i></span>` : ''}<span class="dim">${parts.join(' · ')}</span></div>`;
+}
 const miss = (ic, text) => `<span class="crs-miss" title="${esc(text)}">${ic} —</span>`;
 let dlg = null;
 export function openCourse(lang = getLang(), crs = '') {
@@ -79,9 +89,10 @@ export function openCourse(lang = getLang(), crs = '') {
     const g = crs ? gather(lang, crs) : null;
     const body = !crs ? `<div class="dim">Chưa có khóa học. Vào Thư viện → 🎓 Bài học, tạo một thư mục ở ngoài cùng (ví dụ “HSK1”): mỗi thư mục ngoài cùng là một khóa học. Trong đó tạo thư mục con cho từng bài (“Bài 1”, “Bài 2”…).</div>`
       : `<div class="dim">Mỗi dòng là một bài. App ghép theo tên: thư mục “Bài 1” ở Thư viện, nhóm “Bài 1” trong Kho, nhóm con thẻ “Bài 1” và chương “Bài 1” ở Viết chữ là cùng một bài. Chạm một ô để mở đúng chỗ đó; ô “—” là phần bài này chưa có.</div>
+        ${(() => { const all = new Map(); let wk = 0; g.rows.forEach(r => { r.cards.forEach((c, id) => all.set(id, c)); wk += r.weak; }); const p = prog([...all.values()], wk, true); return p ? `<div class="row crs-sum"><b>📈 Cả khóa</b>${p}</div>` : ''; })()}
         ${g.rows.length ? g.rows.map(r => {
           const kho = [...r.kho.values()], dk = [...r.deck.values()], hw = [...r.hw.values()], khoN = kho.reduce((s, x) => s + x.n, 0), lesson = r.items + r.sets + r.tests;
-          return `<div class="dup-row crs-row"><b>${r.k ? `📑 <span class="gt">${esc(r.name)}</span>` : `🎓 Chung của khóa <span class="gt">${esc(g.cname)}</span>`}</b><div class="crs-chips">
+          return `<div class="dup-row crs-row"><b>${r.k ? `📑 <span class="gt">${esc(r.name)}</span>` : `🎓 Chung của khóa <span class="gt">${esc(g.cname)}</span>`}</b>${prog([...r.cards.values()], r.weak)}<div class="crs-chips">
             ${r.folder && (lesson || r.k) ? chip('lesson|' + r.folder, '📁', [r.items && `${r.items} bài`, r.sets && `${r.sets} bộ bài tập`, r.tests && `${r.tests} kiểm tra`].filter(Boolean).join(' · ') || 'thư mục trống', 'Mở thư mục bài học') : r.k ? miss('📁', 'Chưa có thư mục bài học cùng tên trong Thư viện') : ''}
             ${kho.length ? kho.map(x => chip(`bank|${encodeURIComponent(x.cat)}|${encodeURIComponent(x.group)}`, '🔠', `${x.n} từ` + tag(kho, x), 'Kho từ vựng: ' + x.label)).join('') : r.k ? miss('🔠', 'Chưa có từ trong Kho cho bài này') : ''}
             ${dk.length ? dk.map(x => chip('deck|' + x.id, '📒', `${x.n} thẻ` + tag(dk, x), 'Sổ thẻ: ' + x.label)).join('') : khoN ? `<button type="button" class="btn crs-chip crs-make" data-mk="${esc(r.k)}" title="Tạo thẻ cho các từ của bài này, xếp theo mục lớn / nhóm">📒 Làm thẻ cho ${khoN} từ</button>` : r.k ? miss('📒', 'Chưa có thư mục thẻ cho bài này') : ''}

@@ -25,16 +25,18 @@ export function set(kind, id, lang, patch) {
   if (kind === 'deck') {
     const all = deckAll(); if (!all[id]) return;
     const p = { ...patch }; if ('course' in p) { p.c = p.course; delete p.course; }
-    store.put('prefs', 'decks', { d: { ...all, [id]: { ...all[id], ...p } } }); return;
+    store.put('prefs', 'decks', { d: { ...all, [id]: { ...all[id], ...p, ut: Date.now() } } }); return;
   }
   const k = mkey(kind, lang, id), all = metaAll();
-  store.put('prefs', PREF, { m: { ...all, [k]: { ...all[k], ...patch } } });
+  store.put('prefs', PREF, { m: { ...all, [k]: { ...all[k], ...patch, ut: Date.now() } } }); // ut: lúc sửa mục này, để khi gộp hai máy thì mục sửa sau thắng
 }
 // đổi tên mục lớn / nhóm / cấp: mang theo màu, biểu tượng, khóa học, ghim
 export function rename(kind, lang, from, to) {
   if (DOC[kind] || kind === 'deck' || from === to) return;
   const all = metaAll(), a = all[mkey(kind, lang, from)]; if (!a) return;
-  const m = { ...all, [mkey(kind, lang, to)]: { ...a, ...all[mkey(kind, lang, to)] } }; delete m[mkey(kind, lang, from)];
+  // tên cũ: không xóa hẳn mà để trống các trường (kèm thời điểm), để máy khác chưa đồng bộ không làm tên cũ hiện lại màu / khóa
+  const blank = Object.fromEntries(Object.keys(a).map(f => [f, typeof a[f] === 'number' ? 0 : typeof a[f] === 'boolean' ? false : ''])), now = Date.now();
+  const m = { ...all, [mkey(kind, lang, to)]: { ...a, ...all[mkey(kind, lang, to)], ut: now }, [mkey(kind, lang, from)]: { ...blank, ut: now } };
   store.put('prefs', PREF, { m });
 }
 

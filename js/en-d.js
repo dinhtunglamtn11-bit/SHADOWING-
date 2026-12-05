@@ -2522,4 +2522,7 @@ export default {
   "— Không thuộc khóa nào": "— No course",
   "Không còn mục nào chưa có khóa ✓": "Every item has a course ✓",
   "Đã gán khóa cho {} mục": "Assigned a course to {1:item|items}",
+  "{}/{} thẻ đã thuộc": "{1}/{2} cards learned",
+  "{} thẻ đến hạn ôn": "{1:card|cards} due",
+  "{} thẻ chưa học": "{1:card|cards} not started",
 }

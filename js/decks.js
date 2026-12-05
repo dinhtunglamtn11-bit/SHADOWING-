@@ -6,7 +6,7 @@ import { esc, uid, tickNew } from './util.js';
 import { byOrder } from './order.js';
 
 const all = () => store.get('prefs', 'decks')?.d || {};
-const save = (id, patch) => store.put('prefs', 'decks', { d: { ...all(), [id]: { ...all()[id], ...patch } } });
+const save = (id, patch) => store.put('prefs', 'decks', { d: { ...all(), [id]: { ...all()[id], ...patch, ut: Date.now() } } }); // ut: lúc sửa thư mục này (gộp khi đồng bộ: bản sửa sau thắng)
 
 
 export const exists = id => !!(id && all()[id] && !all()[id].del);
