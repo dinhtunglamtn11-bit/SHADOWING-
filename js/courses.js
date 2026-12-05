@@ -9,6 +9,7 @@ import * as tree from './tree.js';
 import * as decks from './decks.js';
 import * as cards from './cards.js';
 import * as cm from './cmeta.js';
+import * as wp from './wplace.js';
 
 const lgOf = x => x.lang || 'zh';
 const low = s => String(s || '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -41,7 +42,7 @@ function gather(lang, crs) {
   }
   const root = row('', ''); root.folder = crs; root.items += items.filter(x => x.folder === crs).length; root.sets += sets.filter(x => x.folder === crs).length; root.tests += tests.filter(x => x.folder === crs).length;
   // 2. Kho từ vựng: mục lớn thuộc khóa; mục lớn trùng tên khóa thì chia bài theo nhóm
-  for (const w of store.list('wwords')) {
+  for (const w of wp.views(store.list('wwords'))) { // từ ở nhiều chỗ: có mặt ở mọi mục / nhóm (bài) của nó
     if (lgOf(w) !== lang || !w.cat || cm.courseOf('vcat', w.cat, lang) !== crs) continue;
     const ck = lkey(w.cat, cname), g = ck ? '' : (w.group || ''), k = ck || lkey(g, cname);
     const r = row(k, ck ? w.cat : g); add(r.kho, w.cat + '\u0001' + g, { cat: w.cat, group: g, label: g ? `${w.cat} › ${g}` : w.cat });
@@ -96,7 +97,7 @@ async function act(e, lang, crs, redraw, before = () => {}) {
   const mk = e.target.closest('[data-mk]');
   if (mk) {
     const k = mk.dataset.mk, cname = cm.courseName(crs);
-    const ws = store.list('wwords').filter(w => lgOf(w) === lang && w.cat && cm.courseOf('vcat', w.cat, lang) === crs && (lkey(w.cat, cname) || lkey(w.group || '', cname)) === k);
+    const ws = wp.uniqById(wp.views(store.list('wwords')).filter(w => lgOf(w) === lang && w.cat && cm.courseOf('vcat', w.cat, lang) === crs && (lkey(w.cat, cname) || lkey(w.group || '', cname)) === k));
     (await import('./cardadd.js')).toDeckDialog(lang, ws, redraw); return true;
   }
   const b = e.target.closest('[data-go]'); if (!b) return false;
@@ -121,7 +122,7 @@ export function folderPanel(lang, fid) {
   if (crs === fid) {
     const all = new Map(); let wk = 0; g.rows.forEach(r => { r.cards.forEach((c, id) => all.set(id, c)); wk += r.weak; });
     const cnt = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x); if (k) m.set(k, (m.get(k) || 0) + 1); } return [...m].sort((a, b) => nat(a[0], b[0])); };
-    const ws = store.list('wwords').filter(w => lgOf(w) === lang && w.cat && cm.courseOf('vcat', w.cat, lang) === crs);
+    const ws = wp.catViews(store.list('wwords')).filter(w => lgOf(w) === lang && w.cat && cm.courseOf('vcat', w.cat, lang) === crs);
     const hws = store.list('hwwords').filter(h => lgOf(h) === lang && h.level && cm.courseOf('hwl', h.level, lang) === crs);
     const cs = cards.allCards(lang), dks = decks.list(lang).filter(d => !d.depth && cm.courseOf('deck', d.id, lang) === crs);
     const chips = [
@@ -179,7 +180,7 @@ function containers(lang) {
   const ws = store.list('wwords').filter(w => lgOf(w) === lang), hw = store.list('hwwords').filter(h => lgOf(h) === lang), cs = cards.allCards(lang), arts = store.list('articles');
   const by = (list, f) => { const m = new Map(); for (const x of list) { const k = f(x); if (k) m.set(k, (m.get(k) || 0) + 1); } return [...m].sort((a, b) => nat(a[0], b[0])); };
   return [
-    ['vcat', '🗃 Mục lớn (Kho từ vựng)', 'từ', by(ws, w => w.cat).map(([id, n]) => ({ id, name: id, n }))],
+    ['vcat', '🗃 Mục lớn (Kho từ vựng)', 'từ', by(wp.catViews(ws), w => w.cat).map(([id, n]) => ({ id, name: id, n }))],
     ['deck', '📇 Thư mục thẻ (Sổ thẻ)', 'thẻ', decks.list(lang).filter(d => !d.depth).map(d => ({ id: d.id, name: d.n, n: cs.filter(c => decks.matches(c, d.id)).length }))],
     ['hwl', '🪜 Cấp (Viết chữ)', 'chữ', by(hw, h => h.level).map(([id, n]) => ({ id, name: id, n }))],
     ['wfolders', '🗞 Chuyên mục (Thế giới)', 'bài', store.list('wfolders').filter(f => lgOf(f) === lang).map(f => ({ id: f.id, name: f.name, n: arts.filter(a => a.folder === f.id).length }))],

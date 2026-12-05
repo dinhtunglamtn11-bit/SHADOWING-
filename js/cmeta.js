@@ -5,6 +5,7 @@
 // Lưu: thư mục / chuyên mục lưu thẳng trong tài liệu; thư mục thẻ trong prefs/decks (c = khóa học); còn lại trong prefs/cmeta.
 import * as store from './store.js';
 import * as tree from './tree.js';
+import * as wp from './wplace.js';
 import { esc } from './util.js';
 import { pix } from './pixicons.js';
 import { COLORS, colorOf, vars as fvars } from './foldercolor.js';
@@ -133,7 +134,7 @@ export function lessonKey(name) {
 const uniqLesson = a => { const seen = new Set(); return uniq(a).filter(x => { const k = lessonKey(x); if (seen.has(k)) return false; seen.add(k); return true; }); }; // mỗi bài một tên (tên gặp trước được giữ)
 const nat = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
 export function names(lang, level) {
-  const lg = x => (x.lang || x.l || 'zh') === lang, ws = store.list('wwords').filter(lg), hw = store.list('hwwords').filter(lg);
+  const lg = x => (x.lang || x.l || 'zh') === lang, ws = wp.views(store.list('wwords').filter(lg)), hw = store.list('hwwords').filter(lg);
   const dk = Object.values(store.get('prefs', 'decks')?.d || {}).filter(x => !x.del && x.l === lang), top = courses(lang);
   if (level === 'top') return uniq([...top.map(c => c.name), ...ws.map(w => w.cat), ...dk.filter(x => !x.p).map(x => x.n), ...hw.map(h => h.level)]).slice(0, 60);
   const f = filter(lang), lessons = (f ? [f] : top.map(c => c.id)).flatMap(id => tree.childrenOf(id, lang).map(x => x.name));

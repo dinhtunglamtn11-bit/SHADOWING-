@@ -5,6 +5,7 @@ import * as store from './store.js';
 import * as cards from './cards.js';
 import * as decks from './decks.js';
 import * as cm from './cmeta.js';
+import * as wp from './wplace.js';
 
 const DAY = 864e5;
 const HAN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
@@ -74,7 +75,7 @@ export function record(results) {
 export function linkWords(lang, link) {
   if (!link) return [];
   const ws = link.w || [], cs = link.c || [], out = new Map();
-  if (ws.length) for (const w of bankWords(lang)) if (ws.some(k => k.startsWith('c:') ? (w.cat || '') === decodeURIComponent(k.slice(2)) : pairKey(w) === k.slice(2))) out.set(w.word, w);
+  if (ws.length) for (const w of bankWords(lang)) { const ps = wp.placesOf(w); if (ws.some(k => k.startsWith('c:') ? ps.some(p => p.cat === decodeURIComponent(k.slice(2))) : ps.some(p => pairKey(p) === k.slice(2)))) out.set(w.word, w); } // từ ở nhiều chỗ: khớp chỗ nào cũng được
   if (cs.length) for (const w of cardWords(lang)) if (!out.has(w.word) && cs.some(id => inDeck(w, id))) out.set(w.word, w); // trùng chữ với Kho: giữ bản trong Kho
   return [...out.values()];
 }
@@ -89,7 +90,7 @@ export const linkLabel = link => [
 export function courseWords(lang, cid) {
   if (!cid) return [];
   const out = new Map();
-  for (const w of bankWords(lang)) if (w.cat && cm.courseOf('vcat', w.cat, lang) === cid) out.set(w.word, w);
+  for (const w of bankWords(lang)) if (wp.placesOf(w).some(p => p.cat && cm.courseOf('vcat', p.cat, lang) === cid)) out.set(w.word, w);
   for (const w of cardWords(lang)) if (!out.has(w.word) && w.deck && cm.courseOf('deck', w.deck, lang) === cid) out.set(w.word, w);
   return [...out.values()];
 }

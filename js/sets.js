@@ -20,6 +20,7 @@ import { plain } from './richtext.js';
 import { runQuiz } from './exrun.js';
 import { KIND_ORDER, setPrompt, promptPanel } from './exprompts.js';
 import * as vp from './vpool.js';
+import * as wp from './wplace.js';
 import * as decks from './decks.js';
 
 export { parseSet, build };
@@ -183,12 +184,12 @@ function linkDialog(fid, lang) {
   let dlg = $('#xlDlg');
   if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'xlDlg'; dlg.className = 'xldlg'; document.body.appendChild(dlg); dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); }
   const f = store.get('folders', fid) || {}, lk = f.vlink || {}, onW = new Set(lk.w || []), onC = new Set(lk.c || []), n0 = lk.n ?? 20;
-  const bw = vp.bankWords(lang), cw = vp.cardWords(lang), enc = encodeURIComponent;
+  const bw = wp.views(vp.bankWords(lang)), cw = vp.cardWords(lang), enc = encodeURIComponent; // từ ở nhiều chỗ: có mặt ở mọi mục / nhóm của nó
   const row = (kind, v, label, cnt, depth, on, tail = '') => `<label class="xlrow" style="padding-left:${6 + depth * 18}px"><input type="checkbox" data-k="${kind}" value="${esc(v)}" ${on ? 'checked' : ''}> <span class="${label.includes('<i>') ? '' : 'gt'}">${label}</span>${tail} <small class="dim">(${cnt})</small></label>`;
   const grpRows = (ws, depth) => [...new Map(ws.map(w => [vp.pairKey(w), w])).values()].sort((a, b) => (!a.group) - (!b.group) || (a.group || '').localeCompare(b.group || ''))
     .map(w => { const k = 'g:' + vp.pairKey(w); return row('w', k, '🔖 ' + (w.group ? esc(w.group) : '<i>Chưa phân nhóm</i>'), ws.filter(x => vp.pairKey(x) === vp.pairKey(w)).length, depth, onW.has(k)); }).join('');
   const cats = [...new Set(bw.map(w => w.cat || '').filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  const bankHtml = cats.map(c => { const ws = bw.filter(w => w.cat === c); return row('w', 'c:' + enc(c), '🗃 ' + esc(c), ws.length, 0, onW.has('c:' + enc(c)), ' <i class="dim">(cả mục)</i>') + grpRows(ws, 1); }).join('') + grpRows(bw.filter(w => !w.cat), 0);
+  const bankHtml = cats.map(c => { const ws = bw.filter(w => w.cat === c); return row('w', 'c:' + enc(c), '🗃 ' + esc(c), wp.nIds(ws), 0, onW.has('c:' + enc(c)), ' <i class="dim">(cả mục)</i>') + grpRows(ws, 1); }).join('') + grpRows(bw.filter(w => !w.cat), 0);
   const deckHtml = [...decks.list(lang).map(d => ({ id: d.id, n: '📇 ' + esc(d.n), depth: d.depth, k: cw.filter(w => vp.inDeck(w, d.id)).length })), { id: '_none', n: '<i>Thẻ chưa xếp thư mục</i>', depth: 0, k: cw.filter(w => !w.deck).length }]
     .filter(d => d.k).map(d => row('c', d.id, d.n, d.k, d.depth, onC.has(d.id))).join('');
   dlg.innerHTML = `<div class="xfbox"><b>🔗 Nối với từ vựng: <span class="gt">${esc(f.name || '')}</span></b>

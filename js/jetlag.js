@@ -4,6 +4,7 @@
 import { $, $$, esc, getLang, langInfo, toast, bus, vnDate } from './util.js';
 import { uiLang } from './i18n.js';
 import * as store from './store.js';
+import * as wp from './wplace.js';
 import * as decks from './decks.js';
 import * as cards from './cards.js';
 import * as sfx from './sfx.js';
@@ -37,9 +38,9 @@ const NOGRP = () => L('Chưa xếp nhóm', 'No group');
 function sourceList(src, lang) {
   const now = Date.now();
   // Kho từ vựng: mục lớn (cat) chứa nhóm (group). Khóa nhóm = “mục␁nhóm” khi có mục, để hai nhóm trùng tên ở hai mục không bị gộp.
-  if (src === 'w') return store.list('wwords').filter(x => (x.lang || 'zh') === lang && !x.deleted && x.word && x.meaning).map(x => ({
+  if (src === 'w') return wp.views(store.list('wwords').filter(x => (x.lang || 'zh') === lang && !x.deleted && x.word && x.meaning)).map(x => ({ // từ ở nhiều chỗ: một dòng cho mỗi chỗ (cùng ref), poolOf bỏ trùng theo chữ
     id: 'w:' + x.id, ref: x.id, src, word: String(x.word).trim(), pron: x.pron || '', mean: String(x.meaning).trim(), cat: x.cat || '', grp: x.cat ? x.cat + CSEP + (x.group || '') : x.group || '', gl: x.group || NOGRP(),
-    weak: (x.bad || 0) > 0 && (x.bad || 0) * 2 >= (x.ok || 0), created: x.created || 0, due: false, raw: x,
+    weak: (x.bad || 0) > 0 && (x.bad || 0) * 2 >= (x.ok || 0), created: x.created || 0, due: false, raw: store.get('wwords', x.id) || x,
   }));
   return cards.allCards(lang).filter(x => !x.deleted && x.front && Array.isArray(x.back) && [...String(x.front)].length <= 12).map(x => {
     const b = x.back.map(s => String(s || '').trim()).filter(Boolean);
@@ -219,7 +220,7 @@ function drawPrep() {
   sel.groups = (sel.groups || []).filter(g => gs.some(x => x.id === g));
   const pool = poolOf(sel, lang), enough = pool.length >= MIN_WORDS, today = vnDate();
   const fl = Math.min(o.fl, o.flMax), carryOk = o.locker.includes(o.carry) ? o.carry : '';
-  const cnt = g => all.filter(x => inSel(x, g, sel.src)).length;
+  const cnt = g => new Set(all.filter(x => inSel(x, g, sel.src)).map(x => x.ref)).size; // đếm từ, không đếm lặp khi một từ ở hai nhóm
   const F = [['all', L('Tất cả', 'All')], ['weak', L('Hay sai', 'Often wrong')], ['new', L('Mới 7 ngày', 'New (7 days)')], ...(sel.src === 'c' ? [['due', L('Đến hạn', 'Due')]] : [])];
   root.innerHTML = `<div class="jl-prep">
     <div class="jl-hero"><div class="jl-hplane">${plane()}</div><div class="jl-logo">JETLAG</div></div>

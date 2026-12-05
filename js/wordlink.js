@@ -24,7 +24,7 @@ export function ensure(lang, { word, pron = '', meaning = '', sentence = '' }) {
   if (old && !old.deleted) {
     const p = {}; if (!old.pron && pron) p.pron = pron; if (!old.meaning && meaning) p.meaning = meaning; if (!old.sentence && sentence) p.sentence = sentence;
     if (Object.keys(p).length) store.put('wwords', id, p);
-  } else store.put('wwords', id, { lang, word, pron, meaning, sentence, sentMean: '', note: '', group: '', cat: '', article: '', title: '', created: Date.now(), deleted: false, deletedAt: 0, purged: false });
+  } else store.put('wwords', id, { lang, word, pron, meaning, sentence, sentMean: '', note: '', group: '', cat: '', also: [], article: '', title: '', created: Date.now(), deleted: false, deletedAt: 0, purged: false });
   linkWord(lang, id);
   return id;
 }

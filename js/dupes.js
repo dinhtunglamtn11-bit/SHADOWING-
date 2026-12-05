@@ -10,6 +10,7 @@ import * as cards from './cards.js';
 import * as decks from './decks.js';
 import * as vp from './vpool.js';
 import * as wl from './wordlink.js';
+import * as wp from './wplace.js';
 import { fold, bestCard, mergeCards } from './cardadd.js';
 
 const fm = s => String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase().replace(/[.。!！?？;；,，]+$/u, '');
@@ -51,13 +52,14 @@ function keepCard(g, id) { const keep = g.items.find(c => c.id === id) || bestCa
 function keepKho(g, id) {
   const keep = g.items.find(w => w.id === id) || g.items[0], others = g.items.filter(w => w !== keep), p = {};
   for (const o of others) {
-    for (const f of ['pron', 'meaning', 'sentence', 'sentMean', 'note', 'group', 'cat']) if (!keep[f] && !p[f] && o[f]) p[f] = o[f];
+    for (const f of ['pron', 'meaning', 'sentence', 'sentMean', 'note']) if (!keep[f] && !p[f] && o[f]) p[f] = o[f]; // mục / nhóm: gộp chỗ bên dưới
     p.ok = (p.ok ?? keep.ok ?? 0) + (o.ok || 0); p.bad = (p.bad ?? keep.bad ?? 0) + (o.bad || 0); p.seen = Math.max(p.seen ?? keep.seen ?? 0, o.seen || 0);
     for (const c of store.list('cards')) if (c.wref === o.id) store.put('cards', c.id, { wref: keep.id }); // thẻ / từ Viết chữ đang trỏ về bản bỏ: chuyển sang bản giữ
     for (const h of store.list('hwwords')) if (h.wref === o.id) store.put('hwwords', h.id, { wref: keep.id });
     store.del('wwords', o.id);
   }
   if (Object.keys(p).length) store.put('wwords', keep.id, p);
+  for (const o of others) for (const pl of wp.placesOf(o)) if (pl.cat) wp.addPlace(keep.id, pl.cat, pl.group); // bản bỏ đang ở mục nào thì bản giữ cũng ở đó (một từ ở nhiều chỗ)
   return others.length;
 }
 function keepHw(g, id) { const others = g.items.filter(h => h.id !== id); others.forEach(h => store.del('hwwords', h.id)); return others.length; }
@@ -87,11 +89,12 @@ export async function openScanner() {
   const lang = getLang(), conv = lang === 'zh' ? await loadSimplifier().then(c => (c ? simp : null)) : null;
   let R = scan(lang, conv); const shown = { card: PAGE, mean: PAGE, kho: PAGE, hw: PAGE };
   const d = document.createElement('dialog'); d.className = 'fcl-dlg dup-dlg dup-scan';
-  const where = v => v.src === 'w' ? `🔠 Kho từ vựng${v.d.cat ? ' · 🗃 ' + esc(v.d.cat) : ''}${v.d.group ? ' · 🔖 ' + esc(v.d.group) : ''}`
+  const pls = w => wp.placesOf(w).filter(p => p.cat || p.group).map(p => ' · 🗃 ' + esc(wp.label(p))).join('');
+  const where = v => v.src === 'w' ? `🔠 Kho từ vựng${pls(v.d)}`
     : v.src === 'c' ? `📒 Thẻ${decks.nameOf(v.d.deck) ? ' · 📇 ' + esc(decks.nameOf(v.d.deck)) : ''}` : `🖊 Viết chữ · 🪜 ${esc(v.d.level || 'Không cấp')}${v.d.chapter ? ' · 📑 ' + esc(v.d.chapter) : ''}`;
   const item = (k, g, x) => {
     if (k === 'card') return { id: x.id, html: `<span class="gt">${esc((x.back || []).filter(Boolean).join(' · ')) || '—'}</span> <span class="dim">· ${decks.nameOf(x.deck) ? '📇 ' + esc(decks.nameOf(x.deck)) + ' · ' : ''}ôn ${x.reps || 0} lần${x.wref ? ' · 🔗 Kho' : ''}</span>` };
-    if (k === 'kho') return { id: x.id, html: `<b class="gt">${esc(x.word)}</b> <span class="gt">${esc(x.meaning || '—')}</span> <span class="dim">· ✓ ${x.ok || 0} ✗ ${x.bad || 0}${x.cat ? ' · 🗃 ' + esc(x.cat) : ''}${x.group ? ' · 🔖 ' + esc(x.group) : ''}</span>` };
+    if (k === 'kho') return { id: x.id, html: `<b class="gt">${esc(x.word)}</b> <span class="gt">${esc(x.meaning || '—')}</span> <span class="dim">· ✓ ${x.ok || 0} ✗ ${x.bad || 0}${pls(x)}</span>` };
     if (k === 'hw') return { id: x.id, html: `<span class="dim">🪜 ${esc(x.level || 'Không cấp')} · 📑 ${esc(x.chapter || 'Không chương')} ·</span> <span class="gt">${esc(x.meaning || '—')}</span>` };
     return { id: x.src + ':' + x.id, html: `<span class="dim">${where(x)}:</span> <span class="gt">${esc(x.meaning)}</span>`, mean: x.meaning };
   };
