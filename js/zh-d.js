@@ -2541,4 +2541,8 @@ export default {
   "JETLAG sounds": "JETLAG 音效",
   "Airport intro screen": "机场开场画面",
   "Each level is multiplied by the overall volume above: 100% is as loud as the overall volume, 0% silences that sound. Each music list below also has its own volume slider. These levels sync across your devices when you're signed in.": "每项音量都会乘以上方的总音量：100% 与总音量一样大，0% 则让该项完全静音。下方每个音乐列表也有自己的音量滑块。登录后，这些设置会在各设备间同步。",
+  "Clear filters, show all": "清除筛选，显示全部",
+  "Add straight to a course": "直接加入课程",
+  "＋ New course…": "＋ 新建课程…",
+  "Don't add to a course": "不加入课程"
 }

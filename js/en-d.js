@@ -2544,4 +2544,8 @@ export default {
   "Tiếng JETLAG": "JETLAG sounds",
   "Màn chờ sân bay": "Airport intro screen",
   "Mỗi mục nhân với âm lượng chung ở trên: 100% là to bằng âm lượng chung, 0% là im hẳn mục đó. Mỗi danh sách nhạc bên dưới cũng có thanh âm lượng riêng. Các mức này được đồng bộ giữa các máy khi đã đăng nhập.": "Each level is multiplied by the overall volume above: 100% is as loud as the overall volume, 0% silences that sound. Each music list below also has its own volume slider. These levels sync across your devices when you're signed in.",
+  "Bỏ lọc, hiện tất cả": "Clear filters, show all",
+  "Gắn thẳng vào khóa học": "Add straight to a course",
+  "Không gắn khóa nào": "Don't add to a course",
+  "＋ Tạo khóa học mới…": "＋ New course…"
 }
