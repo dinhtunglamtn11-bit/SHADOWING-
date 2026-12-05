@@ -2388,3 +2388,9 @@ body[data-view="review"]:has(.jl-root) :is(#lameEdge, .lameBubble, .lameFly, .la
 .wvrow .ci > .vc-meta > span { white-space: nowrap; }
 .wvrow .ci > .vc-meta > .vc-chip { max-width: 100%; }
 .wvrow .ci > .vc-sm { white-space: normal; overflow: visible; }
+/* Chọn nhiều: chạm tiêu đề mục / nhóm để chọn cả nhóm, ô dán danh sách từ (v330) */
+.wvl .vc-hk{font-size:1.1em;margin-right:2px}
+.wvl .vc-ch:has(.vc-hk),.wvl .vc-gh:has(.vc-hk){cursor:pointer;user-select:none}
+.vc-pkpaste{display:flex;flex-direction:column;gap:6px}
+.vc-pkpaste textarea{width:100%;box-sizing:border-box;min-height:84px}
+.vc-pickbar select{max-width:100%}
