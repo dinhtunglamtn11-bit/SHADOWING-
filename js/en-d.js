@@ -2564,5 +2564,11 @@ export default {
   "▲ Ẩn từ": "▲ Hide words",
   "Ẩn từ": "Hide words",
   "Bỏ khỏi danh sách": "Remove from list",
-  "Đợt nhập gần đây": "Recent imports"
+  "Đợt nhập gần đây": "Recent imports",
+  "Cho {#} từ đang lọc:": "For the {1} filtered words:",
+  "Chỗ của {#} từ đã ở mục / nhóm khác:": "Place of the {1} words already in another category / group:",
+  "↺ Theo lựa chọn chung ({#} từ đang chọn riêng)": "↺ Use the general choice ({1} words set individually)",
+  "(đang lẫn: mỗi từ chọn khác nhau)": "(mixed: words have different choices)",
+  "Nút đang áp dụng hiện màu cam, có dấu ✓.": "The active button is orange with a ✓.",
+  "Bỏ các lựa chọn riêng của từng từ": "Clear the choices made for individual words"
 }

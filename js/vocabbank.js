@@ -600,24 +600,34 @@ function drawImport() {
     const box = $('#viDups'), ds = dupsOf(lastWs); if (!box) return;
     if (!ds.length) { box.innerHTML = ''; return; }
     if (!DF[dupF]) dupF = 'all';
-    const sh = ds.filter(DF[dupF][1]), list = sh.slice(0, dupN), own = [...dec.keys()].filter(k => ds.some(d => d.k === k)).length;
+    const sh = ds.filter(DF[dupF][1]), list = sh.slice(0, dupN);
     box.innerHTML = `<details class="vi-dupbox" ${dupOpen ? 'open' : ''}><summary>🔍 Xem từng từ trùng (${ds.length}) và tự chọn giữ, nối hay thay</summary>
-      <div class="dim">Mỗi từ chỉ có một bản trong Kho, nên với từ trùng bạn chọn: <b>giữ bản cũ và nối nghĩa mới</b>, <b>thay bằng bản mới</b>, hoặc <b>giữ nguyên bản cũ</b>. Không chọn thì theo lựa chọn chung ở trên.${own ? ` Đang có ${own} từ bạn chọn riêng.` : ''}</div>
+      <div class="dim">Mỗi từ chỉ có một bản trong Kho, nên với từ trùng bạn chọn: <b>giữ bản cũ và nối nghĩa mới</b>, <b>thay bằng bản mới</b>, hoặc <b>giữ nguyên bản cũ</b>. Không chọn thì theo lựa chọn chung ở trên. <span>Nút đang áp dụng hiện màu cam, có dấu ✓.</span></div>
       <div class="seg" id="viDf">${Object.entries(DF).map(([v, [t, f]]) => { const n = ds.filter(f).length; return n || v === 'all' ? `<button data-f="${v}" class="${dupF === v ? 'on' : ''}">${t} (${n})</button>` : ''; }).join('')}</div>
-      <div class="row vi-dbulk"><span class="dim">Cho ${sh.length} từ đang lọc:</span><button class="btn" data-bulk="fill">Giữ cũ + nối nghĩa</button><button class="btn" data-bulk="over">Thay bằng bản mới</button><button class="btn" data-bulk="skip">Giữ nguyên bản cũ</button>${own ? '<button class="btn" data-bulk="reset">↺ Theo lựa chọn chung</button>' : ''}</div>
-      ${sh.some(d => d.diffCat || d.diffGrp) ? `<div class="row vi-dbulk"><span class="dim">Chỗ của từ đã ở mục / nhóm khác:</span>${PLC.map(([v, t]) => `<button class="btn" data-bpl="${v}">${t}</button>`).join('')}</div>` : ''}
+      <div id="viDbulk"></div>
       <div class="vi-dups">${list.map(dupRow).join('')}</div>
       ${sh.length > list.length ? `<div class="row c"><button class="btn" id="viDMore">▼ Hiện thêm (còn ${sh.length - list.length})</button></div>` : ''}</details>`;
     const dt = $('.vi-dupbox', box); dt.addEventListener('toggle', () => { dupOpen = dt.open; });
     $$('#viDf button', box).forEach(b => { b.onclick = () => { dupF = b.dataset.f; dupN = 60; drawDups(); }; });
     $('#viDMore', box)?.addEventListener('click', () => { dupN += 100; drawDups(); });
-    $$('[data-bulk]', box).forEach(b => { b.onclick = () => { const a = b.dataset.bulk; for (const d of sh) { if (a === 'reset') dec.delete(d.k); else dec.set(d.k, { ...dec.get(d.k), act: a }); } refresh(); }; });
-    $$('[data-bpl]', box).forEach(b => { b.onclick = () => { for (const d of sh) if (d.diffCat || d.diffGrp) dec.set(d.k, { ...dec.get(d.k), place: b.dataset.bpl }); refresh(); }; });
-    wireRows();
+    drawBulk(); wireRows();
+  }
+  // hai hàng nút chọn hàng loạt: vẽ lại riêng mỗi khi đổi lựa chọn (kể cả đổi ô chọn của một từ), để nút sáng luôn đúng
+  function drawBulk() {
+    const el = $('#viDbulk'); if (!el) return;
+    const ds = dupsOf(lastWs), sh = ds.filter((DF[dupF] || DF.all)[1]), own = [...dec.keys()].filter(k => ds.some(d => d.k === k)).length;
+    const plSh = sh.filter(d => (d.diffCat || d.diffGrp) && d.act !== 'skip'); // chỉ từ còn được nhập mới cần chọn chỗ
+    // nút đang áp cho MỌI từ đang lọc thì tô sáng; các từ chọn khác nhau thì không nút nào sáng, ghi “đang lẫn”
+    const onBtn = (k, v, t, on) => `<button class="btn${on ? ' on' : ''}" data-${k}="${v}" aria-pressed="${on}">${on ? '<span aria-hidden="true">✓ </span>' : ''}${t}</button>`; // ✓ để riêng: chữ trên nút vẫn khớp bản dịch
+    const mixNote = vs => (new Set(vs).size > 1 ? '<span class="dim vi-mix">(đang lẫn: mỗi từ chọn khác nhau)</span>' : '');
+    el.innerHTML = `<div class="row vi-dbulk"><span class="dim">Cho ${sh.length} từ đang lọc:</span>${[['fill', 'Giữ cũ + nối nghĩa'], ['over', 'Thay bằng bản mới'], ['skip', 'Giữ nguyên bản cũ']].map(([v, t]) => onBtn('bulk', v, t, sh.length && sh.every(d => d.act === v))).join('')}${mixNote(sh.map(d => d.act))}${own ? `<button class="btn" data-bulk="reset" title="Bỏ các lựa chọn riêng của từng từ">↺ Theo lựa chọn chung (${own} từ đang chọn riêng)</button>` : ''}</div>
+      ${plSh.length ? `<div class="row vi-dbulk"><span class="dim">Chỗ của ${plSh.length} từ đã ở mục / nhóm khác:</span>${PLC.map(([v, t]) => onBtn('bpl', v, t, plSh.every(d => d.pl === v))).join('')}${mixNote(plSh.map(d => d.pl))}</div>` : ''}`;
+    $$('[data-bulk]', el).forEach(b => { b.onclick = () => { const a = b.dataset.bulk; for (const d of sh) { if (a === 'reset') dec.delete(d.k); else dec.set(d.k, { ...dec.get(d.k), act: a }); } refresh(); }; });
+    $$('[data-bpl]', el).forEach(b => { b.onclick = () => { for (const d of sh) if (d.diffCat || d.diffGrp) dec.set(d.k, { ...dec.get(d.k), place: b.dataset.bpl }); refresh(); }; });
   }
   function wireRows() {
     $$('#viDups .vi-dup').forEach(row => {
-      const k = row.dataset.k, upd = () => { summary(); const d = dupsOf(lastWs).find(x => x.k === k); if (!d) return; const n = document.createElement('div'); n.innerHTML = dupRow(d); row.replaceWith(n.firstElementChild); wireRows(); };
+      const k = row.dataset.k, upd = () => { summary(); drawBulk(); const d = dupsOf(lastWs).find(x => x.k === k); if (!d) return; const n = document.createElement('div'); n.innerHTML = dupRow(d); row.replaceWith(n.firstElementChild); wireRows(); };
       const s = $('[data-act]', row); if (s) s.onchange = () => { dec.set(k, { ...dec.get(k), act: s.value }); upd(); };
       const c = $('[data-pl]', row); if (c) c.onchange = () => { dec.set(k, { ...dec.get(k), place: c.value }); upd(); };
     });

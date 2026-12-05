@@ -2561,5 +2561,11 @@ export default {
   "▲ Hide words": "▲ 隐藏词语",
   "Hide words": "隐藏词语",
   "Remove from list": "从列表移除",
-  "Recent imports": "最近导入"
+  "Recent imports": "最近导入",
+  "For the {1} filtered words:": "对筛选出的 {1} 个词：",
+  "Place of the {1} words already in another category / group:": "已在其他大类 / 小组的 {1} 个词放在哪里：",
+  "↺ Use the general choice ({1} words set individually)": "↺ 按统一选择（{1} 个词已单独设置）",
+  "(mixed: words have different choices)": "（混合：各词选择不同）",
+  "The active button is orange with a ✓.": "正在使用的按钮为橙色并带 ✓。",
+  "Clear the choices made for individual words": "清除为单个词做的选择"
 }

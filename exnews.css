@@ -2490,6 +2490,8 @@ button.cm-icb.on, button.cm-icb.on:hover { outline: 3px solid var(--accent, #5ab
 .vi-dact { gap: 8px; align-items: center; flex-wrap: wrap; }
 .vi-dact select { max-width: 100%; min-width: 0; }
 .vi-dbulk { gap: 6px; align-items: center; flex-wrap: wrap; }
+.vi-dbulk .btn.on { background: #ff8f3a; color: #1b1430; border-color: #cc6a14; font-weight: 700; } /* lựa chọn đang áp */
+.vi-mix { font-style: italic; }
 /* Nhập từ: đợt nhập gần đây, hoàn tác cả đợt */
 .vi-bl { display: grid; gap: 8px; margin-top: 8px; }
 .vi-b { border: 1px solid rgba(255,255,255,.14); border-radius: 8px; padding: 8px 10px; display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
