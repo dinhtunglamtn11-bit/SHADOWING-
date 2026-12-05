@@ -2479,3 +2479,22 @@ button.cm-icb.on, button.cm-icb.on:hover { outline: 3px solid var(--accent, #5ab
 /* ô Khóa học trong Ôn tập: #rvBody label xếp dọc; thanh này cần nằm một hàng (nhãn · ô chọn · Cả khóa), xuống hàng khi hẹp */
 #rvBody .crs-bar { flex-direction: row; align-items: center; justify-content: flex-start; }
 #rvBody .crs-bar select { flex: 1 1 160px; max-width: 420px; min-height: 36px; height: auto; }
+/* Nhập từ: bảng xem từng từ trùng */
+.vi-dupbox { margin: 8px 0; }
+.vi-dupbox > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.vi-dups { display: grid; gap: 8px; margin-top: 8px; max-height: 60vh; overflow: auto; }
+.vi-dup { border: 1px solid rgba(255,255,255,.14); border-radius: 8px; padding: 8px 10px; display: grid; gap: 3px; min-width: 0; }
+.vi-dup .vi-dh b { font-size: 1.25em; }
+.vi-dl, .vi-dres { overflow-wrap: anywhere; min-width: 0; }
+.vi-dres { border-top: 1px dashed rgba(255,255,255,.14); padding-top: 4px; }
+.vi-dact { gap: 8px; align-items: center; flex-wrap: wrap; }
+.vi-dact select { max-width: 100%; min-width: 0; }
+.vi-dbulk { gap: 6px; align-items: center; flex-wrap: wrap; }
+/* Nhập từ: đợt nhập gần đây, hoàn tác cả đợt */
+.vi-bl { display: grid; gap: 8px; margin-top: 8px; }
+.vi-b { border: 1px solid rgba(255,255,255,.14); border-radius: 8px; padding: 8px 10px; display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.vi-b .row { gap: 6px; flex-wrap: wrap; }
+.vi-bdone { opacity: .6; }
+.vi-bw { max-height: 40vh; overflow: auto; display: grid; gap: 4px; }
+.vi-just { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vi-just > span { flex: 1 1 180px; min-width: 0; }

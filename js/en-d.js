@@ -2547,5 +2547,19 @@ export default {
   "Bỏ lọc, hiện tất cả": "Clear filters, show all",
   "Gắn thẳng vào khóa học": "Add straight to a course",
   "Không gắn khóa nào": "Don't add to a course",
-  "＋ Tạo khóa học mới…": "＋ New course…"
+  "＋ Tạo khóa học mới…": "＋ New course…",
+  "Chuyển các từ đã nằm ở mục khác sang mục mới (vẫn giữ nghĩa cũ)": "Move words already in another category to the new one (keep their old meanings)",
+  "Giữ bản cũ, nối thêm nghĩa mới": "Keep the old entry, add the new meaning",
+  "Thay bằng bản mới": "Replace with the new entry",
+  "Giữ nguyên bản cũ, bỏ bản mới": "Keep the old entry, drop the new one",
+  "Chuyển sang mục mới": "Move to the new category",
+  "Giữ cũ + nối nghĩa": "Keep old + add meaning",
+  "Giữ nguyên bản cũ": "Keep old entry",
+  "↺ Theo lựa chọn chung": "↺ Use the general choice",
+  "↩ Hoàn tác cả đợt": "↩ Undo the whole batch",
+  "Xem từ": "Show words",
+  "▲ Ẩn từ": "▲ Hide words",
+  "Ẩn từ": "Hide words",
+  "Bỏ khỏi danh sách": "Remove from list",
+  "Đợt nhập gần đây": "Recent imports"
 }

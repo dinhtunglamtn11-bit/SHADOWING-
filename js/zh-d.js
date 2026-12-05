@@ -2544,5 +2544,19 @@ export default {
   "Clear filters, show all": "清除筛选，显示全部",
   "Add straight to a course": "直接加入课程",
   "＋ New course…": "＋ 新建课程…",
-  "Don't add to a course": "不加入课程"
+  "Don't add to a course": "不加入课程",
+  "Move words already in another category to the new one (keep their old meanings)": "把已在其他大类的词移到新大类（保留原有释义）",
+  "Keep the old entry, add the new meaning": "保留旧条目，追加新释义",
+  "Replace with the new entry": "用新条目替换",
+  "Keep the old entry, drop the new one": "保留旧条目，舍弃新条目",
+  "Move to the new category": "移到新大类",
+  "Keep old + add meaning": "保留旧的 + 追加释义",
+  "Keep old entry": "保留旧条目",
+  "↺ Use the general choice": "↺ 按统一选择",
+  "↩ Undo the whole batch": "↩ 撤销整批导入",
+  "Show words": "查看词语",
+  "▲ Hide words": "▲ 隐藏词语",
+  "Hide words": "隐藏词语",
+  "Remove from list": "从列表移除",
+  "Recent imports": "最近导入"
 }
