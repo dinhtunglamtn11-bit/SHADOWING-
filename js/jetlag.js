@@ -10,6 +10,7 @@ import * as sfx from './sfx.js';
 import * as tracker from './tracker.js';
 import { say, voiceFor } from './tts.js';
 import * as D from './jetlag-data.js';
+import { record as recordWords } from './vpool.js';
 
 const L = (vi, en) => (uiLang === 'vi' ? vi : en);
 const N = a => L(a[0], a[1]);
@@ -52,11 +53,11 @@ function groupsOf(src, lang, list) {
   // Kho từ vựng: mỗi mục lớn một dòng (chọn = lấy cả mục), các nhóm của mục thụt vào bên dưới; nhóm không thuộc mục nào để sau cùng
   const out = [], by = s => [...new Set(s)].sort((a, b) => a.localeCompare(b));
   for (const c of by(list.map(x => x.cat).filter(Boolean))) {
-    out.push({ id: CMARK + c, n: '📂 ' + c, depth: 0, cat: true });
+    out.push({ id: CMARK + c, n: '🗃 ' + c, depth: 0, cat: true });
     const mine = list.filter(x => x.cat === c);
-    for (const g of by(mine.map(x => x.grp))) out.push({ id: g, n: mine.find(x => x.grp === g).gl, depth: 1 });
+    for (const g of by(mine.map(x => x.grp))) out.push({ id: g, n: '🔖 ' + mine.find(x => x.grp === g).gl, depth: 1 });
   }
-  for (const g of by(list.filter(x => !x.cat && x.grp).map(x => x.grp))) out.push({ id: g, n: g, depth: 0 });
+  for (const g of by(list.filter(x => !x.cat && x.grp).map(x => x.grp))) out.push({ id: g, n: '🔖 ' + g, depth: 0 });
   if (list.some(x => !x.cat && !x.grp)) out.push({ id: '', n: NOGRP(), depth: 0 });
   return out;
 }
@@ -583,7 +584,7 @@ function playStage(st, bonus = null) {
         q.w = liar;
       } else if (m === 'phan') {
         q.prompt = W(w, true);
-        q.opts = bins.map(b => ({ t: '🗃 ' + b.n, ok: b.g === w.grp, sys: true }));
+        q.opts = bins.map(b => ({ t: (w.src === 'c' ? '📒 ' : '🔖 ') + b.n, ok: b.g === w.grp, sys: true }));
       } else if (m === 'ghep') {
         const chars = getLang() === 'en' ? [...w.word.toLowerCase()] : [...w.word];
         const extraN = Math.min(9, chars.length + 3) - chars.length, extra = [];
@@ -809,11 +810,7 @@ function land(quit = false, run = RUN, silent = false) {
   if (!run || run.landed) return; run.landed = true; run.alive = false;
   const o = db(), today = vnDate();
   // ghi kết quả vào từ: Kho từ vựng đếm đúng / sai; Sổ thẻ đánh dấu câu yếu khi sai
-  for (const r of run.res.values()) {
-    const w = r.w;
-    if (w.src === 'w') { const cur = store.get('wwords', w.ref); if (cur && !cur.deleted) store.put('wwords', w.ref, r.bad ? { bad: (cur.bad || 0) + 1, lastBad: Date.now(), ...(r.ok ? { ok: (cur.ok || 0) + 1 } : {}) } : { ok: (cur.ok || 0) + 1 }); }
-    else if (w.src === 'c' && r.bad) { const cur = store.get('cards', w.ref); if (cur && !cur.deleted && !cur.weak) store.put('cards', w.ref, { weak: true }); }
-  }
+  recordWords([...run.res.values()].map(r => ({ w: r.w, ok: !r.bad }))); // Kho và Sổ thẻ: đếm đúng / sai, lần gặp gần nhất (dùng chung với bài kiểm tra)
   if (run.asked >= 5) try { tracker.test(Math.round(100 * run.oks / run.asked)); } catch { /* bỏ qua */ }
   // xu (có trần mỗi ngày)
   let coins = Math.floor(run.score / 450) + run.gc;

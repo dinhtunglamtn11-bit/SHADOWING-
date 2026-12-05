@@ -631,7 +631,7 @@ function drawImport() {
         <div id="imAiHost"></div></details>
       <label class="dim">Nội dung nhập<textarea id="imText" class="mono" rows="14" spellcheck="false" placeholder="Dán kết quả của AI (hoặc tự viết theo cú pháp) vào đây…"></textarea></label>
       <div id="imCheck" class="dim"></div>
-      <div class="row"><button class="btn primary" id="imGo">📥 Nhập</button><button class="btn" id="imFile">📂 Mở file .txt</button><button class="btn" id="imEx">Chèn ví dụ</button></div>
+      <div class="row"><button class="btn primary" id="imGo">📥 Nhập</button><button class="btn" id="imFile">📄 Mở file .txt</button><button class="btn" id="imEx">Chèn ví dụ</button></div>
     </div>`;
   const ta = $('#imText');
   const check = () => {

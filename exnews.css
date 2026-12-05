@@ -2394,3 +2394,10 @@ body[data-view="review"]:has(.jl-root) :is(#lameEdge, .lameBubble, .lameFly, .la
 .vc-pkpaste{display:flex;flex-direction:column;gap:6px}
 .vc-pkpaste textarea{width:100%;box-sizing:border-box;min-height:84px}
 .vc-pickbar select{max-width:100%}
+/* Nối thư mục bài tập với từ vựng (v331) */
+#xlDlg{padding:0;border:4px solid var(--ink);background:var(--panel);color:var(--text);width:min(480px,calc(100% - 24px))}
+#xlDlg .xllist{display:flex;flex-direction:column;gap:2px;max-height:30vh;overflow-y:auto;border:2px solid var(--line,#ccc);padding:4px;border-radius:6px}
+#xlDlg .xlrow{display:flex;align-items:center;gap:6px;padding:4px 6px;cursor:pointer;border-radius:4px}
+#xlDlg .xlrow:hover{background:rgba(127,127,127,.12)}
+.xgrp .xlink{margin:4px 2px 6px}
+.xpick .xplink{margin:8px 0}

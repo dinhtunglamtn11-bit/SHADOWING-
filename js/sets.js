@@ -18,6 +18,8 @@ import { pix } from './pixicons.js';
 import { plain } from './richtext.js';
 import { runQuiz } from './exrun.js';
 import { KIND_ORDER, setPrompt, promptPanel } from './exprompts.js';
+import * as vp from './vpool.js';
+import * as decks from './decks.js';
 
 export { parseSet, build };
 
@@ -102,7 +104,7 @@ export function render(el) {
     else { runner.attach(el); return; }
   }
   if (mode === 'sheet') { if (el.querySelector('.sheet')) return; mode = 'list'; }
-  if (mode === 'pick' && pickArgs) { if (pickArgs.lang !== getLang()) mode = 'list'; else { if (!el.querySelector('.xpick')) start(pickArgs.ids, pickArgs.title); return; } }
+  if (mode === 'pick' && pickArgs) { if (pickArgs.lang !== getLang()) mode = 'list'; else { if (!el.querySelector('.xpick')) start(pickArgs.ids, pickArgs.title, pickArgs.vf); return; } }
   if (mode === 'edit') return drawEditor();
   if (mode === 'prompt') return drawPromptView();
   mode = 'list'; drawList();
@@ -174,6 +176,53 @@ function moveSets(ids, lang) {
   dlg.showModal();
 }
 
+// Nối thư mục bài tập với từ vựng: chọn mục lớn / nhóm trong Kho từ vựng và thư mục trong Sổ thẻ.
+// Lưu ở folders.vlink = { w: ['c:<mục>' | 'g:<mục/nhóm>'], c: [mã thư mục thẻ | '_none'], n: số từ mỗi lần (0 = tất cả) }
+function linkDialog(fid, lang) {
+  let dlg = $('#xlDlg');
+  if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'xlDlg'; dlg.className = 'xldlg'; document.body.appendChild(dlg); dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); }
+  const f = store.get('folders', fid) || {}, lk = f.vlink || {}, onW = new Set(lk.w || []), onC = new Set(lk.c || []), n0 = lk.n ?? 20;
+  const bw = vp.bankWords(lang), cw = vp.cardWords(lang), enc = encodeURIComponent;
+  const row = (kind, v, label, cnt, depth, on, tail = '') => `<label class="xlrow" style="padding-left:${6 + depth * 18}px"><input type="checkbox" data-k="${kind}" value="${esc(v)}" ${on ? 'checked' : ''}> <span class="${label.includes('<i>') ? '' : 'gt'}">${label}</span>${tail} <small class="dim">(${cnt})</small></label>`;
+  const grpRows = (ws, depth) => [...new Map(ws.map(w => [vp.pairKey(w), w])).values()].sort((a, b) => (!a.group) - (!b.group) || (a.group || '').localeCompare(b.group || ''))
+    .map(w => { const k = 'g:' + vp.pairKey(w); return row('w', k, '🔖 ' + (w.group ? esc(w.group) : '<i>Chưa phân nhóm</i>'), ws.filter(x => vp.pairKey(x) === vp.pairKey(w)).length, depth, onW.has(k)); }).join('');
+  const cats = [...new Set(bw.map(w => w.cat || '').filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const bankHtml = cats.map(c => { const ws = bw.filter(w => w.cat === c); return row('w', 'c:' + enc(c), '🗃 ' + esc(c), ws.length, 0, onW.has('c:' + enc(c)), ' <i class="dim">(cả mục)</i>') + grpRows(ws, 1); }).join('') + grpRows(bw.filter(w => !w.cat), 0);
+  const deckHtml = [...decks.list(lang).map(d => ({ id: d.id, n: '📒 ' + esc(d.n), depth: d.depth, k: cw.filter(w => vp.inDeck(w, d.id)).length })), { id: '_none', n: '<i>Thẻ chưa xếp thư mục</i>', depth: 0, k: cw.filter(w => !w.deck).length }]
+    .filter(d => d.k).map(d => row('c', d.id, d.n, d.k, d.depth, onC.has(d.id))).join('');
+  dlg.innerHTML = `<div class="xfbox"><b>🔗 Nối với từ vựng: <span class="gt">${esc(f.name || '')}</span></b>
+    <div class="dim">Khi bấm “Làm cả thư mục”, app tự thêm câu hỏi từ vựng (từ → nghĩa, nghĩa → từ, nghe → nghĩa) của các từ được nối, cùng với các bộ bài tập trong thư mục.</div>
+    <b>🔠 Kho từ vựng</b><div class="xllist">${bankHtml || '<span class="dim">Kho chưa có từ nào có nghĩa.</span>'}</div>
+    <b>🗂 Sổ thẻ</b><div class="xllist">${deckHtml || '<span class="dim">Sổ thẻ chưa có thẻ từ nào.</span>'}</div>
+    <label class="dim">Số từ mỗi lần làm <select id="xlN">${[10, 20, 30, 50, 0].map(k => `<option value="${k}" ${k === n0 ? 'selected' : ''}>${k || 'Tất cả'}</option>`).join('')}</select></label>
+    <div class="dim">Ít hơn tổng số từ thì app ưu tiên từ chưa làm, từ hay sai và từ lâu chưa gặp.</div>
+    <div class="dim">Số từ đã chọn: <b id="xlCnt">0</b></div>
+    <div class="row"><button type="button" class="btn primary" id="xlSave">💾 Lưu</button>${vp.linkSize(lk) ? '<button type="button" class="btn" id="xlOff">✕ Bỏ nối</button>' : ''}<button type="button" class="btn" id="xlCancel">Hủy</button></div></div>`;
+  const read = () => ({ w: $$('input[data-k="w"]:checked', dlg).map(x => x.value), c: $$('input[data-k="c"]:checked', dlg).map(x => x.value), n: +$('#xlN', dlg).value });
+  const count = () => { $('#xlCnt', dlg).textContent = vp.linkWords(lang, read()).length; };
+  $$('input[type=checkbox]', dlg).forEach(x => x.onchange = count); count();
+  const done = msg => { dlg.close(); drawList(); toast(msg); };
+  $('#xlSave', dlg).onclick = () => { const v = read(); if (!vp.linkSize(v)) { toast('Hãy tích ít nhất một mục, nhóm hoặc thư mục thẻ'); return; } openG.add('N:' + fid); store.put('folders', fid, { vlink: v }); done(`Đã nối ${vp.linkWords(lang, v).length} từ ✓`); };
+  $('#xlOff', dlg)?.addEventListener('click', () => { store.put('folders', fid, { vlink: null }); done('Đã bỏ nối từ vựng'); });
+  $('#xlCancel', dlg).onclick = () => dlg.close();
+  dlg.showModal();
+}
+// nút “Nối từ vựng” ở đầu trang: chọn thư mục (kể cả thư mục chưa có bộ bài tập) rồi mở bảng nối
+function pickLinkFolder(lang) {
+  let dlg = $('#xfDlg');
+  if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'xfDlg'; document.body.appendChild(dlg); dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); }
+  const fm = new Map(tree.allFolders(lang).map(f => [f.id, f]));
+  dlg.innerHTML = `<div class="xfbox"><b>🔗 Nối thư mục nào với từ vựng?</b>
+    ${tree.flatTree(lang).map(f => `<button type="button" class="btn ${vp.linkSize(fm.get(f.id)?.vlink) ? 'primary' : ''}" data-to="${f.id}">📁 <span class="gt">${esc(f.label)}</span>${vp.linkSize(fm.get(f.id)?.vlink) ? ' 🔗' : ''}</button>`).join('')}
+    <button type="button" class="btn" data-to="+">＋ Thư mục mới…</button><button type="button" class="btn" data-to="x">Hủy</button></div>`;
+  $$('[data-to]', dlg).forEach(b => b.onclick = () => {
+    let to = b.dataset.to; if (to === 'x') { dlg.close(); return; }
+    if (to === '+') { to = newFolder(lang); if (!to) return; }
+    dlg.close(); linkDialog(to, lang);
+  });
+  dlg.showModal();
+}
+
 const openG = new Set(); // các mục đang mở: mặc định thu gọn hết, bấm mới mở
 const parsed = new Map(); // nhớ kết quả đọc bộ bài tập: bộ hàng nghìn câu không phải đọc lại mỗi lần vẽ
 const parseOf = s => { const c = parsed.get(s.id); if (c && c.text === s.text) return c.p; const p = parseSet(s.text || ''); parsed.set(s.id, { text: s.text, p }); return p; };
@@ -209,25 +258,28 @@ function drawList() {
     const direct = own.filter(s => s.folder === f.id), linked = byItem(own.filter(s => s.folder !== f.id)); // bộ theo video: gom riêng theo video
     const kids = tree.childrenOf(f.id, lang).map(node).filter(Boolean);
     const all = [...own, ...kids.flatMap(k => k.sets)];
-    if (!all.length && !justMade.has(f.id)) return null;
+    const lk = vp.linkSize(f.vlink) ? f.vlink : null, nw = lk ? vp.linkWords(lang, lk).length : 0, vfs = [...(lk ? [f.id] : []), ...kids.flatMap(k => k.vfs)]; // thư mục (và thư mục con) có nối từ vựng
+    if (!all.length && !vfs.length && !justMade.has(f.id)) return null;
     const key = 'N:' + f.id;
-    ids.set(key, { ids: all.map(s => s.id), own: own.map(s => s.id), folder: f.id, title: tree.pathLabel(f.id, lang) });
-    const html = details(key, `<span class="fclr fcl-ic" style="${fcl.vars(f.id, f)}">📁</span> <span class="gt">${esc(f.name)}</span>`, `${all.length} bộ · ${total(all)} câu hỏi`, '',
-      () => `<div class="row">${all.length ? `<button class="btn primary" data-grun="${esc(key)}">▶ Làm cả thư mục</button>` : ''}${own.length ? `<button class="btn" data-gmove="${esc(key)}">📁 Chuyển thư mục</button>` : ''}<button class="btn" data-gnew="${esc(key)}">＋ Bộ mới</button><button class="btn" data-gprompt="${esc(key)}">🤖 Prompt</button><button class="btn" data-fren="${f.id}">✎ Đổi tên</button><button class="btn" data-fcolor="${f.id}">🎨 Màu</button><button class="btn" data-fdel="${f.id}">🗑 Xóa thư mục</button></div>
-        ${kids.length || linked.length ? `<div class="xsubs">${kids.map(k => k.html).join('')}${linked.map(([k, g]) => sub(k, g)).join('')}</div>` : ''}${cardsOf(direct)}${all.length ? '' : '<div class="dim">Thư mục đang trống. Bấm 📁 trên một bộ bài tập để cho vào đây.</div>'}`);
-    return { sets: all, html };
+    ids.set(key, { ids: all.map(s => s.id), own: own.map(s => s.id), folder: f.id, title: tree.pathLabel(f.id, lang), vf: vfs });
+    const html = details(key, `<span class="fclr fcl-ic" style="${fcl.vars(f.id, f)}">📁</span> <span class="gt">${esc(f.name)}</span>`, `${all.length} bộ · ${total(all)} câu hỏi${lk ? ` · 🔗 ${nw} từ` : ''}`, '',
+      () => `<div class="row">${all.length || vfs.length ? `<button class="btn primary" data-grun="${esc(key)}">▶ Làm cả thư mục</button>` : ''}${own.length ? `<button class="btn" data-gmove="${esc(key)}">📁 Chuyển thư mục</button>` : ''}<button class="btn" data-gnew="${esc(key)}">＋ Bộ mới</button><button class="btn ${lk ? 'on' : ''}" data-flink="${f.id}" title="Nối thư mục này với mục / nhóm trong Kho từ vựng và thư mục trong Sổ thẻ: “Làm cả thư mục” sẽ tự thêm câu hỏi từ vựng">🔗 Nối từ vựng</button><button class="btn" data-gprompt="${esc(key)}">🤖 Prompt</button><button class="btn" data-fren="${f.id}">✎ Đổi tên</button><button class="btn" data-fcolor="${f.id}">🎨 Màu</button><button class="btn" data-fdel="${f.id}">🗑 Xóa thư mục</button></div>
+        ${lk ? `<div class="dim xlink">🔗 Nối với: <span class="gt">${esc(vp.linkLabel(lk).join(', '))}</span> · ${nw} từ, mỗi lần làm lấy ${lk.n ? lk.n + ' từ (ưu tiên từ cần ôn)' : 'tất cả'}</div>` : ''}
+        ${kids.length || linked.length ? `<div class="xsubs">${kids.map(k => k.html).join('')}${linked.map(([k, g]) => sub(k, g)).join('')}</div>` : ''}${cardsOf(direct)}${all.length || lk ? '' : '<div class="dim">Thư mục đang trống. Bấm 📁 trên một bộ bài tập để cho vào đây, hoặc 🔗 để nối với từ vựng.</div>'}`);
+    return { sets: all, html, vfs };
   };
   const roots = tree.childrenOf('', lang).map(node).filter(Boolean);
   // thứ tự: thư mục có bài → thư mục mới còn trống → “Chưa xếp thư mục” (bộ theo video, rồi bộ chưa gắn gì)
   const loose = list.filter(s => !at(s));
   const looseHtml = loose.length ? `<div class="nw-sec">📂 Chưa xếp thư mục</div>` + byItem(loose).map(([k, g]) => sub(k, g)).join('') : '';
   const html = roots.filter(r => r.sets.length).map(r => r.html).join('') + roots.filter(r => !r.sets.length).map(r => r.html).join('') + looseHtml;
-  box.innerHTML = `<div class="row"><button class="btn primary" id="msNew">＋ Tạo bộ bài tập</button><button class="btn" id="msXf">📁 Thư mục mới</button><button class="btn" id="msPrompt" title="Tạo prompt để nhờ ChatGPT / Claude tách văn bản thành nhiều câu hỏi">🤖 Prompt nhờ AI</button>${list.length ? '<button class="btn" id="msQuick" title="Ra một bài kiểm tra ngẫu nhiên từ các bộ đang tick “Đang học”, hiện trên một trang">📋 Kiểm tra nhanh</button>' + timeHtml('msQT', 0) : ''}<span class="grow"></span>
+  box.innerHTML = `<div class="row"><button class="btn primary" id="msNew">＋ Tạo bộ bài tập</button><button class="btn" id="msXf">📁 Thư mục mới</button><button class="btn" id="msLink" title="Nối một thư mục với Kho từ vựng / Sổ thẻ để “Làm cả thư mục” tự thêm câu hỏi từ vựng">🔗 Nối từ vựng</button><button class="btn" id="msPrompt" title="Tạo prompt để nhờ ChatGPT / Claude tách văn bản thành nhiều câu hỏi">🤖 Prompt nhờ AI</button>${list.length ? '<button class="btn" id="msQuick" title="Ra một bài kiểm tra ngẫu nhiên từ các bộ đang tick “Đang học”, hiện trên một trang">📋 Kiểm tra nhanh</button>' + timeHtml('msQT', 0) : ''}<span class="grow"></span>
       <label class="dim"><input type="checkbox" id="msListen" ${runOpts.listen ? 'checked' : ''}> Có câu nghe</label></div>
     <div class="dim" style="margin:4px 2px">Bấm vào tên để mở. Thư mục ở đây cũng là thư mục bên tab Bài học.</div>
     <div id="xfRoot">${html ? html : `<div class="empty">Chưa có bộ bài tập ${esc(langInfo().name)} nào.</div>`}</div>`;
   $('#msNew', box).onclick = () => { editId = null; draft = null; mode = 'edit'; drawEditor(); };
   $('#msXf', box).onclick = () => { if (newFolder(lang)) drawList(); };
+  $('#msLink', box).onclick = () => pickLinkFolder(lang);
   $('#msPrompt', box).onclick = () => { promptCtx = { itemId: '' }; mode = 'prompt'; drawPromptView(); };
   $('#msListen', box).onchange = e => { runOpts.listen = e.target.checked; drawList(); };
 
@@ -243,7 +295,8 @@ function drawList() {
     $$('[data-edit]', scope).forEach(b => b.onclick = () => { editId = b.dataset.edit; draft = null; mode = 'edit'; drawEditor(); });
     $$('[data-del]', scope).forEach(b => b.onclick = () => { if (confirm('Xóa bộ bài tập này?')) { store.del('sets', b.dataset.del); drawList(); } });
     $$('[data-move]', scope).forEach(b => b.onclick = () => moveSets([b.dataset.move], lang));
-    $$('[data-grun]', scope).forEach(b => b.onclick = () => { const g = ids.get(b.dataset.grun); start(g.ids, g.title); });
+    $$('[data-grun]', scope).forEach(b => b.onclick = () => { const g = ids.get(b.dataset.grun); start(g.ids, g.title, g.vf || []); });
+    $$('[data-flink]', scope).forEach(b => b.onclick = () => linkDialog(b.dataset.flink, lang));
     $$('[data-gmove]', scope).forEach(b => b.onclick = () => moveSets(ids.get(b.dataset.gmove).own || ids.get(b.dataset.gmove).ids, lang));
     $$('[data-gnew]', scope).forEach(b => b.onclick = () => { editId = null; draft = draftOf(b.dataset.gnew); mode = 'edit'; drawEditor(); });
     $$('[data-gprompt]', scope).forEach(b => b.onclick = () => { promptCtx = { itemId: ids.get(b.dataset.gprompt).itemId || '' }; mode = 'prompt'; drawPromptView(); });
@@ -311,7 +364,7 @@ function drawEditor() {
     <details class="help" id="msAi"><summary>🤖 Nhờ AI tách văn bản thành nhiều câu (prompt)</summary><div id="msAiHost"></div></details>
     <label class="dim">Nội dung (mỗi dòng một câu)<textarea id="msText" class="mono" rows="14" spellcheck="false" placeholder="Dán hoặc gõ nhiều dòng ở đây. Bấm “Chèn ví dụ” để xem mẫu.">${esc(s?.text || draft?.text || '')}</textarea></label>
     <div id="msCheck" class="dim"></div>
-    <div class="row"><button class="btn primary" id="msSave">💾 Lưu</button><button class="btn" id="msTry">▶ Lưu và làm thử</button><button class="btn" id="msEx">Chèn ví dụ</button><button class="btn" id="msFile">📂 Mở file .txt</button><span class="grow"></span><button class="btn" id="msCards">📒 Từ vựng → sổ thẻ</button><button class="btn" id="msBack">← Quay lại</button></div>`;
+    <div class="row"><button class="btn primary" id="msSave">💾 Lưu</button><button class="btn" id="msTry">▶ Lưu và làm thử</button><button class="btn" id="msEx">Chèn ví dụ</button><button class="btn" id="msFile">📄 Mở file .txt</button><span class="grow"></span><button class="btn" id="msCards">📒 Từ vựng → sổ thẻ</button><button class="btn" id="msBack">← Quay lại</button></div>`;
   const ta = $('#msText', box), sel = $('#msItem', box);
   const fillItems = (lg, cur) => {
     const items = itemsOfLang(lg).sort((a, b) => (a.title || '').localeCompare(b.title || ''));
@@ -382,26 +435,37 @@ function quickTest(list, time = 0) {
 }
 
 // ---------- làm bài ----------
-function gather(ids) {
+// vf: các thư mục có nối từ vựng (Kho / Sổ thẻ). Mỗi thư mục bốc số từ đã đặt theo kiểu “ưu tiên từ cần ôn”,
+// rồi sinh câu từ vựng như dòng T: (từ → nghĩa, nghĩa → từ, nghe → nghĩa). V: danh sách từ đã bốc (giữ nguyên giữa bước chọn và lúc làm).
+function pickLinked(vf) {
+  const lang = getLang(), m = new Map();
+  for (const fid of vf || []) { const lk = store.get('folders', fid)?.vlink; if (!vp.linkSize(lk)) continue; for (const w of vp.smartPick(vp.linkWords(lang, lk), lk.n ?? 20)) if (!m.has(w.word)) m.set(w.word, w); }
+  return [...m.values()];
+}
+function gather(ids, vf = [], V = null) {
   const sets = ids.map(id => { const d = store.get('sets', id); return d && { ...d, id }; }).filter(Boolean);
   const rnd = rngOf('set' + ids.join() + Date.now());
   const qs = sets.flatMap(s => build(parseSet(s.text || ''), { shuffle: false, listen: runOpts.listen, count: 0 }, rnd).map(q => ({ ...q, sid: s.id })));
-  return { sets, qs, rnd };
+  if (!V) V = vf.length ? pickLinked(vf) : [];
+  if (V.length >= 2) { const by = new Map(V.map(w => [w.word, w])); for (const q of build({ qs: [], vocab: V.map(w => ({ word: w.word, pron: w.pron || '', meaning: w.meaning })), pairs: [], errors: [] }, { shuffle: false, listen: runOpts.listen, count: 0 }, rnd)) qs.push({ ...q, vw: by.get(q.card?.front) }); }
+  else V = [];
+  return { sets, qs, rnd, V };
 }
 
 // bước chọn trước khi làm: dạng câu nào, lẫn lộn hay theo dạng, bao nhiêu câu
-function start(ids, title) {
-  const { sets, qs } = gather(ids);
-  if (!sets.length) return;
+function start(ids, title, vf = []) {
+  const { sets, qs, V } = gather(ids, vf);
+  if (!sets.length && !V.length) { if (vf.length) toast('Các mục đã nối chưa có đủ 2 từ có nghĩa'); return; }
   if (!qs.length) { toast('Bộ này chưa đủ câu hỏi hợp lệ'); return; }
   const n = new Map();
   for (const q of qs) n.set(kindOfQ(q), (n.get(kindOfQ(q)) || 0) + 1);
   const kinds = [...n.keys()], picked = new Set(kinds.filter(k => !runOpts.skip.has(k)));
   if (!picked.size) kinds.forEach(k => picked.add(k));
   runner?.stop(); runner = null;
-  mode = 'pick'; pickArgs = { ids, title, lang: sets[0].lang || 'zh' };
+  mode = 'pick'; pickArgs = { ids, title, vf, lang: sets[0]?.lang || getLang() };
   const radio = (name, v, cur, label) => `<label class="pk"><input type="radio" name="${name}" value="${v}" ${String(cur) === String(v) ? 'checked' : ''}> <span>${label}</span></label>`;
-  box.innerHTML = `<div class="xpick"><div class="row"><button class="btn" id="xpBack">← Quay lại</button><b class="gt">${esc(title || sets[0].title || 'Bộ bài tập')}</b></div>
+  box.innerHTML = `<div class="xpick"><div class="row"><button class="btn" id="xpBack">← Quay lại</button><b class="gt">${esc(title || sets[0]?.title || 'Bộ bài tập')}</b></div>
+    ${V.length ? `<div class="qcard dim xplink">🔗 Thêm ${V.length} từ từ Kho từ vựng / Sổ thẻ đã nối (ưu tiên từ chưa làm, hay sai, lâu chưa gặp). Câu hỏi của các từ này nằm ở dạng “Trắc nghiệm” và “Nghe-chọn”.</div>` : ''}
     <div class="qcard"><div class="row"><b>Chọn dạng câu hỏi</b><span class="grow"></span><button class="btn" id="xpAll">Chọn tất cả</button><button class="btn" id="xpNone">Bỏ chọn</button></div>
       <div class="xpkinds">${kinds.map(k => `<button type="button" class="btn xpk" data-k="${k}"><span class="xpm"></span><span>${esc(SHORT[k] || k)}</span><small>${n.get(k)} câu</small></button>`).join('')}</div>
       <div class="xprow"><b>Thứ tự</b>${radio('xpOrd', 'mix', runOpts.order, 'Làm lẫn lộn các dạng')}${radio('xpOrd', 'kind', runOpts.order, 'Theo từng dạng')}${radio('xpOrd', 'file', runOpts.order, 'Đúng thứ tự trong bộ')}</div>
@@ -419,30 +483,31 @@ function start(ids, title) {
   $$('[name=xpOrd]', box).forEach(r => r.onchange = () => { runOpts.order = r.value; });
   $$('[name=xpNum]', box).forEach(r => r.onchange = () => { runOpts.count = +r.value; paint(); });
   $('#xpBack', box).onclick = goBack;
-  $('#xpGo', box).onclick = () => { runOpts.skip = new Set(kinds.filter(k => !picked.has(k))); run(ids, title, picked); };
+  $('#xpGo', box).onclick = () => { runOpts.skip = new Set(kinds.filter(k => !picked.has(k))); run(ids, title, picked, vf, V); };
   paint();
   box.scrollIntoView({ block: 'start' });
 }
 
-function run(ids, title, picked) {
-  const g = gather(ids), { sets, rnd } = g, order = [...picked];
+function run(ids, title, picked, vf = [], V = null) {
+  const g = gather(ids, vf, V), { sets, rnd } = g, order = [...picked];
   let qs = g.qs.filter(q => picked.has(kindOfQ(q)));
-  if (!sets.length || !qs.length) { toast('Không có câu thuộc dạng đã chọn'); goBack(); return; }
-  const lang = sets[0].lang || 'zh';
+  if ((!sets.length && !g.V.length) || !qs.length) { toast('Không có câu thuộc dạng đã chọn'); goBack(); return; }
+  const lang = sets[0]?.lang || getLang();
   if (runOpts.order !== 'file') qs = shuffleQs(qs, rnd); // câu cùng đoạn văn / hội thoại vẫn đi liền nhau
   if (runOpts.count > 0) qs = qs.slice(0, runOpts.count);
   if (runOpts.order === 'kind') qs = qs.slice().sort((a, b) => order.indexOf(kindOfQ(a)) - order.indexOf(kindOfQ(b)));
   runner?.stop();
   mode = 'run'; runLang = lang;
   runner = runQuiz(box, {
-    qs, lang, title: title || sets[0].title,
+    qs, lang, title: title || sets[0]?.title,
     onExit: goBack,
-    onAgain: () => run(ids, title, picked),
+    onAgain: () => run(ids, title, picked, vf), // làm lại: bốc từ mới
     // ghi lại mỗi bộ đã làm (số lần + điểm cao nhất) để thư mục bài học tính tiến độ
     onDone: r => {
       const by = {};
       r.qs.forEach((q, i) => { if (!q.sid) return; (by[q.sid] ||= { ok: 0, n: 0 }); by[q.sid].n++; if (r.res[i]?.ok) by[q.sid].ok++; });
       for (const [sid, x] of Object.entries(by)) { const c = store.get('sets', sid) || {}; store.put('sets', sid, { tries: (c.tries || 0) + 1, best: Math.max(c.best ?? 0, Math.round(100 * x.ok / x.n)) }); }
+      vp.record(r.qs.map((q, i) => q.vw && { w: q.vw, ok: !!r.res[i]?.ok }).filter(Boolean)); // từ nối từ Kho / Sổ thẻ: ghi đúng / sai và lần gặp
     },
   });
 }

@@ -70,7 +70,7 @@ export async function openSide(id, start = 0) {
   }
   show('none');
   msg.innerHTML = (it.src ? `<a class="btn primary" href="${esc(it.src)}" target="_blank" rel="noopener">↗ Mở link nguồn</a>` : '') +
-    '<button class="btn" id="sPickBtn">📂 Chọn file video</button>';
+    '<button class="btn" id="sPickBtn">📄 Chọn file video</button>';
   $('#sPickBtn').onclick = () => pickFile('video/*,audio/*').then(async ([f]) => {
     if (!f) return;
     const aid = it.assetId || uid();

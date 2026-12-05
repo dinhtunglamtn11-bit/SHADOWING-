@@ -147,7 +147,7 @@ export async function openDoc(id) {
   bus.emit('nav', 'doc');
   const a = await store.getAsset(it.assetId);
   if (!a) {
-    body.innerHTML = `<div class="empty">File chưa có trên máy này.<br><button class="btn primary" id="docPick">📂 Chọn lại file ${esc(it.fileName || '')}</button></div>`;
+    body.innerHTML = `<div class="empty">File chưa có trên máy này.<br><button class="btn primary" id="docPick">📄 Chọn lại file ${esc(it.fileName || '')}</button></div>`;
     $('#docPick').onclick = () => pickFile('.pdf,.txt,.md,application/pdf,text/plain').then(async ([f]) => {
       if (!f) return;
       const aid = it.assetId || uid();

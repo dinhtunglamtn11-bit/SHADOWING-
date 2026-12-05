@@ -152,6 +152,10 @@ const ICONS = {
   vocab: [ // Từ vựng: cuốn sổ có chữ A
     '.kkkkkkkk.', 'kbbbbbbbbk', 'kbwwwwwwbk', 'kbwwkkwwbk', 'kbwkwwkwbk', 'kbwkkkkwbk', 'kbwkwwkwbk', 'kbwwwwwwbk', 'kbbbbbbbbk', '.kkkkkkkk.',
   ],
+  cabinet: [ // Kho từ vựng: mục lớn = tủ hồ sơ xanh nhiều ngăn (khác thư mục vàng của bài học, hộp thẻ và thùng SCM)
+    '.kkkkkkkkk.', 'kbbbbbbbbBk', 'kbbkkkkbbBk', 'kbbbbybbbBk', 'kkkkkkkkkkk', 'kbbbbbbbbBk',
+    'kbbkkkkbbBk', 'kbbbbybbbBk', 'kkkkkkkkkkk', 'kbbbbbbbbBk', 'kbbkkkkbbBk', 'kBBBByBBBBk', '.kkkkkkkkk.',
+  ],
   crate: [ // SCM: thùng hàng có băng keo
     '.kkkkkkkkk.', 'knnnyyynnnk', 'knnnyyynnnk', 'knnnnnnnnnk', 'kkkkkkkkkkk', 'knnnnynnnnk',
     'knnnnynnnnk', 'knnnnynnnNk', 'kNNNNyNNNNk', '.kkkkkkkkk.',
@@ -436,6 +440,8 @@ const MAP = {
 };
 // Mỗi mục lớn có biểu tượng riêng: trước đây 📝 📄 📋 📑 cùng là tờ giấy, ✍ ✏ 🖊 cùng là bút chì, 📖 📚 📕 cùng là cuốn sách…
 Object.assign(MAP, { '🛂': 'passport', '📝': 'memo', '📋': 'clipboard', '📑': 'sections', '🖊': 'brush', '✍': 'writing', '📚': 'books', '📕': 'redbook', '🗂': 'box', '⚡': 'bolt', '📓': 'journal', '🔭': 'scope', '📜': 'scroll', '🔖': 'bookmark', '🔤': 'abc', '💬': 'subtitle', '⛶': 'expand', '📅': 'cal', '🗓': 'cal2', '🏅': 'medal', '🌅': 'sun', '🎓': 'book', '📦': 'crate', '🔑': 'key', '🔠': 'vocab' });
+// Kho từ vựng: mục lớn = tủ hồ sơ, nhóm = dải nhãn (trước cùng là thư mục vàng, dễ nhầm với thư mục bài học)
+Object.assign(MAP, { '🗃': 'cabinet', '🔖': 'bookmark' });
 const RE = new RegExp('(' + Object.keys(MAP).join('|') + ')\\uFE0F?', 'gu');
 // vùng chứa nội dung của người dùng hoặc ô nhập: không đổi emoji ở đó
 const DENY = 'script,style,textarea,input,select,option,.pxe,#now,.cue:not(.ed),.qtext,.qexp,.preview,.txt,.wans,.wmeaning,.pvrow,.srow,.wvw,.wvm,.wvs,.mbq,.nw-emoji,.stc-cover,.nw-h,.nw-lead,.nw-ttl,.nw-text,.sp-text,.sp-ct,.sp-av,.sp-tags,.wchip,.slot,.tp-u,[contenteditable]';
