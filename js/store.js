@@ -189,3 +189,10 @@ export async function assetURL(id) {
 export async function usage() {
   try { const e = await navigator.storage.estimate(); return { used: e.usage || 0, quota: e.quota || 0 }; } catch { return null; }
 }
+
+// Chỉ dùng cho trang kiểm tra tự động (tests/index.html): xóa sạch dữ liệu TRONG BỘ NHỚ giữa các phép thử.
+// Trang kiểm tra không mở IndexedDB và không đăng nhập, nên dữ liệu thật trong máy và trên mạng không bị đụng tới.
+export function _resetForTests() {
+  if (idb || sync) throw new Error('_resetForTests chỉ chạy được ở trang kiểm tra (không mở kho trong máy, không đồng bộ)');
+  for (const c of COLS) mem[c].clear();
+}

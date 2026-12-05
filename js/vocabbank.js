@@ -830,3 +830,5 @@ document.addEventListener('keydown', e => {
 });
 export function init() { /* không có gì cần khởi tạo trước: màn vẽ khi mở tab */ }
 export function focus(cat = '', group = '') { reset(); F.cat = cat; F.group = group; } // màn Khóa học mở Kho tại một mục lớn / nhóm
+// Cho trang kiểm tra tự động (tests/): các hàm bên trong của Kho từ vựng
+export const _test = { putWord, addPron, pronEq, addParts, judge, batchRec, undoPlan, runUndo, loadB, saveB, T };
