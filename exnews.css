@@ -2373,3 +2373,18 @@ body[data-view="review"]:has(.jl-root) :is(#lameEdge, .lameBubble, .lameFly, .la
 .vc-gtools > span.grow, .vc-pickbar .row > span.grow { flex: 1 1 160px; min-width: 160px; }
 .wvrow.vc-pk .lbtns { display: none; } /* đang chọn nhiều: ẩn nút Nghe/Sửa/Thẻ/Xóa của từng từ cho rộng chỗ và khỏi bấm nhầm */
 @media (max-width: 640px) { .vc-pickbar { position: static; } } /* điện thoại: thanh chọn cao, dính trên đầu sẽ che mất danh sách */
+.jl-g.cat { font-weight: 700; }
+/* Kho từ vựng: mục lớn */
+.wvl .vc-ch { grid-column: 1 / -1; margin: 14px 0 0; padding: 6px 10px; font-weight: 700; font-size: 1.08em; border: 2px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--accent, #2f6fd6) 12%, transparent); }
+.wvl .vc-ch:first-child { margin-top: 0; }
+.wvl .vc-ch + .vc-gh { margin-top: 2px; }
+.wvl .vc-ch ~ .vc-gh { padding-left: 18px; } /* nhóm nằm trong mục: thụt vào */
+.vc-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.vc-chip.vc-cc { font-weight: 700; }
+.wvrow .vc-sm { font-size: .92em; font-style: italic; }
+.vc-catpanel .vc-cpl { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0; max-height: 260px; overflow: auto; }
+.vc-catpanel .vc-cpi { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.wvrow .ci > .vc-meta { white-space: normal; overflow: visible; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; } /* nhãn mục, nhóm, ✓ ✗: xuống hàng thay vì bị cắt “…” */
+.wvrow .ci > .vc-meta > span { white-space: nowrap; }
+.wvrow .ci > .vc-meta > .vc-chip { max-width: 100%; }
+.wvrow .ci > .vc-sm { white-space: normal; overflow: visible; }

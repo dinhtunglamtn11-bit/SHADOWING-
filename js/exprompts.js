@@ -285,29 +285,35 @@ Thuật ngữ này không có tác giả nên bỏ dòng @tác giả.
 @thuật ngữ: Dòng tiền
 Giải thích thuật ngữ thứ ba.`;
 
-// Prompt lập danh sách từ cho Kho từ vựng (Ôn tập → Từ và chữ → Thẻ và từ → Kho từ vựng → Nhập từ): từ | phiên âm | nghĩa | câu ví dụ | ghi chú, có nhóm
-export const VOCAB_BANK_SYNTAX = `# Bài 1: Chào hỏi
-你好 | nǐ hǎo | xin chào | 你好，我叫小明。 | lời chào thông dụng
-谢谢 | xièxie | cảm ơn
-再见 | zàijiàn | tạm biệt
+// Prompt lập danh sách từ cho Kho từ vựng (Ôn tập → Từ và chữ → Thẻ và từ → Kho từ vựng → Nhập từ): từ | phiên âm | nghĩa | câu ví dụ = nghĩa câu | ghi chú, có mục lớn (@mục:) và nhóm (#)
+export const VOCAB_BANK_SYNTAX = `@mục: Giao tiếp hằng ngày
+# Bài 1: Chào hỏi
+你好 | nǐ hǎo | xin chào | 你好，我叫小明。 = Xin chào, mình tên là Tiểu Minh. | lời chào thông dụng
+谢谢 | xièxie | cảm ơn | 谢谢你的帮助。 = Cảm ơn bạn đã giúp đỡ.
+再见 | zàijiàn | tạm biệt | 明天见，再见！ = Mai gặp nhé, tạm biệt!
 
 # Bài 2: Gia đình
-妈妈 | māma | mẹ
-哥哥 | gēge | anh trai`;
-export function vocabBankPrompt({ lang, topic = '', n = 20, level = '' }) {
+妈妈 | māma | mẹ | 我妈妈是老师。 = Mẹ tôi là giáo viên.
+哥哥 | gēge | anh trai | 我哥哥很高。 = Anh trai tôi rất cao.`;
+
+// Prompt nhờ AI lập danh sách từ cho Kho từ vựng. cat: mục lớn muốn xếp vào (để trống thì AI tự chia mục nếu danh sách dài).
+export function vocabBankPrompt({ lang, topic = '', n = 20, level = '', cat = '' }) {
   const nm = lname(lang), pr = lang === 'zh' ? 'pinyin có dấu thanh' : lang === 'ja' ? 'hiragana (hoặc romaji)' : lang === 'ko' ? 'phiên âm Latin' : 'phiên âm IPA (có thể bỏ trống)';
   return `Bạn là giáo viên ${nm}. Hãy lập danh sách ${n} từ vựng ${nm}${topic ? ` về chủ đề: ${topic}` : ' thông dụng, chia thành vài nhóm chủ đề'}${level ? `, trình độ ${level}` : ''}.
 
 ĐỊNH DẠNG ĐẦU RA (rất quan trọng): chỉ trả về nội dung trong MỘT khối code, không giải thích thêm. Mỗi từ một dòng, các cột cách nhau bằng dấu |:
 
+@mục: Tên mục lớn
 # Tên nhóm
-từ | phiên âm (${pr}) | nghĩa tiếng Việt | câu ví dụ bằng ${nm} (ngắn) | ghi chú (không bắt buộc)
+từ | phiên âm (${pr}) | nghĩa tiếng Việt | câu ví dụ bằng ${nm} (ngắn) = nghĩa tiếng Việt của câu đó | ghi chú (không bắt buộc)
 
 QUY TẮC:
+${cat ? `- Chỉ dùng MỘT dòng mục lớn ở đầu: “@mục: ${cat}”; mọi nhóm đều nằm trong mục này.` : '- Dòng “@mục: ” là mục lớn, chứa nhiều nhóm liên quan. Danh sách ngắn thì chỉ cần 1 mục; dài thì chia 2–4 mục.'}
 - Dòng bắt đầu bằng “# ” là tên nhóm (ngắn, 1–4 chữ); các từ nằm dưới nhóm đó. Mỗi nhóm ít nhất 4 từ.
 - Cột nghĩa ngắn gọn bằng tiếng Việt (tối đa khoảng 25 ký tự); nhiều nghĩa thì cách nhau bằng dấu chấm phẩy ;
+- MỖI TỪ ĐỀU PHẢI CÓ câu ví dụ: câu ngắn, tự nhiên, có chứa đúng từ đó${lang === 'zh' ? ', viết bằng chữ Hán (không kèm pinyin)' : ''}; ngay sau câu là “ = ” (có dấu cách hai bên) rồi nghĩa tiếng Việt của cả câu.
 - Hai từ khác nhau không được có nghĩa giống hệt nhau (thêm chữ phân biệt nếu cần), không lặp lại từ.
-- Cột ví dụ và ghi chú có thể bỏ trống; nếu bỏ cột cuối thì không cần thêm dấu |.
+- Cột ghi chú có thể bỏ trống; nếu bỏ thì không cần thêm dấu | ở cuối dòng.
 ${lang === 'zh' ? '- Chữ Hán dùng GIẢN THỂ.\n' : ''}- Không đánh số thứ tự, không thêm bảng hay lời dẫn.`;
 }
 

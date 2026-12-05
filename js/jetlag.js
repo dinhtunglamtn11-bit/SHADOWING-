@@ -35,24 +35,36 @@ const shuf = (a, r = Math.random) => { const o = a.slice(); for (let i = o.lengt
 const NOGRP = () => L('Chưa xếp nhóm', 'No group');
 function sourceList(src, lang) {
   const now = Date.now();
+  // Kho từ vựng: mục lớn (cat) chứa nhóm (group). Khóa nhóm = “mục␁nhóm” khi có mục, để hai nhóm trùng tên ở hai mục không bị gộp.
   if (src === 'w') return store.list('wwords').filter(x => (x.lang || 'zh') === lang && !x.deleted && x.word && x.meaning).map(x => ({
-    id: 'w:' + x.id, ref: x.id, src, word: String(x.word).trim(), pron: x.pron || '', mean: String(x.meaning).trim(), grp: x.group || '', gl: x.group || NOGRP(),
+    id: 'w:' + x.id, ref: x.id, src, word: String(x.word).trim(), pron: x.pron || '', mean: String(x.meaning).trim(), cat: x.cat || '', grp: x.cat ? x.cat + CSEP + (x.group || '') : x.group || '', gl: x.group || NOGRP(),
     weak: (x.bad || 0) > 0 && (x.bad || 0) * 2 >= (x.ok || 0), created: x.created || 0, due: false, raw: x,
   }));
   return cards.allCards(lang).filter(x => !x.deleted && x.front && Array.isArray(x.back) && [...String(x.front)].length <= 12).map(x => {
     const b = x.back.map(s => String(s || '').trim()).filter(Boolean);
-    return { id: 'c:' + x.id, ref: x.id, src, word: String(x.front).trim(), pron: b.length > 1 ? b[0] : '', mean: b[b.length - 1] || '', grp: decks.exists(x.deck) ? x.deck : '', gl: decks.exists(x.deck) ? decks.nameOf(x.deck) : L('Chưa xếp thư mục', 'No folder'), weak: !!x.weak || (x.lapses || 0) > 0, created: x.created || 0, due: (x.due || 0) <= now, raw: x };
+    // thẻ thêm từ Kho từ vựng có dạng [phiên âm, nghĩa, câu ví dụ]: nghĩa là ô cuối KHÔNG chứa chữ Hán (tiếng Trung), không phải câu ví dụ
+    const mi = lang === 'zh' ? b.findLastIndex(s => !/\p{Script=Han}/u.test(s)) : b.length - 1, mean = mi >= 0 ? b[mi] : b[b.length - 1];
+    return { id: 'c:' + x.id, ref: x.id, src, word: String(x.front).trim(), pron: b.length > 1 && mi !== 0 ? b[0] : '', mean: mean || '', grp: decks.exists(x.deck) ? x.deck : '', gl: decks.exists(x.deck) ? decks.nameOf(x.deck) : L('Chưa xếp thư mục', 'No folder'), weak: !!x.weak || (x.lapses || 0) > 0, created: x.created || 0, due: (x.due || 0) <= now, raw: x };
   }).filter(x => x.mean);
 }
 function groupsOf(src, lang, list) {
   if (src === 'c') { const out = decks.list(lang).map(d => ({ id: d.id, n: d.n || d.name || '?', depth: d.depth })); if (list.some(x => !x.grp)) out.push({ id: '', n: L('Chưa xếp thư mục', 'No folder'), depth: 0 }); return out; }
-  const g = [...new Set(list.map(x => x.grp).filter(Boolean))].sort((a, b) => a.localeCompare(b)).map(n => ({ id: n, n, depth: 0 }));
-  if (list.some(x => !x.grp)) g.push({ id: '', n: NOGRP(), depth: 0 });
-  return g;
+  // Kho từ vựng: mỗi mục lớn một dòng (chọn = lấy cả mục), các nhóm của mục thụt vào bên dưới; nhóm không thuộc mục nào để sau cùng
+  const out = [], by = s => [...new Set(s)].sort((a, b) => a.localeCompare(b));
+  for (const c of by(list.map(x => x.cat).filter(Boolean))) {
+    out.push({ id: CMARK + c, n: '📂 ' + c, depth: 0, cat: true });
+    const mine = list.filter(x => x.cat === c);
+    for (const g of by(mine.map(x => x.grp))) out.push({ id: g, n: mine.find(x => x.grp === g).gl, depth: 1 });
+  }
+  for (const g of by(list.filter(x => !x.cat && x.grp).map(x => x.grp))) out.push({ id: g, n: g, depth: 0 });
+  if (list.some(x => !x.cat && !x.grp)) out.push({ id: '', n: NOGRP(), depth: 0 });
+  return out;
 }
+const CSEP = '\u0001', CMARK = '\u0002'; // CSEP nối mục với nhóm trong khóa nhóm; CMARK đánh dấu một lựa chọn là cả mục lớn
+const inSel = (x, g, src) => src === 'c' ? (g === '' ? !x.grp : x.grp && decks.matches({ deck: x.grp }, g)) : g.startsWith(CMARK) ? x.cat === g.slice(1) : x.grp === g;
 function poolOf(sel, lang = getLang()) {
   const all = sourceList(sel.src, lang), gs = sel.groups || [];
-  const inGrp = x => !gs.length || gs.some(g => (sel.src === 'c' ? (g === '' ? !x.grp : x.grp && decks.matches({ deck: x.grp }, g)) : x.grp === g));
+  const inGrp = x => !gs.length || gs.some(g => inSel(x, g, sel.src));
   const week = Date.now() - 7 * 864e5;
   const f = sel.filter || 'all', ok = x => f === 'all' || (f === 'weak' && x.weak) || (f === 'new' && x.created >= week) || (f === 'due' && x.due);
   const seen = new Set(), out = [];
@@ -206,15 +218,15 @@ function drawPrep() {
   sel.groups = (sel.groups || []).filter(g => gs.some(x => x.id === g));
   const pool = poolOf(sel, lang), enough = pool.length >= MIN_WORDS, today = vnDate();
   const fl = Math.min(o.fl, o.flMax), carryOk = o.locker.includes(o.carry) ? o.carry : '';
-  const cnt = g => all.filter(x => (sel.src === 'c' ? (g === '' ? !x.grp : x.grp && decks.matches({ deck: x.grp }, g)) : x.grp === g)).length;
+  const cnt = g => all.filter(x => inSel(x, g, sel.src)).length;
   const F = [['all', L('Tất cả', 'All')], ['weak', L('Hay sai', 'Often wrong')], ['new', L('Mới 7 ngày', 'New (7 days)')], ...(sel.src === 'c' ? [['due', L('Đến hạn', 'Due')]] : [])];
   root.innerHTML = `<div class="jl-prep">
     <div class="jl-hero"><div class="jl-hplane">${plane()}</div><div class="jl-logo">JETLAG</div></div>
     <div class="dim jl-sub">${L('Bay 6 chặng, mỗi chặng một kiểu chơi ngẫu nhiên từ bộ từ của bạn. Chọn đồ sau mỗi chặng, ghép cặp và bộ ba để ra hiệu ứng đặc biệt.', 'Six random stages built from your own words. Pick an item after each stage; pairs and trios unlock special effects.')}</div>
     <div class="qcard jl-box">
       <div class="seg jl-src"><button data-src="w" class="${sel.src === 'w' ? 'on' : ''}">🔠 ${L('Kho từ vựng', 'Vocabulary')}</button><button data-src="c" class="${sel.src === 'c' ? 'on' : ''}">🗂 ${L('Sổ thẻ', 'Cards')}</button></div>
-      <div class="jl-lbl">${sel.src === 'c' ? L('Thư mục', 'Folders') : L('Nhóm', 'Groups')} <span class="dim">${L('(không chọn = tất cả)', '(none = all)')}</span></div>
-      <div class="jl-groups">${gs.length ? gs.map(g => `<label class="jl-g ${g.depth ? 'sub' : ''}"><input type="checkbox" value="${esc(g.id)}" ${sel.groups.includes(g.id) ? 'checked' : ''}> <span class="gt">${esc(g.n)}</span> <span class="dim">${cnt(g.id)}</span></label>`).join('') : `<span class="dim">${L('Chưa có nhóm nào', 'No groups yet')}</span>`}</div>
+      <div class="jl-lbl">${sel.src === 'c' ? L('Thư mục', 'Folders') : gs.some(g => g.cat) ? L('Mục lớn / nhóm', 'Categories / groups') : L('Nhóm', 'Groups')} <span class="dim">${L('(không chọn = tất cả)', '(none = all)')}</span></div>
+      <div class="jl-groups">${gs.length ? gs.map(g => `<label class="jl-g ${g.depth ? 'sub' : ''} ${g.cat ? 'cat' : ''}"><input type="checkbox" value="${esc(g.id)}" ${sel.groups.includes(g.id) ? 'checked' : ''}> <span class="gt">${esc(g.n)}</span> <span class="dim">${cnt(g.id)}</span></label>`).join('') : `<span class="dim">${L('Chưa có nhóm nào', 'No groups yet')}</span>`}</div>
       <div class="jl-lbl">${L('Lọc', 'Filter')}</div>
       <div class="seg jl-filter">${F.map(([k, n]) => `<button data-f="${k}" class="${(sel.filter || 'all') === k ? 'on' : ''}">${n}</button>`).join('')}</div>
       <div class="jl-count ${enough ? 'ok' : 'bad'}">${L('Bộ từ đã chọn', 'Words selected')}: <b>${pool.length}</b> ${enough ? '✔' : L(`· cần tối thiểu ${MIN_WORDS} từ: chọn thêm nhóm hoặc bỏ bớt bộ lọc`, `· need at least ${MIN_WORDS}: add groups or loosen the filter`)}</div>

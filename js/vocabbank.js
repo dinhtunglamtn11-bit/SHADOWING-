@@ -1,7 +1,8 @@
 // Mục “Từ vựng” trong Ôn tập: kho từ vựng đầy đủ (nhập nhiều từ bằng cú pháp, sửa, nhóm, xuất ra) và bài tập từ vựng
 // (trắc nghiệm 4 ý hoặc gõ từ, chọn khi làm bài). Dùng chung bộ “wwords” với Từ vựng của Thế giới nên từ tra khi đọc bài cũng nằm trong kho này.
 // Cú pháp nhập (mỗi từ một dòng, các cột cách nhau bằng dấu | hoặc Tab):
-//   từ | phiên âm | nghĩa | câu ví dụ | ghi chú          (chỉ cần “từ | nghĩa” cũng được, ba cột đầu là phổ biến nhất)
+//   từ | phiên âm | nghĩa | câu ví dụ = nghĩa câu | ghi chú   (chỉ cần “từ | nghĩa” cũng được; nghĩa câu ví dụ viết sau “ = ”)
+//   @mục: Tên mục lớn                                    (mục lớn chứa nhiều nhóm; các nhóm phía dưới thuộc mục đó)
 //   # Tên nhóm   hoặc   @nhóm: Tên nhóm                  (các từ phía dưới thuộc nhóm đó)
 //   Dòng “T: từ | phiên âm | nghĩa” của bài tập cũ cũng nhập được.
 import * as combo from './combo.js';
@@ -13,12 +14,12 @@ import * as sfx from './sfx.js';
 import { say } from './tts.js';
 import { zhText } from './prefs.js';
 import * as EP from './exprompts.js'; // nhập theo không gian tên để thiếu một mục (máy chủ còn bản cũ) không làm app chết khi khởi động
-const SYN = EP.VOCAB_BANK_SYNTAX || '# Bài 1\n你好 | nǐ hǎo | xin chào | 你好，我叫小明。\n谢谢 | xièxie | cảm ơn';
+const SYN = EP.VOCAB_BANK_SYNTAX || '@mục: Giao tiếp\n# Bài 1\n你好 | nǐ hǎo | xin chào | 你好，我叫小明。 = Xin chào, mình tên là Tiểu Minh.\n谢谢 | xièxie | cảm ơn';
 const vocabBankPrompt = EP.vocabBankPrompt || (() => 'Chưa có prompt này: file exprompts.js trên máy chủ còn bản cũ, hãy tải lên đủ các gói cập nhật.');
 
 const wordsOf = lang => store.list('wwords').filter(w => (w.lang || 'zh') === lang && !w.deleted);
-let root = null, view = 'bank', run = null, editId = '';
-const F = { q: '', group: '', sort: 'new', n: 60, pick: false };
+let root = null, view = 'bank', run = null, editId = '', catEdit = null; // catEdit: đang tạo / sửa mục lớn { name, orig }
+const F = { q: '', cat: '', group: '', sort: 'new', n: 60, pick: false }; // cat: mục lớn ('' = tất cả, '_none' = chưa có mục)
 const picked = new Set(); // các từ đang tích khi bật “Chọn nhiều”
 const SETUP_KEY = 'vocab:setup';
 const T = (() => { const d = { group: '', count: 20, form: 'mix', dir: 'mix', speak: false, hint: true, accept: true }; try { return { ...d, ...JSON.parse(localStorage.getItem(SETUP_KEY) || '{}') }; } catch { return d; } })();
@@ -52,25 +53,37 @@ const splitCols = line => { // tách theo | (không tách \|) hoặc Tab
   if (line.includes('\t') && !/(^|[^\\])\|/.test(line)) return line.split('\t').map(x => x.trim());
   const out = []; let cur = ''; for (let i = 0; i < line.length; i++) { const c = line[i]; if (c === '\\' && line[i + 1] === '|') { cur += '|'; i++; } else if (c === '|') { out.push(cur.trim()); cur = ''; } else cur += c; } out.push(cur.trim()); return out;
 };
-export function parseVocab(text, defGroup = '') {
-  const words = [], errors = []; let group = defGroup.trim();
+const CAT_RE = /^@\s*(?:m[uụ]c(?:\s*l[oớ]n)?|category)\s*[:：]\s*(.*)$/i; // @mục: / @muc: / @mục lớn: / @category:
+const splitSent = s => { const m = String(s || '').match(/^(.*?)\s+[=＝]\s+(.+)$/); return m ? [m[1].trim(), m[2].trim()] : [String(s || '').trim(), '']; }; // “câu = nghĩa câu”
+export function parseVocab(text, defGroup = '', defCat = '') {
+  const words = [], errors = []; let group = defGroup.trim(), cat = defCat.trim();
   String(text || '').replace(/\r/g, '').split('\n').forEach((raw, i) => {
     let line = raw.trim(); if (!line || /^(\/\/|--)/.test(line)) return;
+    const k = line.match(CAT_RE); if (k) { cat = k[1].trim(); group = defGroup.trim(); return; } // sang mục lớn mới: nhóm bắt đầu lại
     const h = line.match(/^#{1,3}\s+(.+)$/) || line.match(/^@\s*(?:nh[oó]m|group)\s*[:：]\s*(.*)$/i); if (h) { group = h[1].trim(); return; }
     line = line.replace(/^T\s*[:：]\s*/i, '');
     let c = splitCols(line);
     if (c.length === 1) { const m = line.match(/^(.+?)\s+[=＝]\s+(.+)$/); if (m) c = [m[1].trim(), m[2].trim()]; }
     if (!c[0]) return;
-    if (c.length === 1) { errors.push({ line: i + 1, msg: `dòng ${i + 1}: “${c[0].slice(0, 24)}” chưa có nghĩa` }); words.push({ word: c[0], pron: '', meaning: '', sentence: '', note: '', group }); return; }
-    const w = c.length === 2 ? { word: c[0], pron: '', meaning: c[1], sentence: '', note: '' } : { word: c[0], pron: c[1], meaning: c[2], sentence: c[3] || '', note: c[4] || '' };
-    words.push({ ...w, group });
+    if (c.length === 1) { errors.push({ line: i + 1, msg: `dòng ${i + 1}: “${c[0].slice(0, 24)}” chưa có nghĩa` }); words.push({ word: c[0], pron: '', meaning: '', sentence: '', sentMean: '', note: '', group, cat }); return; }
+    const [sentence, sentMean] = splitSent(c[3]);
+    const w = c.length === 2 ? { word: c[0], pron: '', meaning: c[1], sentence: '', sentMean: '', note: '' } : { word: c[0], pron: c[1], meaning: c[2], sentence, sentMean, note: c[4] || '' };
+    words.push({ ...w, group, cat });
   });
   return { words, errors };
 }
 const e1 = s => String(s ?? '').replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ').trim();
-export function exportVocab(list) {
-  const by = new Map(); list.forEach(w => { const g = w.group || ''; if (!by.has(g)) by.set(g, []); by.get(g).push(w); });
-  return [...by.entries()].map(([g, ws]) => (g ? `# ${g}\n` : '') + ws.map(w => [w.word, w.pron || '', w.meaning || '', w.sentence || '', w.note || ''].map(e1).join(' | ').replace(/( \|\s*)+$/, '')).join('\n')).join('\n\n');
+export function exportVocab(list) { // theo mục lớn → nhóm, giữ thứ tự xuất hiện
+  const out = []; let lastCat = null, lastGrp = null;
+  const sorted = list.slice().sort((a, b) => (!a.cat) - (!b.cat) || (a.cat || '').localeCompare(b.cat || '') || (a.group || '').localeCompare(b.group || ''));
+  for (const w of sorted) {
+    const c = w.cat || '', g = w.group || '';
+    if (c !== lastCat) { if (out.length) out.push(''); if (c || lastCat) out.push(`@mục: ${c}`); lastCat = c; lastGrp = null; }
+    if (g !== lastGrp) { if (g) { if (out.length && out[out.length - 1] !== '' && !out[out.length - 1].startsWith('@mục')) out.push(''); out.push(`# ${g}`); } lastGrp = g; }
+    const sent = w.sentence ? w.sentence + (w.sentMean ? ' = ' + w.sentMean : '') : '';
+    out.push([w.word, w.pron || '', w.meaning || '', sent, w.note || ''].map(e1).join(' | ').replace(/( \|\s*)+$/, ''));
+  }
+  return out.join('\n');
 }
 const SAMPLE = {
   zh: SYN,
@@ -94,10 +107,10 @@ function putWord(lang, d, mode = 'fill') {
   const id = lang + '_' + word, old = store.get('wwords', id);
   if (old && !old.deleted) {
     if (mode === 'skip') return 'skip';
-    const patch = {}; for (const k of ['pron', 'meaning', 'sentence', 'note', 'group']) { const v = (d[k] || '').trim(); if (v && (mode === 'over' || !old[k])) patch[k] = v; }
+    const patch = {}; for (const k of ['pron', 'meaning', 'sentence', 'sentMean', 'note', 'group', 'cat']) { const v = (d[k] || '').trim(); if (v && (mode === 'over' || !old[k])) patch[k] = v; }
     if (Object.keys(patch).length) store.put('wwords', id, patch); return Object.keys(patch).length ? 'upd' : 'same';
   }
-  store.put('wwords', id, { lang, word, pron: (d.pron || '').trim(), meaning: (d.meaning || '').trim(), sentence: (d.sentence || '').trim(), note: (d.note || '').trim(), group: (d.group || '').trim(), article: '', title: '', created: Date.now(), deleted: false });
+  store.put('wwords', id, { lang, word, pron: (d.pron || '').trim(), meaning: (d.meaning || '').trim(), sentence: (d.sentence || '').trim(), sentMean: (d.sentMean || '').trim(), note: (d.note || '').trim(), group: (d.group || '').trim(), cat: (d.cat || '').trim(), article: '', title: '', created: Date.now(), deleted: false });
   return 'new';
 }
 async function autoPinyin(words) { // thêm pinyin cho từ chữ Hán chưa có phiên âm (cần mạng để tải thư viện, không có mạng thì bỏ qua)
@@ -108,6 +121,8 @@ async function autoPinyin(words) { // thêm pinyin cho từ chữ Hán chưa có
 }
 const toCard = w => { if (!w || cards.allCards(w.lang || 'zh').some(c => c.front === w.word)) return false; cards.addManual({ lang: w.lang || 'zh', front: w.word, back: [w.pron, w.meaning, w.sentence].filter(Boolean), title: 'Từ vựng', type: 'word' }); return true; };
 const groupsOf = ws => [...new Set(ws.map(w => w.group || '').filter(Boolean))].sort((a, b) => a.localeCompare(b));
+const catsOf = ws => [...new Set(ws.map(w => w.cat || '').filter(Boolean))].sort((a, b) => a.localeCompare(b)); // mục lớn
+const inCat = (w, c) => !c || (c === '_none' ? !w.cat : w.cat === c);
 const weak = w => (w.bad || 0) > 0 && (w.bad || 0) * 2 >= (w.ok || 0);
 
 // ---------- vào / ra ----------
@@ -118,37 +133,49 @@ export function render(el) {
   if (view === 'run') view = 'test';
   ({ bank: drawBank, import: drawImport, test: drawSetup }[view] || drawBank)();
 }
-export const reset = () => { view = 'bank'; run = null; editId = ''; F.q = ''; F.group = ''; F.n = 60; F.pick = false; picked.clear(); };
+export const reset = () => { view = 'bank'; run = null; editId = ''; F.q = ''; F.cat = ''; catEdit = null; F.group = ''; F.n = 60; F.pick = false; picked.clear(); };
 const nav = cur => `<div class="seg vc-nav"><button data-v="bank" class="${cur === 'bank' ? 'on' : ''}">📚 Kho từ vựng</button><button data-v="test" class="${cur === 'test' ? 'on' : ''}">✍️ Làm bài tập</button><button data-v="import" class="${cur === 'import' ? 'on' : ''}">📥 Nhập từ</button></div>`;
-function bindNav() { $$('.vc-nav button', root).forEach(b => { b.onclick = () => { view = b.dataset.v; editId = ''; render(root); }; }); }
+function bindNav() { $$('.vc-nav button', root).forEach(b => { b.onclick = () => { view = b.dataset.v; editId = ''; catEdit = null; render(root); }; }); }
 
 // ---------- kho từ vựng ----------
 function drawBank() {
-  const lang = getLang(), bcp = langInfo(lang).bcp, all = wordsOf(lang), groups = groupsOf(all);
+  const lang = getLang(), bcp = langInfo(lang).bcp, all = wordsOf(lang), cats = catsOf(all);
+  if (F.cat && F.cat !== '_none' && !cats.includes(F.cat)) F.cat = '';
+  const inC = all.filter(w => inCat(w, F.cat)), groups = groupsOf(inC), allGroups = groupsOf(all); // nhóm trong mục đang chọn
   if (F.group && F.group !== '_none' && !groups.includes(F.group)) F.group = '';
   const q = F.q.trim().toLowerCase();
-  let shown = all.filter(w => (!F.group || (F.group === '_none' ? !w.group : w.group === F.group)) && (!q || [w.word, w.pron, w.meaning, w.sentence].some(x => (x || '').toLowerCase().includes(q))));
-  const byGrp = (a, b) => (!a.group) - (!b.group) || (a.group || '').localeCompare(b.group || '') || a.word.localeCompare(b.word); // theo nhóm A→Z, từ chưa có nhóm xếp cuối
+  let shown = inC.filter(w => (!F.group || (F.group === '_none' ? !w.group : w.group === F.group)) && (!q || [w.word, w.pron, w.meaning, w.sentence, w.sentMean].some(x => (x || '').toLowerCase().includes(q))));
+  const byGrp = (a, b) => (!a.cat) - (!b.cat) || (a.cat || '').localeCompare(b.cat || '') || (!a.group) - (!b.group) || (a.group || '').localeCompare(b.group || '') || a.word.localeCompare(b.word); // theo mục → nhóm A→Z, chưa có mục / nhóm xếp cuối
   shown.sort(F.sort === 'az' ? (a, b) => a.word.localeCompare(b.word) : F.sort === 'grp' ? byGrp : F.sort === 'weak' ? (a, b) => (b.bad || 0) - (a.bad || 0) || (b.created || 0) - (a.created || 0) : (a, b) => (b.created || 0) - (a.created || 0));
   for (const id of [...picked]) if (!all.some(w => w.id === id)) picked.delete(id); // từ đã xóa hoặc đổi ngôn ngữ: bỏ khỏi danh sách đang tích
   const list = shown.slice(0, F.n), nWeak = all.filter(weak).length, ed = editId && store.get('wwords', editId), adding = editId === '_new';
   const mark = (s, w) => esc(s).split(esc(w)).join(`<mark>${esc(w)}</mark>`);
-  const realGrp = F.group && F.group !== '_none', heads = F.sort === 'grp' && !F.group; // xếp theo nhóm mà đang xem tất cả: chèn tiêu đề từng nhóm
-  const nIn = g => shown.filter(w => (w.group || '') === g).length;
-  const row = (w, i) => `${heads && (w.group || '') !== (list[i - 1]?.group || (i ? '' : null)) ? `<div class="vc-gh">📁 ${w.group ? `<span class="gt">${esc(w.group)}</span>` : 'Chưa phân nhóm'} <span class="dim">(${nIn(w.group || '')})</span></div>` : ''}<div class="card wvrow ${F.pick ? 'vc-pk' : ''} ${picked.has(w.id) ? 'on' : ''}" style="cursor:${F.pick ? 'pointer' : 'default'}" data-id="${esc(w.id)}">${F.pick ? `<input type="checkbox" class="vc-ck" ${picked.has(w.id) ? 'checked' : ''} aria-label="Chọn">` : ''}<div class="ci"><span><b class="wvw" lang="${bcp}">${esc(w.word)}</b> <span class="wvp dim">${esc(w.pron || '')}</span></span>`;
+  const realGrp = F.group && F.group !== '_none', realCat = F.cat && F.cat !== '_none', heads = F.sort === 'grp' && !F.group; // xếp theo nhóm mà đang xem nhiều nhóm: chèn tiêu đề mục / nhóm
+  const nIn = (c, g) => shown.filter(w => (w.cat || '') === c && (w.group || '') === g).length, nCat = c => shown.filter(w => (w.cat || '') === c).length;
+  const hasCat = cats.length > 0;
+  const head = (w, i) => {
+    if (!heads) return ''; const p = list[i - 1], c = w.cat || '', g = w.group || '', newCat = !p || (p.cat || '') !== c;
+    return (newCat && hasCat && !F.cat ? `<div class="vc-ch">📂 ${c ? `<span class="gt">${esc(c)}</span>` : 'Chưa có mục'} <span class="dim">(${nCat(c)})</span></div>` : '')
+      + (newCat || (p.group || '') !== g ? `<div class="vc-gh">📁 ${g ? `<span class="gt">${esc(g)}</span>` : 'Chưa phân nhóm'} <span class="dim">(${nIn(c, g)})</span></div>` : '');
+  };
+  const row = (w, i) => `${head(w, i)}<div class="card wvrow ${F.pick ? 'vc-pk' : ''} ${picked.has(w.id) ? 'on' : ''}" style="cursor:${F.pick ? 'pointer' : 'default'}" data-id="${esc(w.id)}">${F.pick ? `<input type="checkbox" class="vc-ck" ${picked.has(w.id) ? 'checked' : ''} aria-label="Chọn">` : ''}<div class="ci"><span><b class="wvw" lang="${bcp}">${esc(w.word)}</b> <span class="wvp dim">${esc(w.pron || '')}</span></span>`;
   root.innerHTML = `${nav('bank')}
-    <div class="qcard"><div class="dim">${all.length} từ ${esc(langInfo().name)} · ${groups.length} nhóm${nWeak ? ` · <span class="bad">${nWeak} từ hay sai</span>` : ''}</div>
-      <div class="row"><button class="btn primary" id="vcAdd">＋ Thêm từ</button><button class="btn" id="vcCards" ${all.length ? '' : 'disabled'} title="Thêm các từ chưa có vào Sổ thẻ để ôn theo lịch lặp lại">📒 Thêm vào sổ thẻ</button><button class="btn" id="vcCopy" ${shown.length ? '' : 'disabled'} title="Chép các từ đang hiển thị theo cú pháp nhập, để lưu hoặc dán sang nơi khác">📋 Chép cú pháp</button><button class="btn ${F.pick ? 'on' : ''}" id="vcPick" ${all.length ? '' : 'disabled'} title="Tích nhiều từ để chuyển nhóm hoặc xóa cùng lúc">${F.pick ? '✔ Xong chọn' : '☑ Chọn nhiều'}</button></div>
-      ${adding || ed ? formHtml(ed || {}, groups, bcp) : ''}</div>
+    <div class="qcard"><div class="dim">${all.length} từ ${esc(langInfo().name)}${hasCat ? ` · ${cats.length} mục` : ''} · ${allGroups.length} nhóm${nWeak ? ` · <span class="bad">${nWeak} từ hay sai</span>` : ''}</div>
+      <div class="row"><button class="btn primary" id="vcAdd">＋ Thêm từ</button><button class="btn" id="vcCards" ${all.length ? '' : 'disabled'} title="Thêm các từ chưa có vào Sổ thẻ để ôn theo lịch lặp lại">📒 Thêm vào sổ thẻ</button><button class="btn" id="vcCopy" ${shown.length ? '' : 'disabled'} title="Chép các từ đang hiển thị theo cú pháp nhập, để lưu hoặc dán sang nơi khác">📋 Chép cú pháp</button><button class="btn ${F.pick ? 'on' : ''}" id="vcPick" ${all.length ? '' : 'disabled'} title="Tích nhiều từ để chuyển nhóm hoặc xóa cùng lúc">${F.pick ? '✔ Xong chọn' : '☑ Chọn nhiều'}</button><button class="btn" id="vcNewCat" ${all.length ? '' : 'disabled'} title="Mục lớn gom nhiều nhóm lại, giúp chia kho từ cho dễ theo dõi">📂 Tạo mục lớn</button></div>
+      ${adding || ed ? formHtml(ed || {}, allGroups, bcp, cats) : ''}</div>
     <div class="row vc-filter"><input id="vcSearch" type="search" placeholder="🔍 Tìm từ, phiên âm, nghĩa…" value="${esc(F.q)}" style="flex:1;min-width:150px">
-      <select id="vcGroup"><option value="">Tất cả nhóm</option>${groups.map(g => `<option value="${esc(g)}" ${F.group === g ? 'selected' : ''}>${esc(g)} (${all.filter(w => w.group === g).length})</option>`).join('')}${all.some(w => !w.group) && groups.length ? `<option value="_none" ${F.group === '_none' ? 'selected' : ''}>Chưa phân nhóm</option>` : ''}</select>
+      ${hasCat ? `<select id="vcCat"><option value="">📂 Tất cả mục</option>${cats.map(c => `<option value="${esc(c)}" ${F.cat === c ? 'selected' : ''}>${esc(c)} (${all.filter(w => w.cat === c).length})</option>`).join('')}${all.some(w => !w.cat) ? `<option value="_none" ${F.cat === '_none' ? 'selected' : ''}>Chưa có mục</option>` : ''}</select>` : ''}
+      <select id="vcGroup"><option value="">Tất cả nhóm</option>${groups.map(g => `<option value="${esc(g)}" ${F.group === g ? 'selected' : ''}>${esc(g)} (${inC.filter(w => w.group === g).length})</option>`).join('')}${inC.some(w => !w.group) && groups.length ? `<option value="_none" ${F.group === '_none' ? 'selected' : ''}>Chưa phân nhóm</option>` : ''}</select>
       <select id="vcSort"><option value="new" ${F.sort === 'new' ? 'selected' : ''}>Mới nhất</option><option value="grp" ${F.sort === 'grp' ? 'selected' : ''}>Theo nhóm</option><option value="az" ${F.sort === 'az' ? 'selected' : ''}>A → Z</option><option value="weak" ${F.sort === 'weak' ? 'selected' : ''}>Hay sai nhất</option></select></div>
-    ${realGrp ? `<div class="row vc-gtools"><span class="dim grow">📁 <b class="gt">${esc(F.group)}</b> (${all.filter(w => w.group === F.group).length})</span><button class="btn" id="vcRen">✏️ Đổi tên nhóm</button><button class="btn" id="vcUngrp" title="Các từ vẫn còn trong kho, chỉ không thuộc nhóm nào nữa">↩ Bỏ nhóm này</button></div>` : ''}
+    ${catEdit ? catPanelHtml(all) : ''}
+    ${realCat ? `<div class="row vc-gtools"><span class="dim grow">📂 <b class="gt">${esc(F.cat)}</b> (${inC.length})</span><button class="btn" id="vcCatAdd" title="Đưa các nhóm có sẵn vào mục này">＋ Thêm nhóm vào mục</button><button class="btn" id="vcCatRen">✏️ Đổi tên mục</button><button class="btn" id="vcCatDel" title="Các từ và nhóm vẫn còn, chỉ không thuộc mục nào nữa">↩ Bỏ mục này</button></div>` : ''}
+    ${realGrp ? `<div class="row vc-gtools"><span class="dim grow">📁 <b class="gt">${esc(F.group)}</b> (${inC.filter(w => w.group === F.group).length})</span><button class="btn" id="vcRen">✏️ Đổi tên nhóm</button><button class="btn" id="vcGrpCat" title="Chuyển cả nhóm này sang một mục lớn">📂 Chuyển nhóm sang mục</button><button class="btn" id="vcUngrp" title="Các từ vẫn còn trong kho, chỉ không thuộc nhóm nào nữa">↩ Bỏ nhóm này</button></div>` : ''}
     ${F.pick ? `<div class="qcard vc-pickbar"><div class="row"><span class="grow">Đã chọn: <b id="vcPkN">${picked.size}</b></span><button class="btn" id="vcPkAll">Chọn hết ${shown.length} từ đang lọc</button><button class="btn" id="vcPkNone">Bỏ chọn</button></div>
-      <div class="row"><input id="vcPkGrp" type="text" list="vcPkGrps" placeholder="Tên nhóm (có sẵn hoặc gõ tên mới)" style="flex:1;min-width:150px"><datalist id="vcPkGrps">${groups.map(g => `<option value="${esc(g)}">`).join('')}</datalist><button class="btn primary" id="vcPkMove">📁 Chuyển vào nhóm</button><button class="btn" id="vcPkUn">↩ Bỏ nhóm</button><button class="btn" id="vcPkDel">🗑 Xóa</button></div></div>` : ''}
+      <div class="row"><input id="vcPkGrp" type="text" list="vcPkGrps" placeholder="Tên nhóm (có sẵn hoặc gõ tên mới)" style="flex:1;min-width:150px"><datalist id="vcPkGrps">${groups.map(g => `<option value="${esc(g)}">`).join('')}</datalist><button class="btn primary" id="vcPkMove">📁 Chuyển vào nhóm</button><button class="btn" id="vcPkUn">↩ Bỏ nhóm</button></div>
+      <div class="row"><input id="vcPkCat" type="text" list="vcPkCats" placeholder="Tên mục lớn (có sẵn hoặc gõ tên mới)" style="flex:1;min-width:150px"><datalist id="vcPkCats">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist><button class="btn primary" id="vcPkCatMove">📂 Chuyển vào mục</button><button class="btn" id="vcPkCatUn">↩ Bỏ mục</button><button class="btn" id="vcPkDel">🗑 Xóa</button></div></div>` : ''}
     <div class="cards wvl">${list.length ? list.map((w, i) => `${row(w, i)}
-        <span class="wvm">${esc(w.meaning || '—')}</span>${w.sentence ? `<span class="wvs" lang="${bcp}">${mark(w.sentence, w.word)}</span>` : ''}${w.note ? `<span class="dim">📝 ${esc(w.note)}</span>` : ''}
-        <span class="dim">${w.group ? `<span class="vc-chip gt">${esc(w.group)}</span> ` : ''}${w.title ? 'Từ bài: ' + esc(w.title) + ' · ' : ''}${(w.ok || w.bad) ? `<span class="ok">✓ ${w.ok || 0}</span> <span class="${weak(w) ? 'bad' : 'dim'}">✗ ${w.bad || 0}</span>` : 'chưa làm bài'}</span></div>
+        <span class="wvm">${esc(w.meaning || '—')}</span>${w.sentence ? `<span class="wvs" lang="${bcp}">${mark(w.sentence, w.word)}</span>` : ''}${w.sentMean ? `<span class="dim gt vc-sm">${esc(w.sentMean)}</span>` : ''}${w.note ? `<span class="dim">📝 ${esc(w.note)}</span>` : ''}
+        <span class="dim vc-meta">${w.cat ? `<span class="vc-chip vc-cc gt">📂 ${esc(w.cat)}</span> ` : ''}${w.group ? `<span class="vc-chip gt">${esc(w.group)}</span> ` : ''}${w.title ? 'Từ bài: ' + esc(w.title) + ' · ' : ''}${(w.ok || w.bad) ? `<span class="ok">✓ ${w.ok || 0}</span> <span class="${weak(w) ? 'bad' : 'dim'}">✗ ${w.bad || 0}</span>` : 'chưa làm bài'}</span></div>
         <span class="lbtns"><button class="btn" data-a="say" title="Nghe">🔊</button><button class="btn" data-a="edit" title="Sửa">✏️</button><button class="btn" data-a="card" title="Thêm vào sổ thẻ">📒</button><button class="btn" data-a="del" title="Xóa">🗑</button></span></div>`).join('')
       : `<div class="empty">${all.length ? 'Không có từ nào khớp.' : 'Kho từ vựng đang trống. Bấm “＋ Thêm từ”, hoặc “📥 Nhập từ” để dán nhiều từ cùng lúc bằng cú pháp (có prompt nhờ AI).'}</div>`}</div>
     ${shown.length > list.length ? `<div class="row c"><button class="btn" id="vcMore">▼ Hiện thêm ${Math.min(60, shown.length - list.length)} từ (còn ${shown.length - list.length})</button></div>` : ''}`;
@@ -157,20 +184,41 @@ function drawBank() {
   $('#vcCards').onclick = () => { const n = all.filter(toCard).length; toast(n ? `Đã thêm ${n} từ vào sổ thẻ 📒` : 'Các từ này đã có trong sổ thẻ'); };
   $('#vcCopy').onclick = async () => { const t = exportVocab(shown); try { await navigator.clipboard.writeText(t); toast(`Đã chép ${shown.length} từ theo cú pháp nhập ✓`); } catch { const ta = document.createElement('textarea'); ta.value = t; document.body.append(ta); ta.select(); document.execCommand?.('copy'); ta.remove(); toast('Đã chép ✓'); } };
   $('#vcSearch').oninput = e => { F.q = e.target.value; F.n = 60; const p = e.target.selectionStart; drawBank(); const s = $('#vcSearch'); s.focus(); s.setSelectionRange(p, p); };
+  $('#vcCat')?.addEventListener('change', e => { F.cat = e.target.value; F.group = ''; F.n = 60; drawBank(); });
   $('#vcGroup').onchange = e => { F.group = e.target.value; F.n = 60; drawBank(); };
   $('#vcSort').onchange = e => { F.sort = e.target.value; drawBank(); };
   $('#vcMore')?.addEventListener('click', () => { F.n += 60; const y = scrollY; drawBank(); scrollTo(0, y); });
-  // ----- nhóm: đổi tên, bỏ nhóm, chọn nhiều từ để chuyển nhóm -----
+  // ----- nhóm: đổi tên, bỏ nhóm, chọn nhiều từ để chuyển nhóm (chỉ trong mục lớn đang chọn) -----
   const setGrp = (ws, g) => { ws.forEach(w => store.put('wwords', w.id, { group: g })); return ws.length; };
+  const setCat = (ws, c) => { ws.forEach(w => store.put('wwords', w.id, { cat: c })); return ws.length; };
+  const inGrpNow = () => inC.filter(w => w.group === F.group);
   $('#vcRen')?.addEventListener('click', () => {
     const old = F.group, name = (prompt(`Tên mới cho nhóm “${old}”:`, old) || '').trim(); if (!name || name === old) return;
-    if (groups.includes(name) && !confirm(`Đã có nhóm “${name}”. Gộp ${all.filter(w => w.group === old).length} từ của “${old}” vào nhóm đó?`)) return;
-    const n = setGrp(all.filter(w => w.group === old), name); F.group = name; toast(`Đã đổi tên nhóm (${n} từ) ✓`); drawBank();
+    if (groups.includes(name) && !confirm(`Đã có nhóm “${name}”. Gộp ${inGrpNow().length} từ của “${old}” vào nhóm đó?`)) return;
+    const n = setGrp(inGrpNow(), name); F.group = name; toast(`Đã đổi tên nhóm (${n} từ) ✓`); drawBank();
   });
   $('#vcUngrp')?.addEventListener('click', () => {
-    const ws = all.filter(w => w.group === F.group); if (!confirm(`Bỏ nhóm “${F.group}”? ${ws.length} từ vẫn ở trong kho, chỉ chuyển sang “Chưa phân nhóm”.`)) return;
+    const ws = inGrpNow(); if (!confirm(`Bỏ nhóm “${F.group}”? ${ws.length} từ vẫn ở trong kho, chỉ chuyển sang “Chưa phân nhóm”.`)) return;
     setGrp(ws, ''); toast(`Đã bỏ nhóm, ${ws.length} từ chuyển sang “Chưa phân nhóm”`); F.group = ''; drawBank();
   });
+  $('#vcGrpCat')?.addEventListener('click', () => {
+    const ws = inGrpNow(), name = prompt(`Chuyển nhóm “${F.group}” (${ws.length} từ) sang mục lớn nào?\nGõ tên mục (có sẵn hoặc mới)${cats.length ? '. Mục đang có: ' + cats.join(', ') : ''}.\nĐể trống = không thuộc mục nào.`, F.cat && F.cat !== '_none' ? F.cat : (cats[0] || ''));
+    if (name === null) return; const c = name.trim(); setCat(ws, c);
+    toast(c ? `Đã chuyển ${ws.length} từ vào mục “${c}” ✓` : `Đã bỏ mục cho ${ws.length} từ`); if (F.cat) F.cat = c || '_none'; drawBank();
+  });
+  // ----- mục lớn: tạo (chọn nhóm đưa vào), đổi tên, bỏ mục -----
+  $('#vcNewCat')?.addEventListener('click', () => { catEdit = { name: '', orig: '' }; editId = ''; drawBank(); $('#vcCpName')?.focus(); });
+  $('#vcCatAdd')?.addEventListener('click', () => { catEdit = { name: F.cat, orig: F.cat }; drawBank(); $('.vc-catpanel')?.scrollIntoView({ block: 'nearest' }); });
+  $('#vcCatRen')?.addEventListener('click', () => {
+    const old = F.cat, name = (prompt(`Tên mới cho mục “${old}”:`, old) || '').trim(); if (!name || name === old) return;
+    const ws = all.filter(w => w.cat === old); if (cats.includes(name) && !confirm(`Đã có mục “${name}”. Gộp ${ws.length} từ của “${old}” vào mục đó?`)) return;
+    setCat(ws, name); F.cat = name; toast(`Đã đổi tên mục (${ws.length} từ) ✓`); drawBank();
+  });
+  $('#vcCatDel')?.addEventListener('click', () => {
+    const ws = all.filter(w => w.cat === F.cat); if (!confirm(`Bỏ mục “${F.cat}”? ${ws.length} từ và các nhóm vẫn còn, chỉ không thuộc mục nào nữa.`)) return;
+    setCat(ws, ''); toast(`Đã bỏ mục, ${ws.length} từ chuyển sang “Chưa có mục”`); F.cat = ''; F.group = ''; drawBank();
+  });
+  if (catEdit) wireCatPanel(all, () => { catEdit = null; drawBank(); });
   $('#vcPick').onclick = () => { F.pick = !F.pick; if (!F.pick) picked.clear(); editId = ''; drawBank(); };
   const pkN = () => { const n = $('#vcPkN'); if (n) n.textContent = picked.size; };
   const pickedWords = () => { const ws = all.filter(w => picked.has(w.id)); if (!ws.length) toast('Hãy tích chọn ít nhất một từ'); return ws; };
@@ -182,6 +230,12 @@ function drawBank() {
     toast(`Đã chuyển ${setGrp(ws, g)} từ vào nhóm “${g}” ✓`); picked.clear(); drawBank();
   });
   $('#vcPkUn')?.addEventListener('click', () => { const ws = pickedWords(); if (!ws.length) return; toast(`Đã bỏ nhóm cho ${setGrp(ws, '')} từ`); picked.clear(); drawBank(); });
+  $('#vcPkCatMove')?.addEventListener('click', () => {
+    const c = $('#vcPkCat').value.trim(); if (!c) { toast('Hãy gõ hoặc chọn tên mục lớn'); $('#vcPkCat').focus(); return; }
+    const ws = pickedWords(); if (!ws.length) return;
+    toast(`Đã chuyển ${setCat(ws, c)} từ vào mục “${c}” ✓`); picked.clear(); drawBank();
+  });
+  $('#vcPkCatUn')?.addEventListener('click', () => { const ws = pickedWords(); if (!ws.length) return; toast(`Đã bỏ mục cho ${setCat(ws, '')} từ`); picked.clear(); drawBank(); });
   $('#vcPkDel')?.addEventListener('click', () => { const ws = pickedWords(); if (!ws.length || !confirm(`Xóa ${ws.length} từ đã chọn? (vào Thùng rác, giữ 30 ngày)`)) return; ws.forEach(w => store.del('wwords', w.id)); toast(`Đã xóa ${ws.length} từ`); picked.clear(); drawBank(); });
   $('.wvl', root).onclick = e => {
     if (F.pick && !e.target.closest('[data-a]')) { // đang chọn nhiều: chạm vào thẻ là tích / bỏ tích
@@ -196,20 +250,49 @@ function drawBank() {
   };
   if (adding || ed) wireForm(lang);
 }
-function formHtml(w, groups, bcp) {
+// bảng tạo / sửa mục lớn: đặt tên rồi tích các nhóm đưa vào mục (một nhóm chỉ thuộc một mục)
+const cpKey = w => encodeURIComponent(w.cat || '') + '/' + (w.group ? 'g' + encodeURIComponent(w.group) : '-'); // khóa dòng trong bảng mục lớn
+function catPanelHtml(all) {
+  const cur = catEdit.orig, m = new Map(); // mỗi dòng = một nhóm trong một mục (nhóm trùng tên ở hai mục là hai dòng riêng)
+  for (const w of all) { const id = cpKey(w); if (!m.has(id)) m.set(id, { id, n: w.group || 'Chưa phân nhóm', sys: !w.group, c: w.cat || '', ws: [] }); m.get(id).ws.push(w); }
+  const gs = [...m.values()].sort((a, b) => a.sys - b.sys || (a.c !== cur) - (b.c !== cur) || a.n.localeCompare(b.n) || a.c.localeCompare(b.c));
+  return `<div class="qcard vc-catpanel"><b>📂 ${cur ? 'Thêm nhóm vào mục lớn' : 'Tạo mục lớn'}</b>
+    <label class="dim">Tên mục lớn<input id="vcCpName" type="text" value="${esc(catEdit.name)}" placeholder="Ví dụ: HSK 1, Đời sống, Công việc…"></label>
+    <div class="dim">Tích các nhóm muốn đưa vào mục này (nhóm đang ở mục khác sẽ được chuyển sang):</div>
+    <div class="vc-cpl">${gs.length ? gs.map(g => { const cs = g.c ? [g.c] : [], on = cur && g.c === cur;
+      return `<label class="vc-cpi"><input type="checkbox" value="${esc(g.id)}" ${on ? 'checked' : ''}> <span class="${g.sys ? '' : 'gt'}">${esc(g.n)}</span> <span class="dim">(${g.ws.length})${cs.length && !on ? ` · 📂 <span class="gt">${esc(cs.join(', '))}</span>` : ''}</span></label>`; }).join('') : '<span class="dim">Kho chưa có nhóm nào: hãy xếp từ vào nhóm trước.</span>'}</div>
+    <div class="row"><button class="btn primary" id="vcCpSave">💾 Lưu mục</button><button class="btn" id="vcCpCancel">Hủy</button></div></div>`;
+}
+function wireCatPanel(all, close) {
+  $('#vcCpCancel').onclick = close;
+  $('#vcCpSave').onclick = () => {
+    const name = $('#vcCpName').value.trim(); if (!name) { toast('Hãy đặt tên cho mục lớn'); $('#vcCpName').focus(); return; }
+    const on = new Set($$('.vc-cpl input:checked', root).map(x => x.value)), cur = catEdit.orig, key = cpKey;
+    if (!on.size && !cur) { toast('Hãy tích ít nhất một nhóm cho mục này'); return; }
+    let n = 0;
+    for (const w of all) {
+      if (on.has(key(w))) { if (w.cat !== name) { store.put('wwords', w.id, { cat: name }); n++; } } // nhóm được tích: vào mục (kể cả khi vừa đổi tên mục)
+      else if (cur && w.cat === cur) { store.put('wwords', w.id, { cat: '' }); n++; } // bỏ tích nhóm đang thuộc mục: đưa ra khỏi mục
+    }
+    toast(`Đã lưu mục “${name}” (${n} từ thay đổi) ✓`); catEdit = null; F.cat = on.size ? name : ''; F.group = ''; drawBank();
+  };
+}
+function formHtml(w, groups, bcp, cats = []) {
   return `<div class="vc-form"><b>${w.id ? '✏️ Sửa từ' : '＋ Thêm một từ'}</b>
     <div class="row"><label class="dim grow">Từ<input id="vfWord" type="text" lang="${bcp}" value="${esc(w.word || '')}" ${w.id ? 'readonly title="Muốn đổi chữ của từ, hãy xóa rồi thêm lại"' : ''}></label><label class="dim grow">Phiên âm<input id="vfPron" type="text" value="${esc(w.pron || '')}"></label></div>
     <label class="dim">Nghĩa<input id="vfMean" type="text" value="${esc(w.meaning || '')}" placeholder="nhiều nghĩa cách nhau bằng dấu ;"></label>
     <label class="dim">Câu ví dụ (không bắt buộc)<input id="vfSent" type="text" lang="${bcp}" value="${esc(w.sentence || '')}"></label>
-    <div class="row"><label class="dim grow">Ghi chú (không bắt buộc)<input id="vfNote" type="text" value="${esc(w.note || '')}"></label><label class="dim grow">Nhóm<input id="vfGroup" type="text" list="vfGroups" value="${esc(w.group || '')}" placeholder="Bài 1, Chủ đề…"></label><datalist id="vfGroups">${groups.map(g => `<option value="${esc(g)}">`).join('')}</datalist></div>
+    <label class="dim">Nghĩa câu ví dụ (không bắt buộc)<input id="vfSentM" type="text" value="${esc(w.sentMean || '')}"></label>
+    <div class="row"><label class="dim grow">Ghi chú (không bắt buộc)<input id="vfNote" type="text" value="${esc(w.note || '')}"></label></div>
+    <div class="row"><label class="dim grow">Mục lớn<input id="vfCat" type="text" list="vfCats" value="${esc(w.cat || '')}" placeholder="HSK 1, Đời sống…"></label><datalist id="vfCats">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist><label class="dim grow">Nhóm<input id="vfGroup" type="text" list="vfGroups" value="${esc(w.group || '')}" placeholder="Bài 1, Chủ đề…"></label><datalist id="vfGroups">${groups.map(g => `<option value="${esc(g)}">`).join('')}</datalist></div>
     <div class="row"><button class="btn primary" id="vfSave">${w.id ? 'Lưu thay đổi' : 'Lưu từ'}</button><button class="btn" id="vfCancel">Hủy</button></div></div>`;
 }
 function wireForm(lang) {
   $('#vfCancel').onclick = () => { editId = ''; drawBank(); };
   $('#vfSave').onclick = () => {
     const word = $('#vfWord').value.trim(); if (!word) { toast('Hãy nhập từ'); return; }
-    const d = { word, pron: $('#vfPron').value, meaning: $('#vfMean').value, sentence: $('#vfSent').value, note: $('#vfNote').value, group: $('#vfGroup').value };
-    if (editId && editId !== '_new') { store.put('wwords', editId, { pron: d.pron.trim(), meaning: d.meaning.trim(), sentence: d.sentence.trim(), note: d.note.trim(), group: d.group.trim() }); toast('Đã lưu thay đổi ✓'); }
+    const d = { word, pron: $('#vfPron').value, meaning: $('#vfMean').value, sentence: $('#vfSent').value, sentMean: $('#vfSentM').value, note: $('#vfNote').value, group: $('#vfGroup').value, cat: $('#vfCat').value };
+    if (editId && editId !== '_new') { store.put('wwords', editId, { pron: d.pron.trim(), meaning: d.meaning.trim(), sentence: d.sentence.trim(), sentMean: d.sentMean.trim(), note: d.note.trim(), group: d.group.trim(), cat: d.cat.trim() }); toast('Đã lưu thay đổi ✓'); }
     else { const r = putWord(lang, d, 'fill'); toast(r === 'new' ? 'Đã thêm từ ✓' : 'Từ này đã có (đã bổ sung phần còn thiếu nếu có)'); }
     editId = ''; drawBank();
   };
@@ -221,14 +304,17 @@ function drawImport() {
   root.innerHTML = `${nav('import')}
     <div class="qcard">
       <details class="help"><summary>📖 Cú pháp nhập từ</summary><pre class="mono nw-syn">${esc(SYN)}</pre>
-        <p>Mỗi từ một dòng, các cột: <b>từ | phiên âm | nghĩa | câu ví dụ | ghi chú</b>, cách nhau bằng dấu | hoặc Tab (dán thẳng từ Excel, Google Sheets, Quizlet đều được). Chỉ cần <b>từ | nghĩa</b> cũng được: khi đó phiên âm để trống. Dòng bắt đầu bằng “# ” (hoặc “@nhóm:”) là tên nhóm cho các từ bên dưới. Nghĩa có nhiều cách hiểu thì cách nhau bằng dấu ; để bài tập gõ từ nhận cả hai. Dòng “T: …” của bài tập cũ cũng nhập được.</p></details>
+        <p>Mỗi từ một dòng, các cột: <b>từ | phiên âm | nghĩa | câu ví dụ = nghĩa câu | ghi chú</b>, cách nhau bằng dấu | hoặc Tab (dán thẳng từ Excel, Google Sheets, Quizlet đều được). Chỉ cần <b>từ | nghĩa</b> cũng được: khi đó phiên âm để trống. Nghĩa của câu ví dụ viết ngay sau câu, cách bằng “ = ” (có dấu cách hai bên).</p>
+        <p>Dòng “<b class="gt">@mục: Tên mục</b>” mở một <b>mục lớn</b>; các nhóm phía dưới thuộc mục đó. Dòng bắt đầu bằng “<b># </b>” (hoặc “@nhóm:”) là tên nhóm cho các từ bên dưới. Nghĩa có nhiều cách hiểu thì cách nhau bằng dấu ; để bài tập gõ từ nhận cả hai. Dòng “T: …” của bài tập cũ cũng nhập được.</p></details>
       <details class="help"><summary>🤖 Nhờ AI lập danh sách từ (prompt)</summary>
         <div class="row"><label class="dim grow">Chủ đề<input id="vpTopic" type="text" placeholder="đồ ăn, du lịch, công việc… (để trống: AI tự chọn)"></label><label class="dim">Số từ <input id="vpN" type="number" min="5" max="100" value="20" style="width:76px"></label><label class="dim">Trình độ <input id="vpLv" type="text" placeholder="HSK2, N4, A2…" style="width:110px"></label></div>
+        <div class="row"><label class="dim grow">Mục lớn (không bắt buộc)<input id="vpCat" type="text" list="vpCats" placeholder="để trống: AI tự chia mục nếu cần"></label><datalist id="vpCats">${catsOf(wordsOf(lang)).map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
         <textarea id="vpOut" class="mono" rows="9" readonly spellcheck="false"></textarea>
         <div class="row"><button class="btn primary" id="vpCopy">📋 Chép prompt</button><button class="btn" id="vpPaste">📥 Dán kết quả của AI</button></div>
         <div class="dim">Chép prompt → dán vào ChatGPT hoặc Claude → chép kết quả → quay lại bấm “Dán kết quả của AI”.</div></details>
       <label class="dim">Nội dung nhập<textarea id="viText" class="mono" rows="12" spellcheck="false" lang="${langInfo(lang).bcp}" placeholder="Dán danh sách từ theo cú pháp ở trên vào đây…"></textarea></label>
-      <div class="row"><label class="dim grow">Nhóm mặc định (cho các từ chưa có dòng nhóm)<input id="viGroup" type="text" list="viGroups" placeholder="(không bắt buộc)"></label><datalist id="viGroups">${groups.map(g => `<option value="${esc(g)}">`).join('')}</datalist></div>
+      <div class="row"><label class="dim grow">Mục lớn mặc định (cho các từ chưa có dòng @mục)<input id="viCat" type="text" list="viCats" placeholder="(không bắt buộc)"></label><datalist id="viCats">${catsOf(wordsOf(lang)).map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+        <label class="dim grow">Nhóm mặc định (cho các từ chưa có dòng nhóm)<input id="viGroup" type="text" list="viGroups" placeholder="(không bắt buộc)"></label><datalist id="viGroups">${groups.map(g => `<option value="${esc(g)}">`).join('')}</datalist></div>
       <div class="dim">Với từ đã có trong kho:</div>
       <div class="seg" id="viMode"><button data-m="fill" class="on">Bổ sung ô còn trống</button><button data-m="over">Ghi đè bằng dữ liệu mới</button><button data-m="skip">Bỏ qua</button></div>
       ${lang === 'zh' ? '<label class="dim"><input type="checkbox" id="viPin" checked> Tự thêm pinyin cho từ chữ Hán chưa có phiên âm (cần mạng)</label>' : ''}
@@ -238,23 +324,23 @@ function drawImport() {
   bindNav();
   const ta = $('#viText'); let mode = 'fill';
   const check = () => {
-    const p = parseVocab(ta.value, $('#viGroup').value), ws = p.words, g = new Set(ws.map(w => w.group).filter(Boolean)), have = new Set(wordsOf(lang).map(w => w.word));
-    $('#viCheck').innerHTML = ws.length ? `<span class="ok">✓ ${ws.length} từ</span> · ${ws.filter(w => w.pron).length} có phiên âm · ${ws.filter(w => w.sentence).length} có ví dụ${g.size ? ` · ${g.size} nhóm` : ''} · ${ws.filter(w => have.has(w.word)).length} từ đã có trong kho` + (p.errors.length ? `<div class="bad">${p.errors.length} dòng chưa có nghĩa (vẫn nhập, bạn bổ sung sau):</div>` + p.errors.slice(0, 6).map(e => `<div class="bad">${esc(e.msg)}</div>`).join('') : '') : 'Chưa có từ nào.';
+    const p = parseVocab(ta.value, $('#viGroup').value, $('#viCat').value), ws = p.words, g = new Set(ws.map(w => (w.cat || '') + '\u0001' + w.group).filter(x => !x.endsWith('\u0001'))), k = new Set(ws.map(w => w.cat).filter(Boolean)), have = new Set(wordsOf(lang).map(w => w.word));
+    $('#viCheck').innerHTML = ws.length ? `<span class="ok">✓ ${ws.length} từ</span> · ${ws.filter(w => w.pron).length} có phiên âm · ${ws.filter(w => w.sentence).length} có ví dụ${ws.some(w => w.sentMean) ? ` (${ws.filter(w => w.sentMean).length} có nghĩa câu)` : ''}${k.size ? ` · ${k.size} mục` : ''}${g.size ? ` · ${g.size} nhóm` : ''} · ${ws.filter(w => have.has(w.word)).length} từ đã có trong kho` + (p.errors.length ? `<div class="bad">${p.errors.length} dòng chưa có nghĩa (vẫn nhập, bạn bổ sung sau):</div>` + p.errors.slice(0, 6).map(e => `<div class="bad">${esc(e.msg)}</div>`).join('') : '') : 'Chưa có từ nào.';
   };
-  ta.addEventListener('input', check); $('#viGroup').addEventListener('input', check); check();
+  ta.addEventListener('input', check); $('#viGroup').addEventListener('input', check); $('#viCat').addEventListener('input', check); check();
   $$('#viMode button', root).forEach(b => { b.onclick = () => { mode = b.dataset.m; $$('#viMode button', root).forEach(x => x.classList.toggle('on', x === b)); }; });
-  const refreshP = () => { $('#vpOut').value = vocabBankPrompt({ lang, topic: $('#vpTopic').value.trim(), n: Math.max(5, Math.min(100, +$('#vpN').value || 20)), level: $('#vpLv').value.trim() }); }; $('#vpTopic').addEventListener('input', refreshP); $('#vpN').addEventListener('input', refreshP); $('#vpLv').addEventListener('input', refreshP); refreshP();
+  const refreshP = () => { $('#vpOut').value = vocabBankPrompt({ lang, topic: $('#vpTopic').value.trim(), n: Math.max(5, Math.min(100, +$('#vpN').value || 20)), level: $('#vpLv').value.trim(), cat: $('#vpCat').value.trim() }); }; $('#vpTopic').addEventListener('input', refreshP); $('#vpCat').addEventListener('input', refreshP); $('#vpN').addEventListener('input', refreshP); $('#vpLv').addEventListener('input', refreshP); refreshP();
   $('#vpCopy').onclick = async () => { refreshP(); try { await navigator.clipboard.writeText($('#vpOut').value); toast('Đã chép prompt ✓'); } catch { $('#vpOut').select(); document.execCommand?.('copy'); toast('Đã chọn sẵn prompt: nhấn Ctrl+C để chép'); } };
   $('#vpPaste').onclick = async () => { let t = ''; try { t = (await navigator.clipboard.readText()).trim(); } catch { /* bị chặn */ } if (!t) { toast('Chưa đọc được bộ nhớ tạm: hãy dán (Ctrl+V) kết quả vào ô nội dung'); return; } ta.value = (ta.value.trim() ? ta.value.replace(/\s+$/, '') + '\n\n' : '') + t.replace(/^```\w*\n?|\n?```$/g, '').trim(); check(); toast('Đã dán vào ô nội dung ✓'); };
   $('#viEx').onclick = () => { if (!ta.value.trim() || confirm('Thay nội dung đang có bằng ví dụ?')) { ta.value = sampleFor(lang); check(); } };
   $('#viFile').onclick = () => pickFile('.txt,.csv,text/plain,text/csv').then(async ([f]) => { if (f) { let t = await f.text(); if (/\.csv$/i.test(f.name)) t = t.replace(/^﻿/, '').split(/\r?\n/).map(l => l.replace(/"([^"]*)"/g, (m, s) => s.replace(/,/g, '\u0001')).split(',').map(c => c.replace(/\u0001/g, ',').trim()).join(' | ')).join('\n'); ta.value = t.replace(/^﻿/, ''); check(); } });
   $('#viGo').onclick = async () => {
-    const p = parseVocab(ta.value, $('#viGroup').value); if (!p.words.length) { toast('Chưa có từ nào để nhập'); return; }
+    const p = parseVocab(ta.value, $('#viGroup').value, $('#viCat').value); if (!p.words.length) { toast('Chưa có từ nào để nhập'); return; }
     const z = s => (lang === 'zh' ? zhText(s, 'zh') : s); p.words.forEach(w => { w.word = z(w.word); w.sentence = z(w.sentence); });
     let pn = 0; if ($('#viPin')?.checked) { try { pn = await autoPinyin(p.words); } catch { toast('Không tải được thư viện pinyin (cần mạng): đã nhập mà chưa thêm pinyin', 3500); } }
     const c = { new: 0, upd: 0, same: 0, skip: 0 }; for (const w of p.words) { const r = putWord(lang, w, mode); if (r) c[r]++; }
     toast(`Đã nhập: ${c.new} từ mới${c.upd ? `, cập nhật ${c.upd}` : ''}${c.skip + c.same ? `, bỏ qua ${c.skip + c.same} từ đã có` : ''}${pn ? ` · thêm pinyin cho ${pn} từ` : ''}`, 4500);
-    view = 'bank'; F.group = ''; F.q = ''; F.sort = 'new'; render(root);
+    view = 'bank'; F.cat = ''; F.group = ''; F.q = ''; F.sort = 'new'; render(root);
   };
 }
 
@@ -262,12 +348,15 @@ function drawImport() {
 function drawSetup() {
   const lang = getLang(), all = wordsOf(lang), groups = groupsOf(all), nWeak = all.filter(weak).length, week = Date.now() - 7 * 864e5, nNew = all.filter(w => (w.created || 0) > week).length;
   const withMeaning = all.filter(w => w.meaning).length;
-  if (T.group && !['_weak', '_new', '_none'].includes(T.group) && !groups.includes(T.group)) T.group = '';
+  const cats = catsOf(all), catOfT = T.group.startsWith('_c:') ? T.group.slice(3) : null; // '_c:Tên mục' = lấy cả mục lớn
+  const gopts = groups.flatMap(g => { const ws = all.filter(w => w.group === g), cs = [...new Set(ws.map(w => w.cat || ''))]; // nhóm trùng tên ở nhiều mục lớn: tách riêng từng mục
+    return cs.length < 2 ? [{ v: g, t: g, ws }] : cs.map(c => ({ v: '_g:' + encodeURIComponent(c) + '/' + encodeURIComponent(g), t: (c || 'Chưa có mục') + ' › ' + g, ws: ws.filter(w => (w.cat || '') === c) })); });
+  if (T.group && !['_weak', '_new', '_none'].includes(T.group) && !(catOfT !== null ? cats.includes(catOfT) : gopts.some(o => o.v === T.group))) T.group = '';
   const seg = (id, cur, items) => `<div class="seg" id="${id}">${items.map(([v, t]) => `<button data-v="${v}" class="${cur === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   root.innerHTML = `${nav('test')}
     <div class="qcard"><b>✍️ Làm bài tập từ vựng</b>
       <div class="dim">${all.length} từ trong kho · ${withMeaning} từ có nghĩa dùng được cho bài tập</div>
-      <label class="dim">Lấy từ<select id="vsGroup"><option value="">Tất cả từ (${all.length})</option>${groups.map(g => `<option value="${esc(g)}" ${T.group === g ? 'selected' : ''}>Nhóm: ${esc(g)} (${all.filter(w => w.group === g).length})</option>`).join('')}${nWeak ? `<option value="_weak" ${T.group === '_weak' ? 'selected' : ''}>Từ hay sai (${nWeak})</option>` : ''}${nNew ? `<option value="_new" ${T.group === '_new' ? 'selected' : ''}>Từ mới thêm 7 ngày qua (${nNew})</option>` : ''}</select></label>
+      <label class="dim">Lấy từ<select id="vsGroup"><option value="">Tất cả từ (${all.length})</option>${cats.map(c => `<option value="_c:${esc(c)}" ${T.group === "_c:" + c ? "selected" : ""}>📂 Mục: ${esc(c)} (${all.filter(w => w.cat === c).length})</option>`).join("")}${gopts.map(o => `<option value="${esc(o.v)}" ${T.group === o.v ? 'selected' : ''}>Nhóm: ${esc(o.t)} (${o.ws.length})</option>`).join('')}${nWeak ? `<option value="_weak" ${T.group === '_weak' ? 'selected' : ''}>Từ hay sai (${nWeak})</option>` : ''}${nNew ? `<option value="_new" ${T.group === '_new' ? 'selected' : ''}>Từ mới thêm 7 ngày qua (${nNew})</option>` : ''}</select></label>
       <label class="dim">Số câu <select id="vsCount">${[10, 20, 30, 50, 0].map(n => `<option value="${n}" ${T.count === n ? 'selected' : ''}>${n ? n : 'Tất cả'}</option>`).join('')}</select></label>
       <div class="dim">Dạng bài</div>${seg('vsForm', T.form, [['mc', '🔘 Trắc nghiệm 4 ý'], ['type', '⌨️ Gõ từ'], ['mix', '🔀 Trộn cả hai']])}
       <div class="dim">Chiều hỏi</div>${seg('vsDir', T.dir, [['w2m', 'Từ → Nghĩa'], ['m2w', 'Nghĩa → Từ'], ['mix', '🔀 Trộn']])}
@@ -282,7 +371,7 @@ function drawSetup() {
   for (const [id, key] of [['vsForm', 'form'], ['vsDir', 'dir']]) $$('#' + id + ' button', root).forEach(b => { b.onclick = () => { T[key] = b.dataset.v; saveSetup(); $$('#' + id + ' button', root).forEach(x => x.classList.toggle('on', x === b)); hint(); }; });
   $('#vsGo').onclick = () => {
     Object.assign(T, { group: $('#vsGroup').value, count: +$('#vsCount').value, hint: $('#vsHintOn').checked, speak: $('#vsSpeak').checked, accept: $('#vsAcc').checked }); saveSetup();
-    let ws = all.filter(w => w.meaning); if (T.group === '_weak') ws = ws.filter(weak); else if (T.group === '_new') ws = ws.filter(w => (w.created || 0) > week); else if (T.group) ws = ws.filter(w => w.group === T.group);
+    let ws = all.filter(w => w.meaning); if (T.group.startsWith('_c:')) ws = ws.filter(w => w.cat === T.group.slice(3)); else if (T.group === '_weak') ws = ws.filter(weak); else if (T.group === '_new') ws = ws.filter(w => (w.created || 0) > week); else if (T.group) { const o = gopts.find(x => x.v === T.group); ws = o ? ws.filter(w => o.ws.includes(w)) : []; }
     start(ws, all);
   };
 }
