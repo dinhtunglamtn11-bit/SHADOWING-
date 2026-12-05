@@ -14,6 +14,7 @@ import { rngOf } from './quiz.js';
 import { parseSet, buildTest } from './exparse.js';
 import { runSheet, timeHtml, wireTime, readTime } from './exsheet.js';
 import { pix } from './pixicons.js';
+import * as courses from './courses.js';
 
 let box = null, H = {}, cur = '', view = 'browse', editTest = null, runner = null;
 const L = () => getLang();
@@ -105,6 +106,7 @@ function drawBrowse() {
     ${loose}
     ${cur ? `<div class="nw-sec">${cm.icon('folders', cur, l)} <span class="gt">${esc(here?.name || '')}</span></div>
       <div class="dim">${esc(statLine(tree.statsOf(cur, l)))}</div>${pbar(progressOf(cur, l))}
+      ${courses.folderPanel(l, cur)}
       <div class="row addbar"><span class="dim">Thêm vào thư mục này:</span><button class="btn" id="lsVideo">🎬 Video</button><button class="btn" id="lsLink">🔗 Link video</button><button class="btn" id="lsDoc">📄 Tài liệu</button><button class="btn" id="lsNote">📝 Bài học mới (ghi chú)</button><button class="btn" id="lsSet">🧩 Bài tập mới</button><button class="btn" id="lsTest">🧾 Bài kiểm tra mới</button></div>
       ${items.length ? `<div class="nw-sec">Bài học và video</div>${items.map(i => row(iconOf(i), i.id, i.title || 'Không tên', i.type === 'video' ? `${i.cueCount || 0} câu phụ đề` : i.type === 'note' ? ((i.body || '').replace(/\s+/g, ' ').trim().slice(0, 50) || 'Ghi chú trống') : i.type === 'pdf' ? 'PDF' : 'Văn bản', `<button class="btn more" data-itedit="${i.id}" title="Sửa">⋯</button>`, doneItem(i), `<button class="btn tg ${doneItem(i) ? 'on' : ''}" data-tgi="${i.id}" title="Đánh dấu đã học xong / chưa">${doneItem(i) ? '☑' : '☐'}</button>`, 'item')).join('')}` : ''}
       ${sets.length ? `<div class="nw-sec">Bài tập</div>${sets.map(s => row('a_exercise', s.id, s.title || 'Bộ bài tập', `${parseSet(s.text || '').qs.length + parseSet(s.text || '').vocab.length} câu hỏi${s.tries ? ' · đã làm ' + s.tries + ' lần · cao nhất ' + s.best + '%' : ''}`, `<button class="btn primary" data-srun="${s.id}">▶ Làm</button><button class="btn" data-sedit="${s.id}">✎</button><button class="btn" data-sdel="${s.id}">🗑</button>`, doneSet(s), '', 'set')).join('')}` : ''}
@@ -180,7 +182,8 @@ function openTodo(nx) {
 }
 function bindBrowse() {
   const l = L();
-  $$('[data-go]', box).forEach(b => b.onclick = () => { cur = b.dataset.go; drawBrowse(); scrollTo(0, 0); });
+  $$('[data-go]', box).forEach(b => { if (!b.closest('.crs-here')) b.onclick = () => { cur = b.dataset.go; drawBrowse(); scrollTo(0, 0); }; }); // ô trong khung khóa học có data-go riêng
+  courses.wirePanel(box, l, drawBrowse);
   $$('[data-lf]', box).forEach(c => {
     c.onclick = () => { cur = c.dataset.lf; drawBrowse(); scrollTo(0, 0); };
     c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } };

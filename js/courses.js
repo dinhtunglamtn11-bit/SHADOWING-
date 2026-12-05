@@ -81,6 +81,72 @@ function prog(cs, weak, big = false) {
   return `<div class="crs-prog ${big ? 'big' : ''}">${n ? `<span class="crs-pbar" title="${pct}%"><i style="width:${pct}%"></i></span>` : ''}<span class="dim">${parts.join(' · ')}</span></div>`;
 }
 const miss = (ic, text) => `<span class="crs-miss" title="${esc(text)}">${ic} —</span>`;
+// các ô của một bài: thư mục bài học (lesson = false: bỏ, khi đang đứng trong chính thư mục đó), Kho, Sổ thẻ, Viết chữ
+function chipsOf(r, lesson = true) {
+  const kho = [...r.kho.values()], dk = [...r.deck.values()], hw = [...r.hw.values()], khoN = kho.reduce((s, x) => s + x.n, 0), nl = r.items + r.sets + r.tests;
+  return [
+    !lesson ? '' : r.folder && (nl || r.k) ? chip('lesson|' + r.folder, '📁', [r.items && `${r.items} bài`, r.sets && `${r.sets} bộ bài tập`, r.tests && `${r.tests} kiểm tra`].filter(Boolean).join(' · ') || 'thư mục trống', 'Mở thư mục bài học') : r.k ? miss('📁', 'Chưa có thư mục bài học cùng tên trong Thư viện') : '',
+    kho.length ? kho.map(x => chip(`bank|${encodeURIComponent(x.cat)}|${encodeURIComponent(x.group)}`, '🔠', `${x.n} từ` + tag(kho, x), 'Kho từ vựng: ' + x.label)).join('') : r.k ? miss('🔠', 'Chưa có từ trong Kho cho bài này') : '',
+    dk.length ? dk.map(x => chip('deck|' + x.id, '📒', `${x.n} thẻ` + tag(dk, x), 'Sổ thẻ: ' + x.label)).join('') : khoN ? `<button type="button" class="btn crs-chip crs-make" data-mk="${esc(r.k)}" title="Tạo thẻ cho các từ của bài này, xếp theo mục lớn / nhóm">📒 Làm thẻ cho ${khoN} từ</button>` : r.k ? miss('📒', 'Chưa có thư mục thẻ cho bài này') : '',
+    hw.length ? hw.map(x => chip(`hw|${encodeURIComponent(x.level)}|${encodeURIComponent(x.chapter)}`, '🖊', `${x.n} chữ` + tag(hw, x), 'Viết chữ: ' + x.label)).join('') : r.k ? miss('🖊', 'Chưa có từ Viết chữ cho bài này') : '',
+  ].join('');
+}
+// bấm một ô: mở đúng chỗ (before: việc làm trước khi chuyển màn, ví dụ đóng hộp); trả về true nếu đã xử lý
+async function act(e, lang, crs, redraw, before = () => {}) {
+  const mk = e.target.closest('[data-mk]');
+  if (mk) {
+    const k = mk.dataset.mk, cname = cm.courseName(crs);
+    const ws = store.list('wwords').filter(w => lgOf(w) === lang && w.cat && cm.courseOf('vcat', w.cat, lang) === crs && (lkey(w.cat, cname) || lkey(w.group || '', cname)) === k);
+    (await import('./cardadd.js')).toDeckDialog(lang, ws, redraw); return true;
+  }
+  const b = e.target.closest('[data-go]'); if (!b) return false;
+  const [kind, a = '', c = ''] = b.dataset.go.split('|').map(decodeURIComponent); before();
+  if (cm.filter(lang) && cm.filter(lang) !== crs) cm.setFilter(lang, crs); // đang lọc khóa khác thì chỗ mở ra sẽ ẩn mất mục này: chuyển bộ lọc sang khóa này
+  if (kind === 'lesson') (await import('./library.js')).openLesson(a);
+  else if (kind === 'world') (await import('./world.js')).openFolder(a);
+  else {
+    const rv = await import('./review.js');
+    if (kind === 'bank') rv.openBank(a, c); else if (kind === 'deck') rv.openDeck(a); else if (kind === 'hw') rv.openWords(a, c || '*');
+  }
+  return true;
+}
+
+// ---------- khung “Trong khóa / bài này” ở thư mục Thư viện → Bài học ----------
+// Thư mục khóa (ngoài cùng): mọi mục lớn Kho, thư mục thẻ, cấp Viết chữ, chuyên mục Thế giới đã gán khóa + tiến độ.
+// Thư mục bài (bên trong): các ô của đúng bài đó (ghép theo tên, như màn Khóa học) + tiến độ.
+export function folderPanel(lang, fid) {
+  const crs = cm.courseOf('folders', fid, lang); if (!crs) return '';
+  const g = gather(lang, crs), cname = g.cname, f = store.get('folders', fid) || {};
+  const foot = `<div class="row crs-here-ft"><button type="button" class="btn" data-course>🗺 Cả khóa theo từng bài</button><button type="button" class="btn" data-assign>🎓 Gán khóa học…</button></div>`;
+  if (crs === fid) {
+    const all = new Map(); let wk = 0; g.rows.forEach(r => { r.cards.forEach((c, id) => all.set(id, c)); wk += r.weak; });
+    const cnt = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x); if (k) m.set(k, (m.get(k) || 0) + 1); } return [...m].sort((a, b) => nat(a[0], b[0])); };
+    const ws = store.list('wwords').filter(w => lgOf(w) === lang && w.cat && cm.courseOf('vcat', w.cat, lang) === crs);
+    const hws = store.list('hwwords').filter(h => lgOf(h) === lang && h.level && cm.courseOf('hwl', h.level, lang) === crs);
+    const cs = cards.allCards(lang), dks = decks.list(lang).filter(d => !d.depth && cm.courseOf('deck', d.id, lang) === crs);
+    const chips = [
+      ...cnt(ws, w => w.cat).map(([c, n]) => chip(`bank|${encodeURIComponent(c)}|`, '🔠', `<span class="gt">${esc(c)}</span> · ${n} từ`, 'Mở mục lớn trong Kho từ vựng')),
+      ...dks.map(d => chip('deck|' + d.id, '📒', `<span class="gt">${esc(d.n)}</span> · ${cs.filter(c => decks.matches(c, d.id)).length} thẻ`, 'Mở thư mục thẻ trong Sổ thẻ')),
+      ...cnt(hws, h => h.level).map(([lv, n]) => chip(`hw|${encodeURIComponent(lv)}|`, '🖊', `<span class="gt">${esc(lv)}</span> · ${n} chữ`, 'Mở cấp trong Viết chữ')),
+      ...g.world.map(w => chip('world|' + w.id, '🗞', `<span class="gt">${esc(w.name)}</span> · ${w.n} bài`, 'Mở chuyên mục Thế giới')),
+    ];
+    return `<div class="qcard crs-here" data-crs="${esc(crs)}"><b>🎓 Đã gắn vào khóa <span class="gt">${esc(cname)}</span></b>${prog([...all.values()], wk, true)}
+      ${chips.length ? `<div class="crs-chips">${chips.join('')}</div>` : `<div class="dim">Chưa có từ, thẻ hay chữ nào gắn vào khóa này. Gán khóa cho mục lớn Kho, thư mục thẻ, cấp Viết chữ (nút “Gán khóa học…” bên dưới), hoặc chọn khóa ở ô Khóa học rồi mới tạo mục: mục mới tự thuộc khóa.</div>`}${foot}</div>`;
+  }
+  const k = lkey(f.name, cname), r = g.rows.find(x => x.k && x.folder === fid) || (k && g.rows.find(x => x.k === k));
+  const stub = { k: k || '?', kho: new Map(), deck: new Map(), hw: new Map(), items: 0, sets: 0, tests: 0 };
+  return `<div class="qcard crs-here" data-crs="${esc(crs)}"><b>📑 Từ và chữ của bài này</b> <span class="dim">🎓 <span class="gt">${esc(cname)}</span></span>${r ? prog([...r.cards.values()], r.weak) : ''}
+    <div class="crs-chips">${chipsOf(r || stub, false)}</div>
+    ${r && (r.kho.size || r.deck.size || r.hw.size) ? '' : `<div class="dim">Chưa có gì cho bài này. Đặt tên nhóm trong Kho, nhóm con thẻ và chương Viết chữ trùng tên thư mục này (mục lớn, thư mục thẻ, cấp đó phải thuộc khóa này) thì sẽ hiện ở đây.</div><div class="dim">Tên cần đặt: <b class="gt">${esc(/^bai \d+$/.test(k) ? 'Bài ' + k.slice(4) : lname(f.name, cname))}</b></div>`}${foot}</div>`;
+}
+export function wirePanel(box, lang, redraw) {
+  box.querySelectorAll('.crs-here').forEach(p => p.addEventListener('click', async e => {
+    const crs = p.dataset.crs;
+    if (e.target.closest('[data-course]')) { openCourse(lang, crs); return; }
+    if (e.target.closest('[data-assign]')) { openAssign(lang, redraw); return; }
+    await act(e, lang, crs, redraw);
+  }));
+}
 let dlg = null;
 export function openCourse(lang = getLang(), crs = '') {
   const cs = cm.courses(lang); crs = cs.some(c => c.id === crs) ? crs : cm.filter(lang) || cs[0]?.id || '';
@@ -90,15 +156,7 @@ export function openCourse(lang = getLang(), crs = '') {
     const body = !crs ? `<div class="dim">Chưa có khóa học. Vào Thư viện → 🎓 Bài học, tạo một thư mục ở ngoài cùng (ví dụ “HSK1”): mỗi thư mục ngoài cùng là một khóa học. Trong đó tạo thư mục con cho từng bài (“Bài 1”, “Bài 2”…).</div>`
       : `<div class="dim">Mỗi dòng là một bài. App ghép theo tên: thư mục “Bài 1” ở Thư viện, nhóm “Bài 1” trong Kho, nhóm con thẻ “Bài 1” và chương “Bài 1” ở Viết chữ là cùng một bài. Chạm một ô để mở đúng chỗ đó; ô “—” là phần bài này chưa có.</div>
         ${(() => { const all = new Map(); let wk = 0; g.rows.forEach(r => { r.cards.forEach((c, id) => all.set(id, c)); wk += r.weak; }); const p = prog([...all.values()], wk, true); return p ? `<div class="row crs-sum"><b>📈 Cả khóa</b>${p}</div>` : ''; })()}
-        ${g.rows.length ? g.rows.map(r => {
-          const kho = [...r.kho.values()], dk = [...r.deck.values()], hw = [...r.hw.values()], khoN = kho.reduce((s, x) => s + x.n, 0), lesson = r.items + r.sets + r.tests;
-          return `<div class="dup-row crs-row"><b>${r.k ? `📑 <span class="gt">${esc(r.name)}</span>` : `🎓 Chung của khóa <span class="gt">${esc(g.cname)}</span>`}</b>${prog([...r.cards.values()], r.weak)}<div class="crs-chips">
-            ${r.folder && (lesson || r.k) ? chip('lesson|' + r.folder, '📁', [r.items && `${r.items} bài`, r.sets && `${r.sets} bộ bài tập`, r.tests && `${r.tests} kiểm tra`].filter(Boolean).join(' · ') || 'thư mục trống', 'Mở thư mục bài học') : r.k ? miss('📁', 'Chưa có thư mục bài học cùng tên trong Thư viện') : ''}
-            ${kho.length ? kho.map(x => chip(`bank|${encodeURIComponent(x.cat)}|${encodeURIComponent(x.group)}`, '🔠', `${x.n} từ` + tag(kho, x), 'Kho từ vựng: ' + x.label)).join('') : r.k ? miss('🔠', 'Chưa có từ trong Kho cho bài này') : ''}
-            ${dk.length ? dk.map(x => chip('deck|' + x.id, '📒', `${x.n} thẻ` + tag(dk, x), 'Sổ thẻ: ' + x.label)).join('') : khoN ? `<button type="button" class="btn crs-chip crs-make" data-mk="${esc(r.k)}" title="Tạo thẻ cho các từ của bài này, xếp theo mục lớn / nhóm">📒 Làm thẻ cho ${khoN} từ</button>` : r.k ? miss('📒', 'Chưa có thư mục thẻ cho bài này') : ''}
-            ${hw.length ? hw.map(x => chip(`hw|${encodeURIComponent(x.level)}|${encodeURIComponent(x.chapter)}`, '🖊', `${x.n} chữ` + tag(hw, x), 'Viết chữ: ' + x.label)).join('') : r.k ? miss('🖊', 'Chưa có từ Viết chữ cho bài này') : ''}
-          </div></div>`;
-        }).join('') : '<div class="dim">Khóa này chưa có gì. Hãy gán khóa cho mục lớn, thư mục thẻ, cấp Viết chữ (nút 🎓 Gán khóa học bên dưới) hoặc tạo thư mục con trong Thư viện.</div>'}
+        ${g.rows.length ? g.rows.map(r => `<div class="dup-row crs-row"><b>${r.k ? `📑 <span class="gt">${esc(r.name)}</span>` : `🎓 Chung của khóa <span class="gt">${esc(g.cname)}</span>`}</b>${prog([...r.cards.values()], r.weak)}<div class="crs-chips">${chipsOf(r)}</div></div>`).join('') : '<div class="dim">Khóa này chưa có gì. Hãy gán khóa cho mục lớn, thư mục thẻ, cấp Viết chữ (nút 🎓 Gán khóa học bên dưới) hoặc tạo thư mục con trong Thư viện.</div>'}
         ${g.world.length ? `<div class="dup-row"><b>🗞 Thế giới</b><div class="crs-chips">${g.world.map(w => chip('world|' + w.id, '🗞', `<span class="gt">${esc(w.name)}</span> · ${w.n} bài`, 'Mở chuyên mục')).join('')}</div></div>` : ''}`;
     d.innerHTML = `<div class="hd"><span class="grow">🗺 Khóa học</span><button class="btn" data-x aria-label="Đóng">✕</button></div>
       <div class="bd">${cs.length ? `<label class="dim">🎓 Khóa<select id="crsSel">${cs.map(c => `<option class="cal-u" value="${esc(c.id)}" ${c.id === crs ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>` : ''}
@@ -112,20 +170,7 @@ export function openCourse(lang = getLang(), crs = '') {
   d.addEventListener('click', async e => {
     if (e.target === d || e.target.closest('[data-x]')) { close(); return; }
     if (e.target.closest('[data-assign]')) { close(); openAssign(lang, () => openCourse(lang, crs)); return; }
-    const mk = e.target.closest('[data-mk]');
-    if (mk) {
-      const k = mk.dataset.mk, cname = cm.courseName(crs);
-      const ws = store.list('wwords').filter(w => lgOf(w) === lang && w.cat && cm.courseOf('vcat', w.cat, lang) === crs && (lkey(w.cat, cname) || lkey(w.group || '', cname)) === k);
-      (await import('./cardadd.js')).toDeckDialog(lang, ws, draw); return;
-    }
-    const b = e.target.closest('[data-go]'); if (!b) return;
-    const [kind, a = '', c = ''] = b.dataset.go.split('|').map(decodeURIComponent); close();
-    if (kind === 'lesson') (await import('./library.js')).openLesson(a);
-    else if (kind === 'world') (await import('./world.js')).openFolder(a);
-    else {
-      const rv = await import('./review.js');
-      if (kind === 'bank') rv.openBank(a, c); else if (kind === 'deck') rv.openDeck(a); else if (kind === 'hw') rv.openWords(a, c || '*');
-    }
+    await act(e, lang, crs, draw, close);
   });
 }
 

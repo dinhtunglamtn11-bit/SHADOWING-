@@ -2459,3 +2459,8 @@ button.cm-icb.on, button.cm-icb.on:hover { outline: 3px solid var(--accent, #5ab
 .crs-dlg .as-row > .grow { overflow-wrap: anywhere; }
 .crs-dlg .dup-row { grid-template-columns: minmax(0, 1fr); }
 .crs-dlg .dup-row > * { min-width: 0; }
+/* khung “Đã gắn vào khóa / Từ và chữ của bài này” trong thư mục Thư viện → Bài học */
+.crs-here { margin: 8px 0; display: grid; gap: 6px; min-width: 0; }
+.crs-here > * { min-width: 0; }
+.crs-here .crs-chip .gt { overflow-wrap: anywhere; }
+.crs-here-ft { flex-wrap: wrap; gap: 6px; }

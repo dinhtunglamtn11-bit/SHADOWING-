@@ -126,7 +126,8 @@ const uniq = a => [...new Set(a.map(x => String(x || '').trim()).filter(Boolean)
 // khóa so bài: không phân biệt dấu, hoa / thường; “Bài 1”, “Bai 01”, “Lesson 1”, “Unit 1”, “第1课” (không nhận “B1”: dễ nhầm cấp độ B1, B2) đều là “bai 1”
 export function lessonKey(name) {
   const s = String(name || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
-  const m = /^(?:bai|lesson|unit|lec|lecture)\s*[.:#-]?\s*0*(\d+)$/.exec(s) || /^第\s*0*(\d+)\s*[课課]$/.exec(s);
+  // phần tên phía sau số bài không tính: “Bài 1: Chào hỏi”, “Bài 1 – Gia đình”, “Lesson 1 Greetings” cũng là bài 1 (“Bài 1.5” thì không)
+  const m = /^(?:bai|lesson|unit|lec|lecture)\s*[.:#-]?\s*0*(\d+)(?:\s*[:\-–—|,(]\s*.*|\.\s+.*|\s+\D.*)?$/.exec(s) || /^第\s*0*(\d+)\s*[课課](?:.*)$/.exec(s);
   return m ? 'bai ' + m[1] : s;
 }
 const uniqLesson = a => { const seen = new Set(); return uniq(a).filter(x => { const k = lessonKey(x); if (seen.has(k)) return false; seen.add(k); return true; }); }; // mỗi bài một tên (tên gặp trước được giữ)
