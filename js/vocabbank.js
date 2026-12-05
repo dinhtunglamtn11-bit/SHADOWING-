@@ -38,6 +38,17 @@ const shuf = a => { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) 
 const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const normPron = s => norm(s).replace(/\d/g, ''); // pinyin gõ không dấu hoặc kèm số thanh (ni3hao3) đều được
 const altsOf = m => [...new Set([String(m || ''), ...String(m || '').split(/[;；,，/／]|\s{2,}/)].map(norm).filter(Boolean))];
+// nối phần mới (cách nhau bằng ;) vào chuỗi cũ, bỏ phần đã có (so không dấu, không phân biệt hoa thường; “đi, chạy” coi là đã có “chạy, đi”)
+const partsOf = (s, f) => new Set([String(s || ''), ...String(s || '').split(/[;；,，/／]/)].map(f).filter(Boolean));
+function addParts(oldV, newV, f = norm) {
+  const o = String(oldV || '').trim(), have = partsOf(o, f), add = [];
+  for (const p of String(newV || '').split(/[;；]/).map(x => x.trim()).filter(Boolean)) {
+    const sub = String(p).split(/[,，/／]/).map(f).filter(Boolean);
+    if (have.has(f(p)) || (sub.length && sub.every(x => have.has(x)))) continue;
+    add.push(p); for (const x of partsOf(p, f)) have.add(x);
+  }
+  return add.length ? (o ? o + '; ' : '') + add.join('; ') : o;
+}
 function lev(a, b) { // khoảng cách sửa chữ, dùng để châm chước lỗi gõ nhầm một chữ ở từ dài
   const m = a.length, n = b.length; if (!m || !n) return Math.max(m, n); let prev = Array.from({ length: n + 1 }, (_, j) => j);
   for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
@@ -120,7 +131,11 @@ function putWord(lang, d, mode = 'fill') {
   if (old && !old.deleted) {
     if (mode === 'skip') return 'skip';
     const patch = {}; for (const k of ['pron', 'meaning', 'sentence', 'sentMean', 'note', 'group', 'cat']) { const v = (d[k] || '').trim(); if (v && (mode === 'over' || !old[k])) patch[k] = v; }
-    if (Object.keys(patch).length) { store.put('wwords', id, patch); wl.propagate(id, old); } return Object.keys(patch).length ? 'upd' : 'same';
+    let mrg = false;
+    if (mode === 'fill') for (const [k, f] of [['meaning', norm], ...(d.autoPron ? [] : [['pron', normPron]])]) { // cùng chữ khác nghĩa (行 đi / 行 hàng): nối thêm nghĩa, phiên âm mới thay vì bỏ mất
+      const m = addParts(old[k], d[k], f); if (m !== (old[k] || '') && old[k]) { patch[k] = m; mrg = true; }
+    }
+    if (Object.keys(patch).length) { store.put('wwords', id, patch); wl.propagate(id, old); } return mrg ? 'mrg' : Object.keys(patch).length ? 'upd' : 'same';
   }
   store.put('wwords', id, { lang, word, pron: (d.pron || '').trim(), meaning: (d.meaning || '').trim(), sentence: (d.sentence || '').trim(), sentMean: (d.sentMean || '').trim(), note: (d.note || '').trim(), group: (d.group || '').trim(), cat: (d.cat || '').trim(), article: '', title: '', created: Date.now(), deleted: false });
   wl.linkWord(lang, id);
@@ -129,7 +144,7 @@ function putWord(lang, d, mode = 'fill') {
 async function autoPinyin(words) { // thêm pinyin cho từ chữ Hán chưa có phiên âm (cần mạng để tải thư viện, không có mạng thì bỏ qua)
   const need = words.filter(w => !w.pron && /\p{Script=Han}/u.test(w.word)); if (!need.length) return 0;
   const { pinyin } = await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/pinyin-pro@3.29.5/+esm'); let n = 0;
-  for (const w of need) { const chars = [...w.word]; let arr = pinyin(w.word, { type: 'array', toneType: 'symbol' }); if (arr.length !== chars.length) arr = chars.map(c => pinyin(c, { toneType: 'symbol' })); const syl = []; chars.forEach((c, i) => { if (/[\p{L}\p{N}]/u.test(c)) syl.push(arr[i]); }); if (syl.length) { w.pron = syl.join(' '); n++; } }
+  for (const w of need) { const chars = [...w.word]; let arr = pinyin(w.word, { type: 'array', toneType: 'symbol' }); if (arr.length !== chars.length) arr = chars.map(c => pinyin(c, { toneType: 'symbol' })); const syl = []; chars.forEach((c, i) => { if (/[\p{L}\p{N}]/u.test(c)) syl.push(arr[i]); }); if (syl.length) { w.pron = syl.join(' '); w.autoPron = true; n++; } }
   return n;
 }
 const groupsOf = ws => [...new Set(ws.map(w => w.group || '').filter(Boolean))].sort((a, b) => a.localeCompare(b));
@@ -382,12 +397,18 @@ function drawImport() {
     return `<div>🎓 Vào khóa <b>${esc(nm)}</b>: ${cats.size ? `${cats.size} mục lớn (${[...cats].slice(0, 4).map(esc).join(', ')}${cats.size > 4 ? '…' : ''})` : 'các từ chưa có mục sẽ vào mục mang tên khóa'}${o.length ? ` · <span class="crs-warn">mục ${o.map(esc).join(', ')} đang thuộc khóa khác, sẽ hỏi trước khi chuyển</span>` : ''}</div>`;
   };
   const elsewhere = ws => ws.filter(w => { const o = store.get('wwords', lang + '_' + (w.word || '').trim()); return o && !o.deleted && o.cat && w.cat && o.cat !== w.cat; }).length;
+  const merges = ws => { // số từ trùng chữ khác nghĩa sẽ được nối thêm nghĩa (so với Kho và với các dòng trước trong cùng đợt)
+    if (mode !== 'fill') return 0; const cur = new Map(), hit = new Set();
+    for (const w of ws) { const k = (w.word || '').trim(); if (!k) continue; const o = store.get('wwords', lang + '_' + k), m0 = cur.has(k) ? cur.get(k) : (o && !o.deleted ? o.meaning || '' : null);
+      if (m0 === null) { cur.set(k, w.meaning || ''); continue; } const m = addParts(m0, w.meaning); if (m0 && m !== m0) hit.add(k); cur.set(k, m); }
+    return hit.size;
+  };
   const check = () => {
-    const v = $('#viCrs').value, p = parseVocab(ta.value, $('#viGroup').value, defCat(v)), ws = p.words, ew = elsewhere(ws), g = new Set(ws.map(w => (w.cat || '') + '\u0001' + w.group).filter(x => !x.endsWith('\u0001'))), k = new Set(ws.map(w => w.cat).filter(Boolean)), have = new Set(wordsOf(lang).map(w => w.word));
-    $('#viCheck').innerHTML = ws.length ? `<span class="ok">✓ ${ws.length} từ</span> · ${ws.filter(w => w.pron).length} có phiên âm · ${ws.filter(w => w.sentence).length} có ví dụ${ws.some(w => w.sentMean) ? ` (${ws.filter(w => w.sentMean).length} có nghĩa câu)` : ''}${k.size ? ` · ${k.size} mục` : ''}${g.size ? ` · ${g.size} nhóm` : ''} · ${ws.filter(w => have.has(w.word)).length} từ đã có trong kho` + (ew ? `<div class="crs-warn">${ew} từ đã nằm ở mục khác: chọn “Ghi đè” bên dưới để chuyển sang mục mới, không thì giữ chỗ cũ (mỗi từ chỉ ở một nơi).</div>` : '') + crsInfo(ws, v) + (p.errors.length ? `<div class="bad">${p.errors.length} dòng chưa có nghĩa (vẫn nhập, bạn bổ sung sau):</div>` + p.errors.slice(0, 6).map(e => `<div class="bad">${esc(e.msg)}</div>`).join('') : '') : 'Chưa có từ nào.';
+    const v = $('#viCrs').value, p = parseVocab(ta.value, $('#viGroup').value, defCat(v)), ws = p.words, ew = elsewhere(ws), mg = merges(ws), g = new Set(ws.map(w => (w.cat || '') + '\u0001' + w.group).filter(x => !x.endsWith('\u0001'))), k = new Set(ws.map(w => w.cat).filter(Boolean)), have = new Set(wordsOf(lang).map(w => w.word));
+    $('#viCheck').innerHTML = ws.length ? `<span class="ok">✓ ${ws.length} từ</span> · ${ws.filter(w => w.pron).length} có phiên âm · ${ws.filter(w => w.sentence).length} có ví dụ${ws.some(w => w.sentMean) ? ` (${ws.filter(w => w.sentMean).length} có nghĩa câu)` : ''}${k.size ? ` · ${k.size} mục` : ''}${g.size ? ` · ${g.size} nhóm` : ''} · ${ws.filter(w => have.has(w.word)).length} từ đã có trong kho` + (mg ? `<div>🔀 ${mg} từ trùng chữ nhưng khác nghĩa: sẽ nối thêm nghĩa mới vào sau dấu “;” (vẫn là một từ, không mất nghĩa nào).</div>` : "") + (ew ? `<div class="crs-warn">${ew} từ đã nằm ở mục khác: chọn “Ghi đè” bên dưới để chuyển sang mục mới, không thì giữ chỗ cũ (mỗi từ chỉ ở một nơi).</div>` : '') + crsInfo(ws, v) + (p.errors.length ? `<div class="bad">${p.errors.length} dòng chưa có nghĩa (vẫn nhập, bạn bổ sung sau):</div>` + p.errors.slice(0, 6).map(e => `<div class="bad">${esc(e.msg)}</div>`).join('') : '') : 'Chưa có từ nào.';
   };
   ta.addEventListener('input', check); $('#viGroup').addEventListener('input', check); $('#viCat').addEventListener('input', check); $('#viCrs').addEventListener('change', check); check();
-  $$('#viMode button', root).forEach(b => { b.onclick = () => { mode = b.dataset.m; $$('#viMode button', root).forEach(x => x.classList.toggle('on', x === b)); }; });
+  $$('#viMode button', root).forEach(b => { b.onclick = () => { mode = b.dataset.m; $$('#viMode button', root).forEach(x => x.classList.toggle('on', x === b)); check(); }; });
   const refreshP = () => { $('#vpOut').value = vocabBankPrompt({ lang, topic: $('#vpTopic').value.trim(), n: Math.max(5, Math.min(100, +$('#vpN').value || 20)), level: $('#vpLv').value.trim(), cat: $('#vpCat').value.trim() }); }; $('#vpTopic').addEventListener('input', refreshP); $('#vpCat').addEventListener('input', refreshP); $('#vpN').addEventListener('input', refreshP); $('#vpLv').addEventListener('input', refreshP); refreshP();
   $('#vpCopy').onclick = async () => { refreshP(); try { await navigator.clipboard.writeText($('#vpOut').value); toast('Đã chép prompt ✓'); } catch { $('#vpOut').select(); document.execCommand?.('copy'); toast('Đã chọn sẵn prompt: nhấn Ctrl+C để chép'); } };
   $('#vpPaste').onclick = async () => { let t = ''; try { t = (await navigator.clipboard.readText()).trim(); } catch { /* bị chặn */ } if (!t) { toast('Chưa đọc được bộ nhớ tạm: hãy dán (Ctrl+V) kết quả vào ô nội dung'); return; } ta.value = (ta.value.trim() ? ta.value.replace(/\s+$/, '') + '\n\n' : '') + t.replace(/^```\w*\n?|\n?```$/g, '').trim(); check(); toast('Đã dán vào ô nội dung ✓'); };
@@ -409,9 +430,9 @@ function drawImport() {
     }
     const z = s => (lang === 'zh' ? zhText(s, 'zh') : s); p.words.forEach(w => { w.word = z(w.word); w.sentence = z(w.sentence); });
     let pn = 0; if ($('#viPin')?.checked) { try { pn = await autoPinyin(p.words); } catch { toast('Không tải được thư viện pinyin (cần mạng): đã nhập mà chưa thêm pinyin', 3500); } }
-    const c = { new: 0, upd: 0, same: 0, skip: 0 }; noAdopt = !v; try { for (const w of p.words) { const r = putWord(lang, w, mode); if (r) c[r]++; } } finally { noAdopt = false; }
+    const c = { new: 0, upd: 0, mrg: 0, same: 0, skip: 0 }; noAdopt = !v; try { for (const w of p.words) { const r = putWord(lang, w, mode); if (r) c[r]++; } } finally { noAdopt = false; }
     if (!v && cm.filter(lang)) cm.setFilter(lang, ''); // không gắn khóa: bỏ lọc khóa để thấy các từ vừa nhập
-    toast(`Đã nhập: ${c.new} từ mới${c.upd ? `, cập nhật ${c.upd}` : ''}${c.skip + c.same ? `, bỏ qua ${c.skip + c.same} từ đã có` : ''}${pn ? ` · thêm pinyin cho ${pn} từ` : ''}${v ? ` · vào khóa ${cm.courseName(v)}` : ''}`, 4500);
+    toast(`Đã nhập: ${c.new} từ mới${c.upd ? `, cập nhật ${c.upd}` : ''}${c.mrg ? `, nối thêm nghĩa cho ${c.mrg} từ trùng chữ` : ''}${c.skip + c.same ? `, bỏ qua ${c.skip + c.same} từ đã có` : ''}${pn ? ` · thêm pinyin cho ${pn} từ` : ''}${v ? ` · vào khóa ${cm.courseName(v)}` : ''}`, 4500);
     view = 'bank'; F.cat = ''; F.group = ''; F.q = ''; F.sort = 'new'; render(root);
   };
 }
@@ -434,7 +455,7 @@ function drawSetup() {
       <div class="dim">Cách chọn từ</div>${seg('vsPickM', T.pickM, [['smart', '📈 Ưu tiên từ cần ôn'], ['rand', '🎲 Ngẫu nhiên']])}
       <div class="dim" id="vsPickH"></div>
       <label class="dim">Số câu <select id="vsCount">${[10, 20, 30, 50, 0].map(n => `<option value="${n}" ${T.count === n ? 'selected' : ''}>${n ? n : 'Tất cả'}</option>`).join('')}</select></label>
-      <div class="dim">Dạng bài</div>${seg('vsForm', T.form, [['mc', '🔘 Trắc nghiệm 4 ý'], ['type', '⌨️ Gõ từ'], ['mix', '🔀 Trộn cả hai']])}
+      <div class="dim">Dạng bài</div>${seg('vsForm', T.form, [['mc', '🔘 Trắc nghiệm 4 ý'], ['type', '⌨️ Gõ từ'], ...(canWrite(lang) ? [['write', '✍️ Viết chữ']] : []), ['mix', canWrite(lang) ? '🔀 Trộn cả ba' : '🔀 Trộn cả hai']])}
       <div class="dim">Chiều hỏi</div>${seg('vsDir', T.dir, [['w2m', 'Từ → Nghĩa'], ['m2w', 'Nghĩa → Từ'], ['mix', '🔀 Trộn']])}
       <div class="dim" id="vsHint"></div>
       <label class="dim"><input type="checkbox" id="vsHintOn" ${T.hint ? 'checked' : ''}> Hiện phiên âm gợi ý khi hỏi “Từ → Nghĩa”</label>
@@ -442,7 +463,7 @@ function drawSetup() {
       <label class="dim"><input type="checkbox" id="vsAcc" ${T.accept ? 'checked' : ''}> Khi gõ từ, chấp nhận gõ phiên âm (không dấu) thay cho chữ gốc</label>
       <div class="row"><button class="btn primary big" id="vsGo">▶ Bắt đầu</button></div></div>`;
   bindNav();
-  const hint = () => { $('#vsHint').textContent = T.form === 'mc' ? 'Mỗi câu có 4 đáp án, bấm hoặc nhấn phím 1–4.' : T.form === 'type' ? 'Gõ đáp án rồi nhấn Enter. Hỏi “Từ → Nghĩa” thì gõ nghĩa (nhận nhiều nghĩa cách nhau bằng ;, châm chước gõ sai một chữ); hỏi “Nghĩa → Từ” thì gõ từ.' : 'Mỗi câu ngẫu nhiên là trắc nghiệm hoặc gõ từ.'; };
+  const hint = () => { $('#vsHint').textContent = T.form === 'mc' ? 'Mỗi câu có 4 đáp án, bấm hoặc nhấn phím 1–4.' : T.form === 'type' ? 'Gõ đáp án rồi nhấn Enter. Hỏi “Từ → Nghĩa” thì gõ nghĩa (nhận nhiều nghĩa cách nhau bằng ;, châm chước gõ sai một chữ); hỏi “Nghĩa → Từ” thì gõ từ.' : T.form === 'write' ? 'Hiện nghĩa và phiên âm, bạn viết chữ vào ô theo đúng thứ tự nét rồi bấm Nộp. Đạt từ 70 điểm; Gợi ý trừ điểm, Xem nét thì chữ đó tối đa 40. Từ không có chữ Hán / kana hoặc dài quá 6 chữ sẽ chuyển sang gõ từ.' : canWrite(lang) ? 'Mỗi câu ngẫu nhiên là trắc nghiệm, gõ từ hoặc viết chữ.' : 'Mỗi câu ngẫu nhiên là trắc nghiệm hoặc gõ từ.'; };
   hint();
   const pickH = () => { $('#vsPickH').textContent = T.pickM === 'smart' ? 'Hay hỏi từ chưa làm bao giờ, từ hay sai và từ lâu chưa gặp; từ vừa làm đúng sẽ ít bị hỏi lại.' : 'Bốc ngẫu nhiên, mọi từ có cơ hội như nhau.'; };
   pickH();
@@ -454,6 +475,10 @@ function drawSetup() {
     start(ws, all);
   };
 }
+// dạng viết chữ theo nét (chỉ tiếng Trung, tiếng Nhật): dùng chung bộ viết với dạng VN của Bài tập
+const canWrite = lang => EP.STROKE_LANGS?.includes(lang);
+const WR = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+const writable = w => { const ch = [...String(w.word || '')].filter(c => !/\s/.test(c)); return canWrite(w.lang || 'zh') && ch.length && ch.length <= 6 && ch.every(c => WR.test(c) || /[\p{P}\p{S}]/u.test(c)) && ch.some(c => WR.test(c)); };
 function distractors(w, dir, pool) {
   const key = x => (dir === 'w2m' ? x.meaning : x.word), seen = new Set([norm(key(w))]), cand = pool.filter(x => x.id !== w.id && key(x));
   const same = shuf(cand.filter(x => (x.group || '') === (w.group || ''))), rest = shuf(cand.filter(x => (x.group || '') !== (w.group || ''))), out = [];
@@ -462,7 +487,9 @@ function distractors(w, dir, pool) {
 }
 function makeQs(words, pool) {
   return (T.pickM === 'rand' ? shuf(words).slice(0, T.count || words.length) : vp.smartPick(words, T.count)).map(w => {
-    const dir = T.dir === 'mix' ? (Math.random() < 0.5 ? 'w2m' : 'm2w') : T.dir; let form = T.form === 'mix' ? (Math.random() < 0.5 ? 'mc' : 'type') : T.form, opts = null;
+    const dir = T.dir === 'mix' ? (Math.random() < 0.5 ? 'w2m' : 'm2w') : T.dir; const wOk = writable(w), forms = ['mc', 'type', ...(wOk ? ['write'] : [])];
+    let form = T.form === 'mix' ? forms[Math.floor(Math.random() * forms.length)] : T.form, opts = null;
+    if (form === 'write') { if (wOk) return { w, dir: 'm2w', form, opts: null, st: null }; form = 'type'; } // từ không viết được (không có chữ Hán / kana, hoặc quá dài): chuyển sang gõ từ
     if (form === 'mc') { const d = distractors(w, dir, pool); if (d) opts = shuf([dir === 'w2m' ? w.meaning : w.word, ...d]); else form = 'type'; } // quá ít từ để ghép đủ 4 đáp án: câu này chuyển sang gõ từ
     return { w, dir, form, opts };
   });
@@ -474,19 +501,43 @@ function start(words, pool) {
 }
 function drawQ() {
   const r = run, q = r.qs[r.i], bcp = langInfo(q.w.lang || 'zh').bcp, w = q.w, ok = r.res.filter(x => x.ok).length;
-  const prompt = q.dir === 'w2m' ? `<div class="vq-main gt" lang="${bcp}">${esc(w.word)}</div>${T.hint && w.pron ? `<div class="vq-pron dim">${esc(w.pron)}</div>` : ''}` : `<div class="vq-main vq-mean">${esc(w.meaning)}</div>`;
+  const prompt = q.form === 'write' ? '' : q.dir === 'w2m' ? `<div class="vq-main gt" lang="${bcp}">${esc(w.word)}</div>${T.hint && w.pron ? `<div class="vq-pron dim">${esc(w.pron)}</div>` : ''}` : `<div class="vq-main vq-mean">${esc(w.meaning)}</div>`;
   const dirLbl = q.dir === 'w2m' ? 'Chọn / gõ NGHĨA của từ' : 'Chọn / gõ TỪ có nghĩa';
   root.innerHTML = `<div class="vq-top"><button class="btn" id="vqExit">✕ Thoát</button><progress max="${r.qs.length}" value="${r.i}"></progress><span class="dim">Câu ${r.i + 1}/${r.qs.length} · ✓ ${ok}</span></div>
-    <div class="qcard vq" data-form="${q.form}"><div class="dim">${q.form === 'mc' ? '🔘 Trắc nghiệm' : '⌨️ Gõ từ'} · ${dirLbl}</div>
+    <div class="qcard vq" data-form="${q.form}"><div class="dim">${q.form === 'mc' ? '🔘 Trắc nghiệm' : q.form === 'write' ? '✍️ Viết chữ' : '⌨️ Gõ từ'} · ${q.form === 'write' ? 'Viết TỪ có nghĩa' : dirLbl}</div>
       ${prompt}<div class="row c"><button class="btn" id="vqSay" title="Nghe từ">🔊 Nghe từ</button></div>
       ${q.form === 'mc' ? `<div class="vq-opts">${q.opts.map((o, k) => `<button class="btn vq-o" data-k="${k}"><i>${k + 1}</i><span class="${q.dir === 'm2w' ? 'gt' : ''}" ${q.dir === 'm2w' ? `lang="${bcp}"` : ''}>${esc(o)}</span></button>`).join('')}</div>`
+        : q.form === 'write' ? `<div class="vnhost"></div><div class="row c"><button class="btn" id="vqDk" title="Không biết: tính là sai và xem đáp án">Không biết</button></div>`
         : `<div class="row"><input id="vqIn" class="vq-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" ${q.dir === 'm2w' ? `lang="${bcp}"` : ''} placeholder="${q.dir === 'm2w' ? 'Gõ từ…' : 'Gõ nghĩa…'}"><button class="btn primary" id="vqCheck">Kiểm tra</button><button class="btn" id="vqDk" title="Không biết: tính là sai và xem đáp án">Không biết</button></div>`}
       <div id="vqFb"></div><div class="row c"><button class="btn primary big" id="vqNext" hidden>Tiếp →</button></div></div>`;
   r.answered = false; $('#vqExit').onclick = exitRun;
   const speak = () => say(w.word, bcp); $('#vqSay').onclick = speak; if (T.speak && q.dir === 'w2m') setTimeout(speak, 150);
   if (q.form === 'mc') $$('.vq-o', root).forEach(b => { b.onclick = () => answerMc(+b.dataset.k); });
+  else if (q.form === 'write') { mountW(q); $('#vqDk').onclick = () => giveUpW(q); }
   else { $('#vqCheck').onclick = () => answerType(); $('#vqDk').onclick = () => answerType(true); setTimeout(() => $('#vqIn')?.focus(), 50); }
   $('#vqNext').onclick = next;
+}
+// ---------- dạng viết chữ: viết xong bấm Nộp mới chấm (giống dạng VN của Bài tập), điểm từng chữ ghi vào mục Viết chữ ----------
+const wqOf = q => (q.wq ||= { text: q.w.word, meaning: q.w.meaning, pron: q.w.pron || '' });
+async function mountW(q, result = null) {
+  const X = await import('./exwrite.js'), lang = q.w.lang || getLang(), wq = wqOf(q);
+  q.st ||= X.newState(wq, lang);
+  const host = $('.vnhost', root); if (!host || !run || run.qs[run.i] !== q) return;
+  X.mountWrite(host, { q: wq, lang, st: q.st, result, submit: result || run.answered ? null : { label: '✔ Nộp', fn: () => submitW(q, X) } });
+}
+async function submitW(q, X) {
+  const r = run, lang = q.w.lang || getLang(); if (!r || r.answered || q.grading) return;
+  if (!X.written(q.st)) { toast('Hãy viết chữ vào ô rồi mới nộp'); return; }
+  const e = X.emptyCount(q.st); if (e && !confirm(`${e} ô chưa viết gì. Vẫn nộp?`)) return;
+  q.grading = true; const wr = await X.gradeWrite(wqOf(q), lang, q.st).finally(() => { q.grading = false; });
+  if (run !== r || r.qs[r.i] !== q || r.answered) return; // đã thoát hoặc sang câu khác trong lúc chấm
+  X.recordWrite(lang, q.st, wr); $('#vqDk')?.closest('.row')?.remove();
+  finishAnswer(q, wr.ok, `viết được ${wr.score} điểm`, `${wr.score} điểm`); mountW(q, wr);
+}
+function giveUpW(q) {
+  if (!run || run.answered || q.grading) return; $('#vqDk')?.closest('.row')?.remove();
+  const h = $('.vnhost', root); if (h) { h.style.pointerEvents = 'none'; h.style.opacity = '.45'; }
+  finishAnswer(q, false, '');
 }
 function feedback(q, ok, extra) {
   const w = q.w, ans = q.dir === 'w2m' ? w.meaning : w.word;
