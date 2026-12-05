@@ -281,3 +281,5 @@ export function init() {
   bus.on('show', v => { if (v === 'library') render(); });
   render();
 }
+// mở tab Bài học tại một thư mục (dùng ở màn Khóa học)
+export function openLesson(id) { tab = 'lesson'; lessons.open(id); bus.emit('nav', 'library'); render(); }

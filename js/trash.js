@@ -64,6 +64,7 @@ export function init() {
   $('#btnTrash').onclick = () => { render(); dlg.showModal(); };
   $('#trashClose').onclick = () => dlg.close();
   $('#trashKind').onchange = e => { kind = e.target.value; render(); };
+  $('#btnCourses')?.addEventListener('click', async () => (await import('./courses.js')).openCourse());
   $('#btnDupes')?.addEventListener('click', async () => (await import('./dupes.js')).openScanner());
   $('#btnSettings').addEventListener('click', refresh);
   $('#trashList').onclick = e => {

@@ -214,12 +214,12 @@ function drawList() {
 function levelField(lang, current) {
   const opts = [...new Set([...LEVELS_OF[lang] || [], ...wordsOf(lang).map(w => w.level).filter(Boolean), ...(current ? [current] : [])])];
   return `<label class="dim">Cấp<select id="hwwFLevel"><option value="">Không cấp</option>${opts.map(v => `<option class="hww-u" value="${esc(v)}" ${v === current ? 'selected' : ''}>${esc(v)}</option>`).join('')}<option value="__new">✎ Nhãn khác…</option></select></label>
-    <label class="dim" id="hwwFCustomBox" hidden>Nhãn cấp mới<input id="hwwFCustom" type="text" maxlength="30" placeholder="Ví dụ: Giáo trình Hán ngữ"></label>`;
+    <label class="dim" id="hwwFCustomBox" hidden>Nhãn cấp mới<input id="hwwFCustom" type="text" maxlength="30" list="hwwLvList" placeholder="Ví dụ: HSK1 (nên trùng tên khóa học)"></label>${cm.datalist('hwwLvList', lang, 'top')}`;
 }
 function chapterField(lang, current) {
   const opts = [...new Set(wordsOf(lang).map(w => w.chapter).filter(Boolean))].sort(cmp);
   return `<label class="dim">Chương<input id="hwwFChapter" type="text" maxlength="40" list="hwwChList" value="${esc(current || '')}" placeholder="Ví dụ: Bài 1"></label>
-    <datalist id="hwwChList">${opts.map(v => `<option value="${esc(v)}"></option>`).join('')}</datalist>`;
+    ${cm.datalist('hwwChList', lang, 'sub', opts)}`;
 }
 function bindLevel() {
   $('#hwwFLevel', host).onchange = e => { const custom = e.target.value === '__new'; $('#hwwFCustomBox', host).hidden = !custom; if (custom) $('#hwwFCustom', host).focus(); };
@@ -468,3 +468,4 @@ function drawResult() {
 
 // dữ liệu đến từ máy khác (hoặc khôi phục từ Thùng rác) khi đang xem danh sách thì vẽ lại
 bus.on('store', c => { if (c === COL && S.mode === 'list' && host?.isConnected && S.lang === getLang()) drawList(); });
+export function focus(lang, level = '*', chapter = '*') { S.lang = lang; S.opt = { ...loadOpt(lang), level, chapter }; S.mode = 'list'; S.run = null; S.shown = PAGE; saveOpt(); }

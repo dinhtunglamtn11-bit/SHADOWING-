@@ -81,7 +81,7 @@ export function init() {
   $('#uiSort').onchange = e => { prefs.sortBy = e.target.value; savePrefs(); bus.emit('prefs'); };
   $('#guideGrp').addEventListener('toggle', async () => { // hướng dẫn: chỉ nạp khi mở
     if (!$('#guideGrp').open || $('#guideBody').childElementCount) return;
-    $('#guideBody').innerHTML = (await import('./guide.js')).guideHtml();
+    const g = await import('./guide.js'); $('#guideBody').innerHTML = g.guideHtml(); g.wireGuide($('#guideBody'));
     $('#guideNote').hidden = document.documentElement.lang === 'vi';
   });
   $('#uiGoal').onchange = e => { prefs.goalMin = Math.max(1, Math.min(600, +e.target.value || 15)); savePrefs(); bus.emit('prefs'); };

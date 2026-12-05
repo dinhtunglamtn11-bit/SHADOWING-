@@ -480,3 +480,4 @@ function advance() {
 export function init() {
   bus.on('lang', () => { cleanup(); state.log.clear(); });
 }
+export const showWords = () => { state.view = 'words'; };

@@ -716,3 +716,5 @@ export function init() {
   bus.on('store', c => { if ((c === 'articles' || c === 'wfolders' || c === '*') && document.body.dataset.view === 'world' && mode === 'feed' && sec === 'article') drawFeed(); });
 }
 
+// mở mục Article tại một chuyên mục (dùng ở màn Khóa học)
+export function openFolder(id) { sec = 'article'; mode = 'feed'; filter.folder = id || ''; bus.emit('nav', 'world'); }

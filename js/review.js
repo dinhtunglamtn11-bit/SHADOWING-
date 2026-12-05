@@ -166,15 +166,22 @@ document.addEventListener('keydown', e => {
 
 // ---------- sổ thẻ ----------
 let deckN = 60; // sổ thẻ hàng trăm thẻ: chỉ dựng 60 thẻ đầu, bấm “Hiện thêm” mới dựng tiếp (900 thẻ từng gây đứng máy ~2 giây)
+let dkOut = false; // đang lọc khóa học: xem các thẻ không thuộc khóa (chưa xếp thư mục, hoặc thư mục chưa gán khóa)
+let dkPick = false; const dkSel = new Set(); // chọn nhiều thẻ để chuyển thư mục thẻ / xóa cùng lúc
 function renderDeck() {
-  const lang = getLang(), f = deckFilter(), crs = cm.filter(lang), inCrs = id => !crs || cm.courseOf('deck', id, lang) === crs, all = cards.allCards(lang).filter(c => decks.matches(c, f) && (f !== '*' || !crs || (c.deck && inCrs(c.deck)))).sort((a, b) => a.due - b.due), list = all.slice(0, deckN), now = Date.now();
+  const lang = getLang(), f = deckFilter(), crs = cm.filter(lang), inCrs = id => !crs || cm.courseOf('deck', id, lang) === crs, every = cards.allCards(lang), inC = c => !!c.deck && decks.exists(c.deck) && inCrs(c.deck);
+  if (!crs || f !== '*') dkOut = false;
+  const nOut = crs && f === '*' ? every.filter(c => !inC(c)).length : 0;
+  const all = every.filter(c => decks.matches(c, f) && (f !== '*' || !crs || (dkOut ? !inC(c) : inC(c)))).sort((a, b) => a.due - b.due), list = all.slice(0, deckN), now = Date.now();
   const chosen = f !== '*' && f !== '';
   const when = c => (!c.last ? 'thẻ mới' : c.due <= now ? 'đến hạn' : 'ôn sau ' + Math.max(1, Math.ceil((c.due - now) / 864e5)) + ' ngày');
   body().innerHTML = `<div class="qcard deckbar">
-      ${cm.bar(lang)}<label class="dim deckpick">${chosen ? cm.icon('deck', f, lang) + ' ' : ''}Thư mục thẻ<select id="dkFilter">${decks.options(lang, f, { all: true, keep: inCrs })}</select></label>
+      ${cm.bar(lang)}${nOut || dkOut ? `<div class="row vc-out"><span class="dim grow">${dkOut ? `👁 Đang xem ${nOut} thẻ không thuộc khóa “${esc(cm.courseName(crs))}”. Bấm “Chọn nhiều”, tích thẻ rồi chuyển vào một thư mục thẻ của khóa.` : `🎓 ${nOut} thẻ không thuộc khóa “${esc(cm.courseName(crs))}” đang bị ẩn (chưa xếp thư mục, hoặc thư mục chưa gán khóa).`}</span><button class="btn" id="dkOut">${dkOut ? "← Về khóa học" : "👁 Xem các thẻ này"}</button></div>` : ""}<label class="dim deckpick">${chosen ? cm.icon('deck', f, lang) + ' ' : ''}Thư mục thẻ<select id="dkFilter">${decks.options(lang, f, { all: true, keep: inCrs })}</select></label>
       <div class="row"><button class="btn" id="dkNew">＋ Thư mục mới</button>${chosen && decks.isTop(f) ? '<button class="btn" id="dkSub">＋ Nhóm con</button>' : ''}${chosen ? '<button class="btn" id="dkRen">✏️ Đổi tên</button><button class="btn" id="dkMeta" title="Màu, biểu tượng, khóa học, ghim lên đầu">🎨 Màu, khóa học</button><button class="btn" id="dkDrop">🗑 Xóa thư mục</button>' : ''}</div>
     </div>
-    <div class="row"><button class="btn primary" id="dkAdd">＋ Thêm thẻ</button><span class="grow"></span><span class="dim">${all.length} thẻ ${esc(langInfo().name)}</span></div>
+    <div class="row"><button class="btn primary" id="dkAdd">＋ Thêm thẻ</button><button class="btn ${dkPick ? 'on' : ''}" id="dkPick" ${all.length ? '' : 'disabled'} title="Tích nhiều thẻ để chuyển thư mục thẻ hoặc xóa cùng lúc">${dkPick ? '✔ Xong chọn' : '☑ Chọn nhiều'}</button><span class="grow"></span><span class="dim">${all.length} thẻ ${esc(langInfo().name)}</span></div>
+    ${dkPick ? `<div class="qcard vc-pickbar"><div class="row"><span class="grow">Đã chọn: <b id="dkPkN">${dkSel.size}</b></span><button class="btn" id="dkPkAll">Chọn hết ${all.length} thẻ đang lọc</button><button class="btn" id="dkPkNone">Bỏ chọn</button></div>
+      <div class="row"><select id="dkPkTo" style="flex:1;min-width:150px">${decks.options(lang, '', { create: true, none: 'Chưa xếp thư mục' })}</select><button class="btn primary" id="dkPkMove">📇 Chuyển vào thư mục</button><button class="btn" id="dkPkDel">🗑 Xóa</button></div></div>` : ''}
     <div id="dkForm" class="qcard" hidden>
       <label class="dim">Cho vào thư mục<select id="dkDeck">${decks.options(lang, chosen ? f : '')}</select></label>
       <label class="dim">Mặt trước (từ/câu)<input id="dkFront" type="text" lang="${langInfo().bcp}"></label>
@@ -182,7 +189,7 @@ function renderDeck() {
       <label class="dim">Nghĩa<input id="dkMean" type="text"></label>
       <div class="row"><button class="btn primary" id="dkSave">Lưu thẻ</button><button class="btn" id="dkCancel">Hủy</button></div>
     </div>
-    <div class="cards">${list.length ? list.map(c => `<div class="card" style="cursor:default"><div class="ci"><b lang="${langInfo(c.lang).bcp}" style="white-space:normal">${sayable(c.front, c.lang)}</b><span class="dim">${esc((c.back || []).join(' · '))}</span><span class="dim">${c.weak ? '<span class="bad">câu yếu</span> · ' : ''}${when(c)}${c.title ? ' · ' + esc(c.title) : ''}</span>${decks.list(lang).length ? `<select class="dkmove" data-move="${c.id}" title="Chuyển sang mục khác">${decks.options(lang, decks.exists(c.deck) ? c.deck : '')}</select>` : ''}</div><button class="btn" data-del="${c.id}" title="Xóa thẻ">🗑</button></div>`).join('')
+    <div class="cards dkcards">${list.length ? list.map(c => `<div class="card ${dkPick ? 'vc-pk' : ''} ${dkSel.has(c.id) ? 'on' : ''}" data-cid="${c.id}" style="cursor:${dkPick ? 'pointer' : 'default'}">${dkPick ? `<input type="checkbox" class="vc-ck" ${dkSel.has(c.id) ? 'checked' : ''} aria-label="Chọn">` : ''}<div class="ci"><b lang="${langInfo(c.lang).bcp}" style="white-space:normal">${sayable(c.front, c.lang)}</b><span class="dim">${esc((c.back || []).join(' · '))}</span><span class="dim">${c.weak ? '<span class="bad">câu yếu</span> · ' : ''}${when(c)}${c.title ? ' · ' + esc(c.title) : ''}</span>${decks.list(lang).length ? `<select class="dkmove" data-move="${c.id}" title="Chuyển sang mục khác">${decks.options(lang, decks.exists(c.deck) ? c.deck : '')}</select>` : ''}</div><button class="btn" data-del="${c.id}" title="Xóa thẻ">🗑</button></div>`).join('')
       : `<div class="empty">${f === '*' ? 'Chưa có thẻ nào. Bấm “＋ Thêm thẻ”, hoặc khi xem video bấm “🔖 Lưu câu”.' : 'Thư mục này chưa có thẻ nào.'}</div>`}</div>
     ${all.length > list.length ? `<div class="row c"><button class="btn" id="dkMore">▼ Hiện thêm ${Math.min(60, all.length - list.length)} thẻ (còn ${all.length - list.length})</button></div>` : ''}`;
   $('#dkMore')?.addEventListener('click', () => { deckN += 60; const y = scrollY; renderDeck(); scrollTo(0, y); });
@@ -190,11 +197,37 @@ function renderDeck() {
   $('#dkFilter').onchange = e => choose(e.target.value);
   cm.wireBar(body(), lang, () => { deckN = 60; renderDeck(); });
   $('#dkMeta')?.addEventListener('click', () => cm.edit('deck', f, lang, renderDeck, { name: decks.nameOf(f) }));
-  $('#dkNew').onclick = () => { const id = decks.add(lang, prompt('Tên thư mục thẻ mới (ví dụ: Truyện, Bài 1):') || ''); if (id) choose(id); };
-  $('#dkSub')?.addEventListener('click', () => { const id = decks.add(lang, prompt('Tên nhóm con trong mục này:') || '', f); if (id) choose(id); });
+  $('#dkNew').onclick = async () => { const id = decks.add(lang, await cm.askName('📇 Thư mục thẻ mới', { lang, level: 'top' })); if (id) choose(id); };
+  $('#dkSub')?.addEventListener('click', async () => { const id = decks.add(lang, await cm.askName('🔖 Nhóm con trong “' + decks.nameOf(f) + '”', { lang, level: 'sub' }), f); if (id) choose(id); });
   $('#dkRen')?.addEventListener('click', () => { const n = prompt('Tên mới:', decks.list(lang).find(d => d.id === f)?.n || ''); if (n) { decks.rename(f, n); renderDeck(); } });
   $('#dkDrop')?.addEventListener('click', () => { if (confirm('Xóa thư mục này? Thẻ bên trong không bị xóa, chỉ trở về “Chưa xếp thư mục”.')) { decks.remove(f); choose('*'); } });
   $$('[data-move]', body()).forEach(s => s.onchange = () => { store.put('cards', s.dataset.move, { deck: s.value }); renderDeck(); toast('Đã chuyển thư mục'); });
+  // ----- chọn nhiều thẻ -----
+  const pkN = () => { const n = $('#dkPkN'); if (n) n.textContent = dkSel.size; };
+  const keepY = () => { const y = scrollY; renderDeck(); scrollTo(0, y); };
+  for (const id of [...dkSel]) if (!all.some(c => c.id === id)) dkSel.delete(id); // thẻ đã xóa / không còn trong bộ lọc
+  $('#dkPick').onclick = () => { dkPick = !dkPick; dkSel.clear(); keepY(); };
+  $('#dkOut')?.addEventListener('click', () => { dkOut = !dkOut; dkSel.clear(); deckN = 60; renderDeck(); });
+  $('#dkPkAll')?.addEventListener('click', () => { all.forEach(c => dkSel.add(c.id)); keepY(); });
+  $('#dkPkNone')?.addEventListener('click', () => { dkSel.clear(); keepY(); });
+  $('#dkPkTo')?.addEventListener('change', async e => { if (e.target.value !== '__new') return; const id = decks.add(lang, await cm.askName('📇 Thư mục thẻ mới', { lang, level: 'top' })); e.target.innerHTML = decks.options(lang, id || '', { create: true, none: 'Chưa xếp thư mục' }); });
+  $('#dkPkMove')?.addEventListener('click', () => {
+    if (!dkSel.size) { toast('Hãy tích chọn ít nhất một thẻ'); return; }
+    let to = $('#dkPkTo').value; if (to === '__new') to = '';
+    dkSel.forEach(id => store.put('cards', id, { deck: to })); toast(`Đã chuyển ${dkSel.size} thẻ vào ${to ? '“' + decks.nameOf(to) + '”' : '“Chưa xếp thư mục”'}`); dkSel.clear(); keepY();
+  });
+  $('#dkPkDel')?.addEventListener('click', () => {
+    if (!dkSel.size) { toast('Hãy tích chọn ít nhất một thẻ'); return; }
+    if (!confirm(`Xóa ${dkSel.size} thẻ đã chọn? (vào Thùng rác, giữ 30 ngày)`)) return;
+    const n = dkSel.size; dkSel.forEach(id => cards.remove(id)); dkSel.clear(); toast(`Đã xóa ${n} thẻ`); keepY(); updateBadge();
+  });
+  $('.dkcards', body())?.addEventListener('click', e => {
+    if (!dkPick || e.target.closest('select,[data-del],button')) return;
+    const card = e.target.closest('[data-cid]'); if (!card) return;
+    const id = card.dataset.cid, on = !dkSel.has(id); on ? dkSel.add(id) : dkSel.delete(id);
+    card.classList.toggle('on', on); const ck = card.querySelector('.vc-ck'); if (ck) ck.checked = on; pkN();
+    if (e.target.matches('.vc-ck')) e.preventDefault(), setTimeout(() => { ck.checked = on; });
+  });
   $('#dkAdd').onclick = () => { $('#dkForm').hidden = false; $('#dkFront').focus(); };
   $('#dkCancel').onclick = () => { $('#dkForm').hidden = true; };
   $('#dkSave').onclick = () => {
@@ -225,3 +258,8 @@ export function init() {
   bus.on('store', c => { if (c === 'cards' || c === 'items' || c === 'prefs' || c === '*') { updateBadge(); if (document.body.dataset.view === 'review' && tab === 'deck') renderDeck(); } });
   updateBadge();
 }
+// mở thẳng một tab của Ôn tập (dùng ở màn Khóa học)
+export function goTo(t) { tab = t; bus.emit('nav', 'review'); paintTabs(); render(); }
+export function openDeck(id) { try { localStorage.setItem(filterKey(), id || '*'); } catch { /* bỏ qua */ } dkOut = false; goTo('deck'); }
+export function openBank(cat = '', group = '') { vocab.focus(cat, group); goTo('vocab'); }
+export async function openWords(level = '*', chapter = '*') { (await import('./hwwords.js')).focus(getLang(), level, chapter); writing.showWords(); goTo('write'); }

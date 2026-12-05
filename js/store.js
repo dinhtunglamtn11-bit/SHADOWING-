@@ -96,6 +96,16 @@ export const dump = () => Object.fromEntries(COLS.map(c => [c, [...mem[c]].map((
 // ---------- đồng bộ Firestore ----------
 export const onStatus = cb => { statusCb = cb; };
 
+// Tài liệu cài đặt dạng “bảng nhiều mục” (prefs/decks: d, prefs/cmeta: m): khi đồng bộ thì gộp theo từng mục thay vì cả gói.
+// Mục chỉ có ở một bên thì giữ; mục có ở cả hai thì gộp trường, bên mới hơn thắng ở trường trùng.
+const MERGE_MAP = { decks: 'd', cmeta: 'm' };
+const same = (a, b) => { if (a === b) return true; if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false; const ka = Object.keys(a), kb = Object.keys(b); return ka.length === kb.length && ka.every(k => same(a[k], b[k])); }; // so sánh không phụ thuộc thứ tự khóa
+export function mergeMap(older = {}, newer = {}) {
+  const out = { ...older };
+  for (const [k, v] of Object.entries(newer)) out[k] = v && typeof v === 'object' && older[k] && typeof older[k] === 'object' ? { ...older[k], ...v } : v;
+  return out;
+}
+
 // merge = true: chỉ cập nhật các trường đã đổi. Trước khi bộ sưu tập đồng bộ xong lần đầu thì luôn gửi cả tài liệu.
 function push(c, id, data, merge = false) {
   if (!sync) return;
@@ -123,7 +133,14 @@ export function setUser(user, fb) {
         if (ch.type === 'removed') return;
         const id = ch.doc.id, r = ch.doc.data();
         remote.set(id, r.u || 0);
-        const l = mem[c].get(id);
+        const l = mem[c].get(id), f = c === 'prefs' && MERGE_MAP[id];
+        if (f && l && r[f] && l[f]) { // thư mục thẻ / màu, biểu tượng, khóa học, ghim: gộp hai bản theo từng mục, để thay đổi làm trên máy này lúc chưa đồng bộ không bị bản trên mạng đè mất
+          const rNew = (r.u || 0) > (l.u || 0), win = rNew ? r : l, map = mergeMap(rNew ? l[f] : r[f], win[f]);
+          if ((r.u || 0) !== (l.u || 0) && !same(map, win[f])) {
+            const m = { ...win, [f]: map, u: Math.max(r.u || 0, l.u || 0) + 1 };
+            mem[c].set(id, m); saveLocal(c, id, m); push(c, id, m); changed = true; return;
+          }
+        }
         if (!l || (r.u || 0) > (l.u || 0)) { mem[c].set(id, r); saveLocal(c, id, r); changed = true; }
       });
       if (first) {

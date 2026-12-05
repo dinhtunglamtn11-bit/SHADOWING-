@@ -2426,3 +2426,14 @@ button.cm-icb.on, button.cm-icb.on:hover { outline: 3px solid var(--accent, #5ab
 .dup-row .seg { flex-wrap: wrap; }
 .trash-top { align-items: center; gap: 6px; flex-wrap: wrap; }
 .trash-top select { min-width: 160px; }
+/* màn Khóa học và bảng gán khóa (courses.js) */
+.crs-dlg { width: min(760px, 96vw); }
+.crs-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.crs-chip { font-size: .92em; padding: 4px 10px; }
+.crs-make { border-style: dashed; }
+.crs-miss { opacity: .45; padding: 4px 8px; border: 2px dashed currentColor; font-size: .9em; }
+.crs-bar .crs-go { margin-left: 6px; padding: 2px 8px; font-size: .9em; }
+.as-row { align-items: center; gap: 6px; padding: 3px 0; border-top: 1px dashed rgba(127,127,127,.3); }
+.as-row select { max-width: 48%; }
+.an-sug { flex-wrap: wrap; gap: 6px; }
+.gd-ex { margin-top: 3px; padding: 4px 8px; background: rgba(127,127,127,.12); border-radius: 4px; font-size: .95em; }

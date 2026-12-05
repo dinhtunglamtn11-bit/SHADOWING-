@@ -2,12 +2,13 @@
 // Khi thêm / đổi / bỏ một tính năng thì sửa cả ở đây.
 // Mỗi phần: [tiêu đề, lời dẫn, [[tên chức năng, dùng để làm gì, cách làm / ví dụ]]]
 const S = [
-['🚀 Bắt đầu từ đâu', 'Nếu mới dùng, làm theo 5 bước này. Các mục còn lại dùng dần khi cần.', [
+['🚀 Bắt đầu từ đâu', 'Nếu mới dùng, làm theo 6 bước này. Các mục còn lại dùng dần khi cần.', [
   ['1. Chọn ngôn ngữ đang học', 'Mọi video, thẻ, bài tập được tách theo ngôn ngữ (Trung, Anh, Nhật, Hàn).', 'Bấm nút ngôn ngữ ở thanh trên cùng.'],
-  ['2. Đưa nội dung vào', 'Học từ chính thứ bạn thích.', 'Thư viện → Video → “Thêm video” (file trong máy) hoặc “Thêm bằng link” (YouTube, .mp4), rồi thêm phụ đề.'],
-  ['3. Shadowing', 'Nghe và nói theo từng câu.', 'Mở video, bật “Lặp câu” hoặc “Dừng cuối câu”, nghe rồi nói theo.'],
-  ['4. Đánh dấu thứ đang học', 'Để app chỉ hỏi những gì bạn đã học tới.', 'Ôn tập → Đang học → tick video, bộ bài tập, thư mục thẻ.'],
-  ['5. Ôn mỗi ngày', 'Giữ kiến thức lâu.', 'Ôn tập → Ôn (thẻ đến hạn, câu hỏi, sổ lỗi). Xem việc cần làm ở Nhiệm vụ.'],
+  ['2. Tạo khóa học', 'Khung để xếp mọi thứ cho gọn: khóa ở ngoài, bài ở trong.', 'Thư viện → 🎓 Bài học → tạo thư mục “HSK1” → bên trong tạo “Bài 1”, “Bài 2”… Chi tiết xem phần “🗂 Xếp đồ theo khóa học”.', 'Học giáo trình Hán ngữ quyển 1 thì tạo khóa “Hán ngữ 1”, bài “Bài 1” đến “Bài 15”.'],
+  ['3. Đưa nội dung vào', 'Học từ chính thứ bạn thích.', 'Mở thư mục bài → “Thêm vào thư mục”, hoặc Thư viện → Video → “Thêm video” (file trong máy) / “Thêm bằng link” (YouTube, .mp4), rồi thêm phụ đề. Từ mới thì thêm vào Kho từ vựng.'],
+  ['4. Shadowing', 'Nghe và nói theo từng câu.', 'Mở video, bật “Lặp câu” hoặc “Dừng cuối câu”, nghe rồi nói theo.'],
+  ['5. Đánh dấu thứ đang học', 'Để app chỉ hỏi những gì bạn đã học tới.', 'Ôn tập → Đang học → tick cả khóa, hoặc từng video, bộ bài tập, thư mục thẻ.'],
+  ['6. Ôn mỗi ngày', 'Giữ kiến thức lâu.', 'Ôn tập → Ôn (thẻ đến hạn, câu hỏi, sổ lỗi). Xem việc cần làm ở Nhiệm vụ.'],
 ]],
 ['🧭 Thanh trên và thanh mục', 'Có 6 mục chính: Passport, Thư viện, Ôn tập, Thế giới, SCM, Nhiệm vụ.', [
   ['← Quay lại', 'Lùi một bước bên trong mục đang mở (không nhảy sang mục khác).', ''],
@@ -28,16 +29,25 @@ const S = [
   ['🔊 Luyện âm', 'Có cho Trung, Hàn, Nhật: nghe và gõ, phân biệt âm gần giống, đọc và nói, bảng chữ (hoặc bộ thủ), lộ trình phát âm.', 'Nghe câu → gõ hoặc nói lại → xem đáp án. Giọng đọc là giọng của máy bạn.'],
   ['⚠ Sắp xếp', 'Thứ tự thư mục và bài.', 'Cài đặt → Học tập → “Sắp xếp thư mục và bài”: bảng chữ cái, mới trước, hoặc cũ trước.'],
 ]],
-['📁 Cách xếp: khóa học, vật chứa, biểu tượng', 'Mỗi biểu tượng chỉ một nghĩa; mọi vật chứa có thể đổi màu, biểu tượng và ghim lên đầu.', [
-  ['🎓 Khóa học', 'Mỗi thư mục bài học ở cấp ngoài cùng (ví dụ HSK1) là một khóa học. Mục lớn trong Kho từ vựng, thư mục thẻ, chuyên mục Thế giới và cấp Viết chữ có thể chọn thuộc một khóa học.', 'Bấm 🎨 ở mục đó → “Thuộc khóa học”. Ô “🎓 Khóa học” ở đầu Thư viện, Bài tập của tôi, Kho từ vựng, Sổ thẻ, Viết chữ và Thế giới chỉ hiện những thứ thuộc khóa đã chọn.'],
-  ['▶ Làm cả thư mục (khóa học)', 'Ở Bài tập của tôi, thư mục khóa học tự thêm câu hỏi từ vựng của các mục lớn và thư mục thẻ thuộc khóa đó; 🔗 Nối từ vựng vẫn thêm được nguồn khác.', ''],
+['🗂 Xếp đồ theo khóa học (nên đọc)', 'App có 5 nơi chứa đồ: Thư viện, Kho từ vựng, Sổ thẻ, Viết chữ, Thế giới. Muốn mọi thứ khớp nhau, chỉ cần một quy tắc: ở đâu cũng đặt cấp ngoài là tên KHÓA, cấp trong là tên BÀI, và dùng cùng một tên.', [
+  ['Quy tắc hai cấp', 'Cấp ngoài = KHÓA (ví dụ HSK1). Cấp trong = BÀI (ví dụ Bài 1). Cùng tên ở mọi nơi thì app tự hiểu là cùng một bài.', 'Thư viện: thư mục “HSK1” › thư mục con “Bài 1”. Kho từ vựng: mục lớn “HSK1” › nhóm “Bài 1”. Sổ thẻ: thư mục thẻ “HSK1” › nhóm con “Bài 1”. Viết chữ: cấp “HSK1” › chương “Bài 1”. Thế giới: chuyên mục (ví dụ “Đọc HSK1”) chọn thuộc khóa HSK1.', 'Tên “HSK1 – Bài 1” (có tên khóa ở đầu) cũng được hiểu là Bài 1 của HSK1.'],
+  ['Bước 1. Tạo khóa và các bài', 'Mỗi thư mục ở ngoài cùng của Thư viện → Bài học là một khóa học.', 'Thư viện → 🎓 Bài học → tạo thư mục “HSK1” → mở nó → “＋ Tạo thư mục con” → “Bài 1”, “Bài 2”…', 'Có 2 khóa HSK1 và HSK2 thì tạo 2 thư mục ngoài cùng, mỗi thư mục có các bài riêng.'],
+  ['Bước 2. Chọn khóa ở ô 🎓', 'Ô “🎓 Khóa học” nằm ở đầu Thư viện, Bài tập của tôi, Kho, Sổ thẻ, Viết chữ, Thế giới. Chọn một khóa thì chỉ hiện đồ của khóa đó. Chọn ở một nơi là mọi nơi đổi theo.', 'Chọn “Tất cả khóa học” để xem lại toàn bộ.'],
+  ['Bước 3. Thêm từ vào Kho', 'Đang lọc khóa nào thì mục lớn mới tạo tự thuộc khóa đó. Ô đặt tên luôn có gợi ý: tên khóa, tên bài đã có ở Thư viện / Sổ thẻ / Viết chữ, và bài kế tiếp.', 'Kho → chọn mục lớn “HSK1”, nhóm “Bài 3” → “＋ Thêm từ”: ô Mục lớn và Nhóm đã điền sẵn. Gõ từ → “＋ Lưu và thêm tiếp” để nhập từ sau mà không phải gõ lại mục và nhóm. Nhập nhiều từ (📥 Nhập từ) cũng điền sẵn như vậy.', 'Đang có “Bài 7” thì ô nhóm gợi ý luôn “Bài 8”.'],
+  ['Bước 4. Làm thẻ ôn từ Kho', 'Thẻ tự vào đúng thư mục theo mục lớn và nhóm của từ, không phải chọn tay.', 'Kho → lọc nhóm “Bài 3” (hoặc “☑ Chọn nhiều” rồi tích từ) → “📒 Thêm vào sổ thẻ” → để nguyên lựa chọn “Theo mục lớn / nhóm của từng từ” → ✔ Thêm.', 'Từ ở HSK1 › Bài 3 vào thư mục thẻ “HSK1” › nhóm con “Bài 3”. Chưa có thư mục thì app tự tạo và tự cho thuộc khóa HSK1. Từ đã có thẻ thì thẻ cũ được chuyển sang, không tạo thẻ trùng.'],
+  ['Bước 5. Xem cả khóa: 🗺 Cả khóa', 'Một trang hiện mọi thứ của khóa, mỗi dòng là một bài.', 'Bấm “🗺 Cả khóa” cạnh ô 🎓 (hoặc Cài đặt → Dữ liệu → 🎓 Khóa học và gán khóa). Chạm một ô để mở đúng chỗ đó. Ô “—” là phần bài đó chưa có.', 'Dòng “📑 Bài 3”: [📁 4 bài · 2 bộ bài tập] [🔠 25 từ] [📒 Làm thẻ cho 25 từ] [🖊 —]. Nghĩa là Bài 3 có video và bài tập, có 25 từ trong Kho nhưng chưa có thẻ (bấm để làm), chưa có từ Viết chữ.'],
+  ['🎓 Gán khóa hàng loạt', 'Dùng khi đã có sẵn nhiều mục lớn, thư mục thẻ, cấp Viết chữ, chuyên mục mà chưa gán khóa.', 'Cài đặt → Dữ liệu → 🎓 Khóa học và gán khóa → “🎓 Gán khóa học…”. Tích “Chỉ hiện mục chưa có khóa”, chọn khóa ở từng dòng (lưu ngay), hoặc bấm “✨ Tự gán theo tên”.', '“Tự gán theo tên”: mục lớn “HSK1”, thư mục thẻ “HSK1 – Bài 2”, cấp “HSK1” tự vào khóa HSK1; nhóm tên “Bài 5” chỉ có ở khóa HSK2 thì vào HSK2.'],
+  ['Lọc khóa mà thấy thiếu đồ', 'Từ / thẻ chưa thuộc khóa đang lọc sẽ bị ẩn, và app hiện dòng báo số lượng để bạn không tưởng là mất.', 'Bấm “👁 Xem các từ này” (Sổ thẻ: “Xem các thẻ này”) → “☑ Chọn nhiều” → tích → chuyển vào mục lớn / thư mục thẻ của khóa → “← Về khóa học”.', 'Dòng báo: “🎓 12 từ không thuộc khóa “HSK1” đang bị ẩn (chưa có mục lớn, hoặc mục lớn chưa gán khóa)”.'],
+  ['Chọn nhiều để chuyển hàng loạt', 'Không phải chuyển từng cái.', 'Kho: “☑ Chọn nhiều” → chạm tiêu đề nhóm (khi xếp “Theo nhóm”) để chọn cả nhóm, “↕ Chọn liên tiếp” (chạm từ đầu rồi từ cuối), hoặc “📋 Chọn theo danh sách” → “🔖 Chuyển vào nhóm”, “🗃 Chuyển vào mục”, “📒 Vào sổ thẻ”, “🗑 Xóa”. Sổ thẻ: “☑ Chọn nhiều” → chạm thẻ hoặc “Chọn hết” → chọn thư mục → “📇 Chuyển vào thư mục” hoặc “🗑 Xóa”.'],
+  ['Xóa vật chứa, giữ nội dung', 'Xóa thư mục / mục / nhóm KHÔNG xóa từ hay thẻ bên trong.', 'Sổ thẻ: chọn thư mục → 🗑 Xóa thư mục (thẻ về “Chưa xếp thư mục”). Kho: chọn mục lớn → ↩ Bỏ mục này (từ và nhóm vẫn còn); chọn nhóm → ↩ Bỏ nhóm này (từ về “Chưa phân nhóm”). Thư viện: xóa thư mục thì video, bài tập về “Chưa xếp thư mục”.'],
+  ['▶ Làm cả thư mục (khóa học)', 'Ở Bài tập của tôi, thư mục khóa học tự thêm câu hỏi từ vựng của các mục lớn và thư mục thẻ thuộc khóa đó; 🔗 Nối từ vựng thêm được nguồn khác.', ''],
   ['📖 Đang học theo khóa', 'Tick cả khóa học một lần: video, bài tập trong các thư mục của khóa và các thư mục thẻ thuộc khóa.', 'Ôn tập → Đang học → mục 🎓 Khóa học.'],
-  ['🎨 Màu, biểu tượng, 📌 ghim', 'Đổi màu, chọn 1 trong 12 biểu tượng vật chứa, ghim lên đầu danh sách.', 'Có ở thư mục bài học, chuyên mục Thế giới, thư mục thẻ, mục lớn và nhóm của Kho, cấp Viết chữ.'],
-  ['Biểu tượng vật chứa', '📁 thư mục bài học · 📇 thư mục thẻ · 🗃 mục lớn · 🔖 nhóm · 🗞 chuyên mục · 🪜 cấp, 📑 chương · 📭 chưa xếp vào đâu.', ''],
+  ['🎨 Màu, biểu tượng, 📌 ghim', 'Đổi màu, chọn 1 trong 12 biểu tượng, chọn khóa học, ghim lên đầu danh sách.', 'Bấm 🎨 khi đang mở thư mục bài học, chuyên mục Thế giới, thư mục thẻ, mục lớn hoặc nhóm của Kho, cấp Viết chữ.'],
+  ['Biểu tượng vật chứa', '📁 thư mục bài học · 📇 thư mục thẻ · 🗃 mục lớn · 🔖 nhóm · 🗞 chuyên mục · 🪜 cấp, 📑 chương (bài) · 📭 chưa xếp vào đâu.', ''],
   ['Biểu tượng nội dung và hành động', '🎬 video · 📄 tài liệu · 📝 ghi chú · 📰 bài đọc · 🧩 bộ bài tập · 🧾 bài kiểm tra · ❓ câu hỏi · 🔠 từ · 📒 thẻ · 📕 lỗi. Nút: 📥 nhập / mở file · 📤 chép / xuất · 📋 dán · 🎲 bài mới ngẫu nhiên.', ''],
-  ['Một từ, một nơi', 'Kho từ vựng là bản gốc của mỗi từ. Thẻ từ và từ Viết chữ cùng chữ được nối về từ trong Kho: sửa phiên âm / nghĩa trong Kho thì thẻ và từ Viết chữ đổi theo; kết quả làm bài của thẻ ghi chung vào từ trong Kho.', 'Thêm từ bằng Tra từ hoặc Viết chữ cũng tự thêm (hoặc dùng lại) từ trong Kho.'],
-  ['🔍 Kiểm tra từ trùng', 'Cài đặt → Dữ liệu. Quét 4 nhóm: thẻ trùng trong Sổ thẻ, cùng từ khác nghĩa (Kho / thẻ / Viết chữ), từ gần trùng trong Kho (hoa / thường, phồn / giản), cùng từ ở nhiều cấp Viết chữ.', 'Mỗi nhóm chọn bản giữ hoặc gõ nghĩa chốt; “Giữ cả” để lần sau không hỏi lại; “Tự gộp hết theo gợi ý” khi có nhiều. Bản bị bỏ vào Thùng rác 30 ngày.'],
-  ['Thêm thẻ không bị trùng', 'Thêm thẻ, Câu sai → thẻ và Từ vựng trong video không tạo thẻ trùng: từ đã có thì hiện hộp nêu rõ từng từ.', 'Cùng nghĩa: bỏ qua hoặc vẫn thêm, có nút xóa thẻ trùng sẵn có. Khác nghĩa: giữ thẻ cũ, thay nghĩa mới, gộp hai nghĩa hoặc giữ cả hai.'],
+  ['Một từ, một nơi', 'Kho từ vựng là bản gốc của mỗi từ. Thẻ và từ Viết chữ cùng chữ được nối về từ đó.', 'Sửa phiên âm / nghĩa trong Kho thì thẻ và từ Viết chữ đổi theo; làm đúng / sai ở thẻ cũng ghi vào từ trong Kho. Thêm từ bằng Tra từ hoặc Viết chữ tự thêm (hoặc dùng lại) từ trong Kho.', 'Sửa nghĩa 学习 trong Kho từ “học” thành “học tập” → thẻ 学习 ở Sổ thẻ cũng hiện “học tập”.'],
+  ['🔍 Kiểm tra từ trùng', 'Quét 4 nhóm: thẻ trùng trong Sổ thẻ, cùng từ khác nghĩa (Kho / thẻ / Viết chữ), từ gần trùng trong Kho (hoa / thường, phồn / giản), cùng từ ở nhiều cấp Viết chữ.', 'Cài đặt → Dữ liệu → 🔍 Kiểm tra từ trùng. Mỗi nhóm chọn bản giữ hoặc gõ nghĩa chốt; “Giữ cả” để lần sau không hỏi lại; “Tự gộp hết theo gợi ý” khi có nhiều. Bản bị bỏ vào Thùng rác 30 ngày.'],
+  ['Thêm thẻ không bị trùng', 'Mọi chỗ thêm thẻ đều kiểm tra trước: từ đã có thì hiện hộp nêu rõ từng từ.', 'Cùng nghĩa: bỏ qua hoặc vẫn thêm, có nút xóa thẻ trùng sẵn có. Khác nghĩa: giữ thẻ cũ, thay nghĩa mới, gộp hai nghĩa hoặc giữ cả hai.'],
   ['🗑 Thùng rác', 'Giữ thứ đã xóa 30 ngày.', 'Lọc theo loại, “Xóa hoàn toàn” loại đang lọc hoặc tất cả để giải phóng bộ nhớ (không khôi phục được nữa).'],
 ]],
 ['🎧 Màn học video (shadowing)', 'Mở một video để vào.', [
@@ -69,9 +79,10 @@ const S = [
   ['Bài tập → VN viết chữ theo nét', 'Nhìn nghĩa và phiên âm, viết lại từng chữ Hán / kana vào ô, đúng thứ tự nét. Một câu có thể là cả từ hoặc câu ngắn (tối đa 12 chữ). Chỉ tiếng Trung và Nhật.', 'Cú pháp: VN: 我喜欢学中文。 | wǒ xǐhuan xué zhōngwén | Tôi thích học tiếng Trung. Viết xong bấm Nộp: app chấm thứ tự, hướng, vị trí từng nét, tô màu nét đúng / sai, đạt từ 70%. 💡 Gợi ý hiện nét kế tiếp (trừ 15 điểm chữ đó), 🎬 Xem nét chạy cả chữ (chữ đó tối đa 40 điểm). Prompt tổng có mục “✍ Bài viết chữ theo nét”.'],
   ['Bài tập → Kiểm tra nhanh', '20 câu trộn từ các bộ đang học.', ''],
   ['Bài tập → thư mục', 'Dùng chung thư mục với tab Bài học. Bộ gắn với video thì nằm cùng thư mục của video.', '📁 trên một bộ để chuyển; mở thư mục để “Làm cả thư mục”, đổi tên, xóa (nội dung không mất).'],
-  ['Từ và chữ → Thẻ và từ → Sổ thẻ', 'Quản lý thẻ và thư mục thẻ.', '“Thêm thẻ”: mặt trước, phiên âm, nghĩa.'],
-  ['Từ và chữ → Thẻ và từ → Kho từ vựng', 'Danh sách từ đầy đủ (kể cả từ tra khi đọc ở Thế giới), có bài trắc nghiệm hoặc gõ từ.', '“Nhập từ” để dán nhiều từ một lúc; “Thêm vào sổ thẻ” để ôn theo lịch. “Tạo mục lớn” để gom nhiều nhóm vào một mục (ví dụ HSK 1 gồm Bài 1, Bài 2…); khi nhập, dòng “@mục: Tên mục” mở một mục lớn. Xếp “Theo nhóm” để xem theo mục rồi đến nhóm; chọn một mục hoặc nhóm để đổi tên, bỏ, hay chuyển nhóm sang mục khác; “Chọn nhiều” để tích nhiều từ rồi chuyển vào nhóm hoặc mục; muốn chọn nhanh thì chạm tiêu đề nhóm (khi xếp Theo nhóm), chọn cả một nhóm trong ô “Chọn cả một nhóm”, bật “Chọn liên tiếp” rồi chạm từ đầu và từ cuối, hoặc “Chọn theo danh sách” để dán sẵn các từ. Câu ví dụ có thể kèm nghĩa: viết “câu = nghĩa câu”. JETLAG và Làm bài tập chọn được cả mục lớn, từng nhóm hoặc tất cả; Làm bài tập lấy được cả từ Sổ thẻ, và mặc định “Ưu tiên từ cần ôn”: hay hỏi từ chưa làm, từ hay sai, từ lâu chưa gặp, ít hỏi lại từ vừa đúng.'],
-  ['Từ và chữ → Viết chữ', 'Tập viết đúng nét. Có Luyện chữ, Bộ viết (nhìn nghĩa viết chữ), Từ mới theo cấp và chương.', 'Gõ chữ cần luyện → Xem nét → Tập nét → Tự viết rồi nộp.'],
+  ['Từ và chữ → Thẻ và từ → Sổ thẻ', 'Thẻ ôn theo lịch lặp lại, xếp theo thư mục thẻ (khóa) › nhóm con (bài).', '“＋ Thêm thẻ”: mặt trước, phiên âm, nghĩa. “＋ Thư mục mới” / “＋ Nhóm con” có gợi ý tên. “☑ Chọn nhiều” để chuyển hoặc xóa nhiều thẻ một lúc.', 'Thư mục “HSK1” › nhóm con “Bài 1”, “Bài 2”… Chọn “HSK1” để xem mọi thẻ của khóa, chọn “Bài 1” để xem riêng bài đó.'],
+  ['Từ và chữ → Thẻ và từ → Kho từ vựng', 'Danh sách từ đầy đủ (kể cả từ tra khi đọc ở Thế giới), xếp theo mục lớn (khóa) › nhóm (bài). Có bài trắc nghiệm hoặc gõ từ.', '“＋ Thêm từ” (tự điền mục và nhóm đang xem, có “Lưu và thêm tiếp”). “📥 Nhập từ” để dán nhiều từ: dòng “@mục: HSK1” mở mục lớn, dòng “# Bài 1” mở nhóm. “📒 Thêm vào sổ thẻ” để ôn theo lịch. Xếp “Theo nhóm” để xem theo mục rồi đến nhóm; chọn một mục hoặc nhóm để đổi tên, bỏ, hay chuyển nhóm sang mục khác.', '@mục: HSK1 ↵ # Bài 1 ↵ 你好 | nǐ hǎo | xin chào | 你好，我叫小明。 = Xin chào, mình tên là Tiểu Minh.'],
+  ['Kho → Làm bài tập, JETLAG', 'Ôn từ trong Kho bằng câu hỏi hoặc game.', 'Chọn cả mục lớn, từng nhóm hoặc tất cả. Làm bài tập lấy được cả từ Sổ thẻ; mặc định “Ưu tiên từ cần ôn”: hay hỏi từ chưa làm, từ hay sai, từ lâu chưa gặp, ít hỏi lại từ vừa đúng.'],
+  ['Từ và chữ → Viết chữ', 'Tập viết đúng nét. Có Luyện chữ, Bộ viết (nhìn nghĩa viết chữ), Từ mới theo cấp (khóa) và chương (bài).', 'Gõ chữ cần luyện → Xem nét → Tập nét → Tự viết rồi nộp. Ở Từ mới, đặt cấp trùng tên khóa và chương trùng tên bài (ô nhập có gợi ý).', 'Cấp “HSK1”, chương “Bài 1” → màn 🗺 Cả khóa hiện số chữ của Bài 1 cạnh số từ và số thẻ.'],
   ['Từ và chữ → ✈ JETLAG', 'Game ôn từ: bay 6 chặng, mỗi chặng một kiểu chơi ngẫu nhiên từ chính bộ từ của bạn. Sau mỗi chặng chọn 1 món cho vali; đủ cặp hoặc bộ ba thì ra hiệu ứng đặc biệt. Hạ cánh cất 1 món vào tủ đồ để mang theo lần sau. Bay trọn 6 chặng để mở độ cao (FL) khó hơn. Nhạc riêng cho game: ⚙ Cài đặt → Nhạc nền → “Nhạc JETLAG”.', 'Chọn Kho từ vựng hoặc Sổ thẻ → chọn nhóm / thư mục và bộ lọc (cần ít nhất 20 từ) → Cất cánh.'],
   ['Đang học', 'Một chỗ duy nhất để tick thứ đang học. Mục không tick sẽ không vào Đề hôm nay, Luyện ngẫu nhiên, Kiểm tra nhanh và Ôn thẻ.', 'Đồ mới thêm mặc định “Chưa học”. Ví dụ nhập 10 bài một lúc nhưng mới học bài 1: chỉ tick bài 1. Bấm “▶ Làm” trực tiếp vào một bộ thì vẫn làm được dù chưa tick.'],
   ['Ăn mừng khi xong', 'Học xong buổi ôn hoặc nộp xong đề, Lame ăn mừng và hiện số câu đúng. Có 6 kiểu đổi ngẫu nhiên: thẻ bay vào hộp, pháo hoa, bóng bay, bục nhận cúp, tên lửa, vườn hoa.', 'Chạm để đóng. Tắt chuyển động ở Cài đặt → Giao diện.'],
@@ -138,11 +149,28 @@ const S = [
   ['Dùng offline', 'Tải sẵn từ điển, phông, dữ liệu nét, mô hình AI để dùng khi mất mạng.', ''],
   ['Prompt tổng', 'Chép prompt, dán vào ChatGPT / Claude để nó soạn nội dung đúng cú pháp của app.', ''],
   ['💾 Sao lưu và khôi phục', 'Giữ an toàn dữ liệu chữ và tiến độ (không gồm file video, PDF).', 'Nên tạo file sao lưu trước mỗi lần cập nhật app.'],
-  ['🗑 Thùng rác', 'Thứ đã xóa giữ 30 ngày để khôi phục.', ''],
+  ['🎓 Khóa học và gán khóa', 'Xem từng khóa theo bài, gán khóa cho nhiều mục cùng lúc.', 'Cài đặt → Dữ liệu → 🎓 Khóa học và gán khóa.'],
+  ['🔍 Kiểm tra từ trùng', 'Tìm và gộp từ, thẻ bị trùng.', 'Cài đặt → Dữ liệu → 🔍 Kiểm tra từ trùng.'],
+  ['🗑 Thùng rác', 'Thứ đã xóa giữ 30 ngày để khôi phục; “Xóa hoàn toàn” để giải phóng bộ nhớ.', ''],
 ]],
 ];
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-export const guideHtml = () => S.map(([title, intro, rows]) =>
-  `<details class="gd"><summary>${title}</summary>${intro ? `<p class="dim">${esc(intro)}</p>` : ''}${rows.map(([n, what, how]) =>
-    `<div class="gd-it"><b>${esc(n)}</b><div>${esc(what)}</div>${how ? `<div class="dim">👉 ${esc(how)}</div>` : ''}</div>`).join('')}</details>`).join('');
+// mỗi dòng: [tên, dùng để làm gì, 👉 cách làm, 📌 ví dụ (không bắt buộc)]
+export const guideHtml = () => `<input type="search" id="gdFind" placeholder="🔍 Tìm trong hướng dẫn (ví dụ: khóa học, thẻ, xu)…" style="width:100%;margin:4px 0 8px">
+  <div class="dim" id="gdNone" hidden>Không tìm thấy. Thử từ khác ngắn hơn.</div>` + S.map(([title, intro, rows]) =>
+  `<details class="gd"><summary>${title}</summary>${intro ? `<p class="dim">${esc(intro)}</p>` : ''}${rows.map(([n, what, how, ex]) =>
+    `<div class="gd-it"><b>${esc(n)}</b><div>${esc(what)}</div>${how ? `<div class="dim">👉 ${esc(how)}</div>` : ''}${ex ? `<div class="gd-ex">📌 Ví dụ: ${esc(ex)}</div>` : ''}</div>`).join('')}</details>`).join('');
+// ô tìm: chỉ hiện các dòng có chữ cần tìm (không phân biệt dấu), tự mở phần chứa chúng
+export function wireGuide(box) {
+  const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/đ/g, 'd');
+  box.querySelector('#gdFind')?.addEventListener('input', e => {
+    const q = fold(e.target.value.trim()); let hit = 0;
+    box.querySelectorAll('details.gd').forEach(d => {
+      let n = 0;
+      d.querySelectorAll('.gd-it').forEach(it => { const ok = !q || fold(it.textContent).includes(q); it.hidden = !ok; n += ok; });
+      d.hidden = !!q && !n; if (q) d.open = n > 0; hit += n;
+    });
+    box.querySelector('#gdNone').hidden = !q || hit > 0;
+  });
+}

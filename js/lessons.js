@@ -309,3 +309,4 @@ function runTest(id) {
 }
 
 bus.on('lang', () => { cur = ''; view = 'browse'; runner = null; editTest = null; });
+export const open = id => { cur = id || ''; view = 'browse'; runner = null; }; // màn Khóa học mở thẳng một thư mục

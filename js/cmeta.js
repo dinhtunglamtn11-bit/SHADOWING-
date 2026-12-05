@@ -63,9 +63,12 @@ export const pass = (kind, id, lang) => { const f = filter(lang); return !f || c
 export function bar(lang) {
   const cs = courses(lang); if (!cs.length) return '';
   const f = filter(lang);
-  return `<label class="dim crs-bar">🎓 Khóa học<select class="crs-sel"><option value="">Tất cả khóa học</option>${cs.map(c => `<option class="cal-u" value="${esc(c.id)}" ${c.id === f ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>`;
+  return `<label class="dim crs-bar">🎓 Khóa học<select class="crs-sel"><option value="">Tất cả khóa học</option>${cs.map(c => `<option class="cal-u" value="${esc(c.id)}" ${c.id === f ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select><button type="button" class="btn crs-go" title="Xem mọi thứ của khóa học theo từng bài: thư mục, từ, thẻ, chữ viết">🗺 Cả khóa</button></label>`;
 }
-export function wireBar(root, lang, redraw) { root.querySelectorAll('.crs-sel').forEach(s => { s.onchange = () => { setFilter(lang, s.value); redraw(); }; }); }
+export function wireBar(root, lang, redraw) {
+  root.querySelectorAll('.crs-sel').forEach(s => { s.onchange = () => { setFilter(lang, s.value); redraw(); }; });
+  root.querySelectorAll('.crs-go').forEach(b => { b.onclick = e => { e.preventDefault(); import('./courses.js').then(m => m.openCourse(lang, filter(lang))); }; });
+}
 
 // ---------- ghim, biểu tượng, màu ----------
 export const pinned = (kind, id, lang) => !!get(kind, id, lang).pin;
@@ -111,4 +114,51 @@ export function edit(kind, id, lang, done, { name = '' } = {}) {
   });
   d.addEventListener('close', () => { d.remove(); done?.(); }, { once: true });
   d.showModal();
+}
+
+// ---------- gợi ý tên đồng nhất ----------
+// Quy ước cho cả app: cấp ngoài = KHÓA (ví dụ “HSK1”): mục lớn Kho, thư mục thẻ, cấp Viết chữ.
+//                    cấp trong = BÀI (ví dụ “Bài 1”): nhóm Kho, nhóm con thẻ, chương Viết chữ, thư mục con ở Thư viện.
+// Cùng tên ở mọi nơi thì màn Khóa học ghép được chúng vào đúng một bài.
+const uniq = a => [...new Set(a.map(x => String(x || '').trim()).filter(Boolean))];
+// khóa so bài: không phân biệt dấu, hoa / thường; “Bài 1”, “Bai 01”, “Lesson 1”, “Unit 1”, “第1课” (không nhận “B1”: dễ nhầm cấp độ B1, B2) đều là “bai 1”
+export function lessonKey(name) {
+  const s = String(name || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
+  const m = /^(?:bai|lesson|unit|lec|lecture)\s*[.:#-]?\s*0*(\d+)$/.exec(s) || /^第\s*0*(\d+)\s*[课課]$/.exec(s);
+  return m ? 'bai ' + m[1] : s;
+}
+const uniqLesson = a => { const seen = new Set(); return uniq(a).filter(x => { const k = lessonKey(x); if (seen.has(k)) return false; seen.add(k); return true; }); }; // mỗi bài một tên (tên gặp trước được giữ)
+const nat = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+export function names(lang, level) {
+  const lg = x => (x.lang || x.l || 'zh') === lang, ws = store.list('wwords').filter(lg), hw = store.list('hwwords').filter(lg);
+  const dk = Object.values(store.get('prefs', 'decks')?.d || {}).filter(x => !x.del && x.l === lang), top = courses(lang);
+  if (level === 'top') return uniq([...top.map(c => c.name), ...ws.map(w => w.cat), ...dk.filter(x => !x.p).map(x => x.n), ...hw.map(h => h.level)]).slice(0, 60);
+  const f = filter(lang), lessons = (f ? [f] : top.map(c => c.id)).flatMap(id => tree.childrenOf(id, lang).map(x => x.name));
+  const rest = uniq([...ws.map(w => w.group), ...dk.filter(x => x.p).map(x => x.n), ...hw.map(h => h.chapter)]).sort(nat);
+  const all = uniqLesson([...lessons, ...rest]), m = all.map(s => /^(.*?)(\d+)\s*$/.exec(s)).filter(Boolean);
+  const best = m.sort((a, b) => b[2] - a[2])[0], next = best ? best[1] + (+best[2] + 1) : 'Bài 1'; // “Bài 7” → gợi ý “Bài 8”
+  return uniqLesson([next, ...all]).slice(0, 60);
+}
+const HINT = { top: 'Đặt theo tên khóa (ví dụ HSK1), giống nhau ở mục lớn Kho, thư mục thẻ và cấp Viết chữ.', sub: 'Đặt theo tên bài trong Thư viện (ví dụ Bài 1), giống nhau ở nhóm Kho, nhóm con thẻ và chương Viết chữ.' };
+export const datalist = (id, lang, level, extra = []) => `<datalist id="${id}">${uniq([...extra, ...names(lang, level)]).map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
+// hộp đặt tên có gợi ý (thay cho prompt): trả về Promise tên đã gõ, '' khi hủy
+export function askName(title, { lang, level = 'top', value = '' } = {}) {
+  return new Promise(res => {
+    const d = document.createElement('dialog'), sug = names(lang, level).slice(0, 10);
+    d.className = 'fcl-dlg dup-dlg';
+    d.innerHTML = `<div class="hd"><span class="grow">${esc(title)}</span><button class="btn" data-x aria-label="Đóng">✕</button></div>
+      <div class="bd form"><input id="anName" type="text" maxlength="60" list="anList" value="${esc(value)}">${datalist('anList', lang, level)}
+        ${sug.length ? `<div class="dim">Gợi ý (chạm để chọn):</div><div class="row an-sug">${sug.map(s => `<button type="button" class="btn" data-s="${esc(s)}"><span class="gt">${esc(s)}</span></button>`).join('')}</div>` : ''}
+        <div class="dim">💡 ${HINT[level] || ''}</div>
+        <div class="row"><button class="btn primary" data-ok>✔ Tạo</button><button class="btn" data-x>Hủy</button></div></div>`;
+    document.body.appendChild(d); d.showModal();
+    const inp = d.querySelector('#anName'); inp.focus();
+    const end = v => { d.close(); d.remove(); res(String(v || '').trim()); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); end(inp.value); } });
+    d.addEventListener('click', e => {
+      const s = e.target.closest('[data-s]'); if (s) { inp.value = s.dataset.s; inp.focus(); return; }
+      if (e.target.closest('[data-ok]')) end(inp.value); else if (e.target === d || e.target.closest('[data-x]')) end('');
+    });
+    d.addEventListener('cancel', e => { e.preventDefault(); end(''); });
+  });
 }

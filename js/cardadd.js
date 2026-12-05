@@ -5,6 +5,8 @@
 import { esc, toast } from './util.js';
 import * as store from './store.js';
 import * as cards from './cards.js';
+import * as decks from './decks.js';
+import * as cm from './cmeta.js';
 
 // khóa so khớp: bỏ khoảng trắng thừa, không phân biệt hoa / thường, bỏ dấu câu ở hai đầu; conv = hàm đổi phồn → giản (nếu đã tải)
 export const fold = (s, conv = null) => { let t = String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase().replace(/^[\p{P}\s]+|[\p{P}\s]+$/gu, ''); if (conv) t = conv(t); return t; };
@@ -90,3 +92,59 @@ function dialog(dups, fresh, add, resolve) {
 }
 // câu báo kết quả dùng chung
 export const report = (r, unit = 'thẻ') => (r.cancel ? '' : [r.added ? `Đã thêm ${r.added} ${unit}` : '', r.changed ? `cập nhật ${r.changed} thẻ cũ` : '', r.skipped ? `bỏ qua ${r.skipped} từ đã có` : ''].filter(Boolean).join(' · ') || 'Không thêm thẻ nào');
+
+// Kho → Sổ thẻ: chọn thư mục thẻ cho các từ. “Theo mục lớn / nhóm của từ”: từ ở mục lớn “HSK1”, nhóm “Bài 1”
+// vào thư mục thẻ “HSK1” › nhóm con “Bài 1” (tự tạo nếu chưa có, thư mục mới theo khóa học của mục lớn).
+const BY = '__bycat';
+function deckFor(lang, w) {
+  const cat = String(w.cat || '').trim(), grp = String(w.group || '').trim();
+  if (!cat && !grp) return '';
+  if (!cat) return decks.add(lang, grp);
+  const had = new Set(decks.list(lang).map(x => x.id)), top = decks.add(lang, cat), c = cm.courseOf('vcat', cat, lang);
+  // thư mục vừa tạo theo khóa của mục lớn (không theo khóa đang lọc); thư mục có sẵn chỉ nhận khóa khi chưa có
+  if (top && c && (!had.has(top) || !cm.courseOf('deck', top, lang))) cm.set('deck', top, lang, { course: c });
+  return grp ? decks.add(lang, grp, top) : top;
+}
+export function toDeckDialog(lang, words, done) {
+  words = words.filter(w => w && w.word); if (!words.length) { toast('Hãy chọn ít nhất một từ'); return; }
+  const LK = 'kho2deck:' + lang, last = (() => { try { return localStorage.getItem(LK) || ''; } catch { return ''; } })();
+  const sorted = words.some(w => w.cat || w.group), pairs = [...new Set(words.map(w => [w.cat, w.group].filter(Boolean).join(' › ') || 'Chưa xếp thư mục'))];
+  const first = sorted && (last === BY || !last) ? BY : decks.exists(last) ? last : '';
+  const opts = sel => (sorted ? `<option value="${BY}" ${sel === BY ? 'selected' : ''}>📇 Theo mục lớn / nhóm của từng từ (tự tạo thư mục cùng tên)</option>` : '') + decks.options(lang, sel === BY ? '\u0001' : sel, { create: true }); // '\u0001': không chọn dòng nào của danh sách thư mục
+  const d = document.createElement('dialog'); d.className = 'fcl-dlg dup-dlg';
+  d.innerHTML = `<div class="hd"><span class="grow">📒 <span>Thêm vào Sổ thẻ</span> (${words.length})</span><button class="btn" data-x aria-label="Đóng">✕</button></div>
+    <div class="bd form"><div class="dim gt">${esc(words.slice(0, 12).map(w => w.word).join(', '))}${words.length > 12 ? '…' : ''}</div>
+      <label class="dim">📇 Cho vào thư mục thẻ<select id="tdDeck">${opts(first)}</select></label>
+      <div class="dim" id="tdBy" ${first === BY ? '' : 'hidden'}>Sẽ vào: <span class="gt">${esc(pairs.slice(0, 6).join(' · '))}${pairs.length > 6 ? '…' : ''}</span></div>
+      <label class="row" style="align-items:center;gap:6px"><input type="checkbox" id="tdMove" checked> <span>Từ đã có thẻ: chuyển thẻ đó sang thư mục này</span></label>
+      <div class="row"><button class="btn primary" data-ok>✔ Thêm</button><button class="btn" data-x>Hủy</button></div></div>`;
+  document.body.appendChild(d); d.showModal();
+  const close = () => { d.close(); d.remove(); };
+  d.querySelector('#tdDeck').onchange = async e => {
+    d.querySelector('#tdBy').hidden = e.target.value !== BY;
+    if (e.target.value !== '__new') return;
+    const id = decks.add(lang, await cm.askName('📇 Thư mục thẻ mới', { lang, level: 'top' }));
+    e.target.innerHTML = opts(id || '');
+  };
+  d.addEventListener('click', e => {
+    if (e.target === d || e.target.closest('[data-x]')) { close(); return; }
+    if (!e.target.closest('[data-ok]')) return;
+    let sel = d.querySelector('#tdDeck').value; if (sel === '__new') sel = '';
+    const move = d.querySelector('#tdMove').checked, by = new Map(cards.allCards(lang).map(c => [fold(c.front), c]));
+    let added = 0, moved = 0, same = 0; const used = new Set();
+    for (const w of words) {
+      const deck = sel === BY ? deckFor(lang, w) : sel; used.add(deck);
+      const wid = w.id || lang + '_' + w.word, old = by.get(fold(w.word));
+      if (old) {
+        const p = {}; if (!old.wref) p.wref = wid; if (move && (old.deck || '') !== deck) { p.deck = deck; moved++; } else same++;
+        if (Object.keys(p).length) store.put('cards', old.id, p);
+      } else { const id = cards.addManual({ lang, front: w.word, back: [w.pron, w.meaning, w.sentence].filter(Boolean), title: 'Từ vựng', type: 'word', deck }); store.put('cards', id, { wref: wid }); by.set(fold(w.word), { id, deck }); added++; }
+    }
+    try { localStorage.setItem(LK, sel); } catch { /* bỏ qua */ }
+    close();
+    const one = used.size === 1 ? [...used][0] : null;
+    const where = one === null ? `${used.size} thư mục thẻ` : one ? `thư mục thẻ “${decks.nameOf(one)}”` : 'Sổ thẻ (chưa xếp thư mục)';
+    toast([added ? `Đã thêm ${added} thẻ vào ${where}` : '', moved ? `chuyển ${moved} thẻ đã có` : '', same ? `${same} từ đã có thẻ` : ''].filter(Boolean).join(' · ') || 'Không có thay đổi', 4000);
+    done?.();
+  });
+}

@@ -38,7 +38,8 @@ export function add(lang, name, parent = '', { on } = {}) {
   const same = list(lang).find(x => x.n.toLowerCase() === n.toLowerCase() && (exists(x.p) ? x.p : '') === p);
   if (same) return same.id;
   const id = 'k' + uid();
-  save(id, { n, l: lang, p, del: false, t: Date.now(), off: !(on ?? (p ? isOn(lang, p) : tickNew())) }); // nhóm con theo mục cha
+  let c = ''; if (!p) try { c = localStorage.getItem('crs:' + lang) || ''; } catch { /* bỏ qua */ } // đang lọc một khóa học: thư mục mới thuộc khóa đó, để không bị ẩn ngay sau khi tạo
+  save(id, { n, l: lang, p, c, del: false, t: Date.now(), off: !(on ?? (p ? isOn(lang, p) : tickNew())) }); // nhóm con theo mục cha
   return id;
 }
 export const rename = (id, name) => { const n = String(name || '').trim().slice(0, 60); if (n && exists(id)) save(id, { n }); };
