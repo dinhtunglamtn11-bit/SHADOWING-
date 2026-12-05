@@ -105,11 +105,11 @@ function deckFor(lang, w) {
   if (top && c && (!had.has(top) || !cm.courseOf('deck', top, lang))) cm.set('deck', top, lang, { course: c });
   return grp ? decks.add(lang, grp, top) : top;
 }
-export function toDeckDialog(lang, words, done) {
+export function toDeckDialog(lang, words, done, { deck: pre = '' } = {}) { // pre: thư mục thẻ chọn sẵn (Đối chiếu Kho ↔ Sổ thẻ)
   words = words.filter(w => w && w.word); if (!words.length) { toast('Hãy chọn ít nhất một từ'); return; }
   const LK = 'kho2deck:' + lang, last = (() => { try { return localStorage.getItem(LK) || ''; } catch { return ''; } })();
   const sorted = words.some(w => w.cat || w.group), pairs = [...new Set(words.map(w => [w.cat, w.group].filter(Boolean).join(' › ') || 'Chưa xếp thư mục'))];
-  const first = sorted && (last === BY || !last) ? BY : decks.exists(last) ? last : '';
+  const first = decks.exists(pre) ? pre : sorted && (last === BY || !last) ? BY : decks.exists(last) ? last : '';
   const opts = sel => (sorted ? `<option value="${BY}" ${sel === BY ? 'selected' : ''}>📇 Theo mục lớn / nhóm của từng từ (tự tạo thư mục cùng tên)</option>` : '') + decks.options(lang, sel === BY ? '\u0001' : sel, { create: true }); // '\u0001': không chọn dòng nào của danh sách thư mục
   const d = document.createElement('dialog'); d.className = 'fcl-dlg dup-dlg';
   d.innerHTML = `<div class="hd"><span class="grow">📒 <span>Thêm vào Sổ thẻ</span> (${words.length})</span><button class="btn" data-x aria-label="Đóng">✕</button></div>

@@ -205,11 +205,12 @@ export function openAssign(lang = getLang(), done) {
         <div class="row trash-top"><label class="row" style="gap:6px;align-items:center"><input type="checkbox" id="asNone" ${onlyNone ? 'checked' : ''}> <span>Chỉ hiện mục chưa có khóa (${nNone})</span></label><span class="grow"></span>
           <button class="btn primary" id="asAuto" ${nGuess ? '' : 'disabled'} title="Mục chưa có khóa mà tên bắt đầu bằng tên khóa (HSK1, HSK1 – Bài 1…) hoặc trùng tên một bài của khóa">✨ Tự gán theo tên (${nGuess})</button></div>
         ${groups.map(([k, title, unit, list]) => { const shown = list.filter(x => !onlyNone || !cur(k, x.id)); return shown.length ? `<div class="dup-row"><b>${title}</b>${shown.map(x => `<div class="row as-row"><span class="grow"><span class="gt">${esc(x.name)}</span> <span class="dim">(${x.n} ${unit})</span></span><select data-k="${k}" data-id="${esc(x.id)}"><option value="">— Không thuộc khóa nào</option>${cs.map(c => `<option class="cal-u" value="${esc(c.id)}" ${c.id === cur(k, x.id) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>`).join('')}</div>` : ''; }).join('') || '<div class="dim">Không còn mục nào chưa có khóa ✓</div>'}`}
-        <div class="row"><span class="grow"></span><button class="btn" data-x>Xong</button></div></div>`;
+        <div class="row"><button class="btn" id="asCheck" title="Xem từ nào chưa có thẻ, thẻ nào nằm lệch thư mục, theo từng khóa học">🔍 Đối chiếu Kho ↔ Sổ thẻ</button><span class="grow"></span><button class="btn" data-x>Xong</button></div></div>`;
   };
   draw();
   document.body.appendChild(d); d.showModal();
   const close = () => { d.close(); d.remove(); done?.(); };
+  d.addEventListener('click', async e => { if (e.target.closest('#asCheck')) (await import('./kcheck.js')).openCheck(lang, draw); });
   d.addEventListener('change', e => {
     if (e.target.id === 'asNone') { onlyNone = e.target.checked; draw(); return; }
     const s = e.target.closest('select[data-k]'); if (!s) return;

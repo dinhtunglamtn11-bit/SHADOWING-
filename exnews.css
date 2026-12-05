@@ -2459,6 +2459,14 @@ button.cm-icb.on, button.cm-icb.on:hover { outline: 3px solid var(--accent, #5ab
 .crs-dlg .as-row > .grow { overflow-wrap: anywhere; }
 .crs-dlg .dup-row { grid-template-columns: minmax(0, 1fr); }
 .crs-dlg .dup-row > * { min-width: 0; }
+/* Đối chiếu Kho ↔ Sổ thẻ */
+.kc-dlg .kc-crs { gap: 6px; }
+.kc-sec { border-top: 1px dashed rgba(255,255,255,.16); padding-top: 4px; }
+.kc-sec > summary { cursor: pointer; font-weight: 600; }
+.kc-list { display: flex; flex-wrap: wrap; gap: 4px 10px; max-height: 220px; overflow: auto; margin: 4px 0; overflow-wrap: anywhere; }
+.kc-w { white-space: nowrap; }
+.kc-sec .row { gap: 6px; align-items: center; flex-wrap: wrap; }
+.kc-sec select { max-width: 100%; min-width: 0; }
 /* khung “Đã gắn vào khóa / Từ và chữ của bài này” trong thư mục Thư viện → Bài học */
 .crs-here { margin: 8px 0; display: grid; gap: 6px; min-width: 0; }
 .crs-here > * { min-width: 0; }
