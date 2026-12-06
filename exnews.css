@@ -2532,3 +2532,9 @@ button.cm-icb.on, button.cm-icb.on:hover { outline: 3px solid var(--accent, #5ab
 .ask-btns .btn { font-size: 22px; padding: 6px 16px; }
 .btn.ask-warn, .btn.ask-warn:hover { font-weight: 400; }
 #undoBar { font-size: 22px; letter-spacing: .3px; }
+/* v354: tiêu đề hộp xác nhận: bỏ viền chữ (text-shadow) làm nhòe dấu, dùng phông dễ đọc */
+.ask-dlg .hd { text-shadow: none; font-family: "Segoe UI", system-ui, Roboto, Arial, sans-serif; font-weight: 700; font-size: 21px; letter-spacing: .2px; }
+.ask-dlg .hd .grow { text-shadow: none; }
+.ask-danger .hd { color: #1b1430; }
+.ask-btns .btn { text-shadow: none; font-family: "Segoe UI", system-ui, Roboto, Arial, sans-serif; font-weight: 700; font-size: 19px; }
+#undoBar .ub-t, #undoBar .btn { text-shadow: none; }
