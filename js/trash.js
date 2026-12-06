@@ -1,6 +1,7 @@
 // Thùng rác: mục đã xóa được giữ 30 ngày để khôi phục, sau đó nội dung bị dọn (store.purgeOld).
 import { $, esc, toast, fmtMB } from './util.js';
 import * as store from './store.js';
+import { ask } from './ask.js';
 
 const KEEP_DAYS = 30, DAY = 864e5;
 const KIND = { items: 'Video / tài liệu / ghi chú', cards: 'Thẻ', sets: 'Bộ bài tập', wsets: 'Bộ viết', folders: 'Thư mục', articles: 'Bài đọc', wfolders: 'Chuyên mục', tests: 'Bài kiểm tra', mistakes: 'Sổ lỗi', wwords: 'Từ vựng (Kho)', posts: 'Bài Flash / Focus / Keyword', events: 'Lịch', hwwords: 'Từ Viết chữ', topics: 'Chủ đề (Topics)', topiclogs: 'Bài Topics', mail: 'Hộp thư' };
@@ -67,21 +68,21 @@ export function init() {
   $('#btnCourses')?.addEventListener('click', async () => (await import('./courses.js')).openCourse());
   $('#btnDupes')?.addEventListener('click', async () => (await import('./dupes.js')).openScanner());
   $('#btnSettings').addEventListener('click', refresh);
-  $('#trashList').onclick = e => {
+  $('#trashList').onclick = async e => {
     const r = e.target.closest('[data-r]'), p = e.target.closest('[data-p]');
     if (r) {
       const [c, id] = r.dataset.r.split('|');
       store.undelete(c, id);
       toast(c === 'items' && store.get(c, id)?.type !== 'note' ? 'Đã khôi phục (file video/PDF đã xóa khỏi máy, hãy chọn lại file)' : 'Đã khôi phục', 4500);
       render();
-    } else if (p && confirm('Xóa hẳn mục này? Không thể khôi phục nữa.')) {
+    } else if (p && await ask('Xóa hẳn mục này? Không thể khôi phục nữa.')) {
       const [c, id] = p.dataset.p.split('|');
       store.purge(c, id); render();
     }
   };
-  $('#trashClear').onclick = () => {
+  $('#trashClear').onclick = async () => {
     const list = entries().filter(x => !kind || x.c === kind);
-    if (!list.length || !confirm(`Xóa hoàn toàn ${list.length} mục${kind ? ' loại “' + KIND[kind] + '”' : ''} trong thùng rác để giải phóng bộ nhớ? Không thể khôi phục nữa.`)) return;
+    if (!list.length || !await ask(`Xóa hoàn toàn ${list.length} mục${kind ? ' loại “' + KIND[kind] + '”' : ''} trong thùng rác để giải phóng bộ nhớ? Không thể khôi phục nữa.`)) return;
     list.forEach(({ c, d }) => store.purge(c, d.id));
     toast(`Đã xóa hoàn toàn ${list.length} mục`); render();
   };

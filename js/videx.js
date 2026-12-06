@@ -9,6 +9,7 @@ import { parseSet, build, countKinds, KIND_LABEL } from './exparse.js';
 import { runQuiz } from './exrun.js';
 import { rngOf } from './quiz.js';
 import { setPrompt, promptPanel, KIND_ORDER, KIND_INFO, EX } from './exprompts.js';
+import { ask } from './ask.js';
 
 let host = null, tab = 'do', runner = null, aiState = { kinds: ['TN', 'NN', 'DS', 'Đ'], count: 3 };
 export const isOpen = () => document.body.classList.contains('vx-on');
@@ -131,8 +132,8 @@ function drawEdit(it) {
     toast(total ? `Đã lưu ${total} câu hỏi ✓` : 'Đã lưu (chưa có câu hỏi hợp lệ)', 2500);
     if (total) { tab = 'do'; draw(); }
   };
-  $('#vxExample', box).onclick = () => { if (ta.value.trim() && !confirm('Thay nội dung đang có bằng bài ví dụ?')) return; ta.value = exampleFor(lang); check(); };
-  $('#vxClear', box).onclick = () => { if (!ta.value.trim() && !it.ex) return; if (!confirm('Xóa toàn bộ bài tập của video này?')) return; store.put('items', it.id, { ex: '', exTries: 0, exBest: null }); ta.value = ''; check(); toast('Đã xóa bài tập'); };
+  $('#vxExample', box).onclick = async () => { if (ta.value.trim() && !await ask('Thay nội dung đang có bằng bài ví dụ?')) return; ta.value = exampleFor(lang); check(); };
+  $('#vxClear', box).onclick = async () => { if (!ta.value.trim() && !it.ex) return; if (!await ask('Xóa toàn bộ bài tập của video này?')) return; store.put('items', it.id, { ex: '', exTries: 0, exBest: null }); ta.value = ''; check(); toast('Đã xóa bài tập'); };
   $('#vxSyn', box).value = syntaxSheet(lang);
   $('#vxSynCopy', box).onclick = async () => {
     const t = $('#vxSyn', box).value;

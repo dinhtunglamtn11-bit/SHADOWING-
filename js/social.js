@@ -13,6 +13,7 @@ import { flat } from './exparse.js';
 import * as EP from './exprompts.js'; // nhập theo không gian tên để thiếu một mục (máy chủ còn bản cũ) không làm app chết khi khởi động
 const { socialPrompt, SOCIAL_SYNTAX, FOCUS_SYNTAX } = EP, KEYWORD_SYNTAX = EP.KEYWORD_SYNTAX || '# Lĩnh vực\n@thuật ngữ: Tên thuật ngữ\n@tác giả: Tên tác giả (không bắt buộc)\nPhần giải thích.';
 import { pix } from './pixicons.js';
+import { ask } from './ask.js';
 
 const COLORS = ['#ff8f3a', '#5fd068', '#ff8fc0', '#7ec3ff', '#a98bff', '#ffd84d', '#ff7b88', '#4fd1c5'];
 const hash = s => [...String(s || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
@@ -398,7 +399,7 @@ function redraw(id) {
   if (cm) cm.scrollTop = cm.scrollHeight;
 }
 
-function act(e) {
+async function act(e) {
   const b = e.target.closest('[data-a]');
   if (!b) return;
   const card = b.closest('.sp'), id = card.dataset.id, p = store.get('posts', id);
@@ -429,7 +430,7 @@ function act(e) {
     store.put('posts', id, { comments: (p.comments || []).filter(c => c.id !== b.dataset.c) });
     redraw(id);
   } else if (a === 'del') {
-    if (!confirm('Xóa bài này? (vào Thùng rác, giữ 30 ngày)')) return;
+    if (!await ask('Xóa bài này? (vào Thùng rác, giữ 30 ngày)')) return;
     store.del('posts', id); openC.delete(id); bag = bag.filter(x => x !== id);
     removeShown();
   }
@@ -581,7 +582,7 @@ function drawImport() {
   ta.addEventListener('input', check); check();
   promptBox($('#sgHost'), text => { ta.value = ta.value.trim() ? ta.value.replace(/\s+$/, '') + '\n\n' + text : text; check(); toast('Đã dán vào ô nội dung ✓'); });
   $('#imBack').onclick = () => { view = 'feed'; drawFeed(); };
-  $('#imEx').onclick = () => { if (!ta.value.trim() || confirm('Thay nội dung đang có bằng ví dụ?')) { ta.value = sampleFor(lang); check(); } };
+  $('#imEx').onclick = async () => { if (!ta.value.trim() || await ask('Thay nội dung đang có bằng ví dụ?')) { ta.value = sampleFor(lang); check(); } };
   $('#imFile').onclick = () => pickFile('.txt,text/plain').then(async ([f]) => { if (f) { ta.value = await f.text(); check(); } });
   $('#imGo').onclick = () => {
     const p = parseSocial(ta.value);

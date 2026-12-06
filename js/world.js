@@ -19,6 +19,7 @@ import * as social from './social.js';
 import * as story from './story.js';
 import * as topics from './topics.js';
 import { inline, plain, TEXT_COLORS, HL_COLORS, lineInfo, lineCls, lineBu, indentLines, bulletLines, tabKey } from './richtext.js';
+import { ask } from './ask.js';
 
 const DAY = 864e5;
 const WD = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
@@ -301,9 +302,9 @@ function bindFeed() {
     const f = store.get('wfolders', filter.folder), name = (prompt('Tên mới:', f?.name) || '').trim();
     if (name) { store.put('wfolders', filter.folder, { name }); drawFeed(); }
   });
-  $('#wfDel')?.addEventListener('click', () => {
+  $('#wfDel')?.addEventListener('click', async () => {
     const f = store.get('wfolders', filter.folder);
-    if (!confirm(`Xóa chuyên mục “${f?.name}”? Các bài bên trong chuyển về “Chưa phân loại”.`)) return;
+    if (!await ask(`Xóa chuyên mục “${f?.name}”? Các bài bên trong chuyển về “Chưa phân loại”.`)) return;
     store.list('articles').filter(a => a.folder === filter.folder).forEach(a => store.put('articles', a.id, { folder: '' }));
     store.del('wfolders', filter.folder); filter.folder = ''; drawFeed();
   });
@@ -384,7 +385,7 @@ function openArticle(id) {
   $('#nwTime').addEventListener('change', () => { if ($('#nwTime').value !== 'custom') setTime(); });
   $('#nwTimeMin').addEventListener('change', setTime);
   $('#nwEdit').onclick = () => { editId = id; mode = 'edit'; drawEditor(); };
-  $('#nwDel').onclick = () => { if (confirm('Xóa bài này? (vào Thùng rác, giữ 30 ngày)')) { store.del('articles', id); mode = 'feed'; drawFeed(); } };
+  $('#nwDel').onclick = async () => { if (await ask('Xóa bài này? (vào Thùng rác, giữ 30 ngày)')) { store.del('articles', id); mode = 'feed'; drawFeed(); } };
   $('#nwMove').onclick = e => { // mở / đóng hàng chọn mục ngôn ngữ đích ngay dưới các nút
     const old = $('.sp-mv', root);
     if (old) { old.remove(); return; }
@@ -652,7 +653,7 @@ function drawImport() {
   });
   $('#imRaw').addEventListener('input', () => panel.reload());
   $('#imBack').onclick = () => { mode = 'feed'; drawFeed(); };
-  $('#imEx').onclick = () => { if (!ta.value.trim() || confirm('Thay nội dung đang có bằng ví dụ?')) { ta.value = SAMPLES[lang] || SAMPLES.zh; check(); } };
+  $('#imEx').onclick = async () => { if (!ta.value.trim() || await ask('Thay nội dung đang có bằng ví dụ?')) { ta.value = SAMPLES[lang] || SAMPLES.zh; check(); } };
   $('#imFile').onclick = () => pickFile('.txt,text/plain').then(async ([f]) => { if (f) { ta.value = await f.text(); check(); } });
   $('#imGo').onclick = () => {
     const p = parseNews(ta.value);

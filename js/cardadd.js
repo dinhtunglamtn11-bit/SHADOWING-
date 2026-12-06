@@ -7,6 +7,7 @@ import * as store from './store.js';
 import * as cards from './cards.js';
 import * as decks from './decks.js';
 import * as cm from './cmeta.js';
+import { undoBar } from './ask.js';
 
 // khóa so khớp: bỏ khoảng trắng thừa, không phân biệt hoa / thường, bỏ dấu câu ở hai đầu; conv = hàm đổi phồn → giản (nếu đã tải)
 export const fold = (s, conv = null) => { let t = String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase().replace(/^[\p{P}\s]+|[\p{P}\s]+$/gu, ''); if (conv) t = conv(t); return t; };
@@ -116,35 +117,55 @@ export function toDeckDialog(lang, words, done, { deck: pre = '' } = {}) { // pr
     <div class="bd form"><div class="dim gt">${esc(words.slice(0, 12).map(w => w.word).join(', '))}${words.length > 12 ? '…' : ''}</div>
       <label class="dim">📇 Cho vào thư mục thẻ<select id="tdDeck">${opts(first)}</select></label>
       <div class="dim" id="tdBy" ${first === BY ? '' : 'hidden'}>Sẽ vào: <span class="gt">${esc(pairs.slice(0, 6).join(' · '))}${pairs.length > 6 ? '…' : ''}</span></div>
+      <div class="dim td-warn" id="tdWarn" hidden></div>
       <label class="row" style="align-items:center;gap:6px"><input type="checkbox" id="tdMove" checked> <span>Từ đã có thẻ: chuyển thẻ đó sang thư mục này</span></label>
       <div class="row"><button class="btn primary" data-ok>✔ Thêm</button><button class="btn" data-x>Hủy</button></div></div>`;
   document.body.appendChild(d); d.showModal();
   const close = () => { d.close(); d.remove(); };
+  // từ đã có thẻ nằm trong MỘT thư mục thẻ khác: tick “chuyển” sẽ kéo thẻ đó khỏi thư mục cũ (mỗi từ chỉ có một thẻ), nên báo số lượng
+  // và chỉ tự tick khi không có thẻ nào như vậy (thẻ chưa xếp thư mục thì chuyển luôn, như trước)
+  const haveBy = new Map(cards.allCards(lang).map(c => [fold(c.front), c])); let touched = false;
+  const lowName = s => String(s || '').trim().toLowerCase();
+  const nElsewhere = sel => words.reduce((n, w) => {
+    const c = haveBy.get(fold(w.word)); if (!c || !decks.exists(c.deck)) return n;
+    const want = sel === BY ? (w.cat ? (w.group ? `${w.cat} / ${w.group}` : w.cat) : w.group || '') : decks.nameOf(sel);
+    return lowName(decks.nameOf(c.deck)) === lowName(want) ? n : n + 1;
+  }, 0);
+  const upWarn = () => {
+    const sel = d.querySelector('#tdDeck').value, n = sel === '__new' ? 0 : nElsewhere(sel), w = d.querySelector('#tdWarn');
+    w.hidden = !n; w.textContent = n ? `⚠ ${n} từ đã có thẻ ở thư mục thẻ khác. Tick ô dưới thì các thẻ đó bị chuyển sang đây và không còn ở thư mục cũ (mỗi từ chỉ có một thẻ). Bỏ tick thì thẻ cũ giữ nguyên chỗ.` : '';
+    if (!touched) d.querySelector('#tdMove').checked = !n;
+  };
+  d.querySelector('#tdMove').onchange = () => { touched = true; };
   d.querySelector('#tdDeck').onchange = async e => {
     d.querySelector('#tdBy').hidden = e.target.value !== BY;
-    if (e.target.value !== '__new') return;
-    const id = decks.add(lang, await cm.askName('📇 Thư mục thẻ mới', { lang, level: 'top' }));
-    e.target.innerHTML = opts(id || '');
+    if (e.target.value === '__new') {
+      const id = decks.add(lang, await cm.askName('📇 Thư mục thẻ mới', { lang, level: 'top' }));
+      e.target.innerHTML = opts(id || '');
+    }
+    upWarn();
   };
+  upWarn();
   d.addEventListener('click', e => {
     if (e.target === d || e.target.closest('[data-x]')) { close(); return; }
     if (!e.target.closest('[data-ok]')) return;
     let sel = d.querySelector('#tdDeck').value; if (sel === '__new') sel = '';
     const move = d.querySelector('#tdMove').checked, by = new Map(cards.allCards(lang).map(c => [fold(c.front), c]));
     let added = 0, moved = 0, same = 0; const used = new Set();
-    for (const w of words) {
+    const { rec } = store.track(() => { for (const w of words) {
       const deck = sel === BY ? deckFor(lang, w) : sel; used.add(deck);
       const wid = w.id || lang + '_' + w.word, old = by.get(fold(w.word));
       if (old) {
         const p = {}; if (!old.wref) p.wref = wid; if (move && (old.deck || '') !== deck) { p.deck = deck; moved++; } else same++;
         if (Object.keys(p).length) store.put('cards', old.id, p);
       } else { const id = cards.addManual({ lang, front: w.word, back: [w.pron, w.meaning, w.sentence].filter(Boolean), title: 'Từ vựng', type: 'word', deck }); store.put('cards', id, { wref: wid }); by.set(fold(w.word), { id, deck }); added++; }
-    }
+    } });
     try { localStorage.setItem(LK, sel); } catch { /* bỏ qua */ }
     close();
     const one = used.size === 1 ? [...used][0] : null;
     const where = one === null ? `${used.size} thư mục thẻ` : one ? `thư mục thẻ “${decks.nameOf(one)}”` : 'Sổ thẻ (chưa xếp thư mục)';
-    toast([added ? `Đã thêm ${added} thẻ vào ${where}` : '', moved ? `chuyển ${moved} thẻ đã có` : '', same ? `${same} từ đã có thẻ` : ''].filter(Boolean).join(' · ') || 'Không có thay đổi', 4000);
+    const msg = [added ? `Đã thêm ${added} thẻ vào ${where}` : '', moved ? `chuyển ${moved} thẻ đã có` : '', same ? `${same} từ đã có thẻ` : ''].filter(Boolean).join(' · ') || 'Không có thay đổi';
+    if ((added || moved) && rec.size) undoBar(msg, () => { store.revert(rec); toast('Đã hoàn tác ✓'); done?.(); }, 15000); else toast(msg, 4000);
     done?.();
   });
 }

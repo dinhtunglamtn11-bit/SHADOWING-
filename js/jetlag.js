@@ -12,6 +12,7 @@ import * as tracker from './tracker.js';
 import { say, voiceFor } from './tts.js';
 import * as D from './jetlag-data.js';
 import { record as recordWords } from './vpool.js';
+import { ask } from './ask.js';
 
 const L = (vi, en) => (uiLang === 'vi' ? vi : en);
 const N = a => L(a[0], a[1]);
@@ -411,7 +412,7 @@ function playStage(st, bonus = null) {
     </div>`;
     const area = $('.jl-area', run.root), bar = $('.jl-bar i', run.root);
     try { $('.jl-hud', run.root).scrollIntoView({ block: 'start', behavior: off() ? 'auto' : 'smooth' }); } catch { /* bỏ qua */ }
-    $('.jl-x', run.root).onclick = () => { if (confirm(L('Rời chuyến bay? Điểm và từ đã ôn vẫn được tính.', 'Leave the flight? Points and reviewed words still count.'))) { S.finished = true; clearTimeout(waveTO); run.score += S.score; run.alive = false; land(true); } };
+    $('.jl-x', run.root).onclick = async () => { if (await ask(L('Rời chuyến bay? Điểm và từ đã ôn vẫn được tính.', 'Leave the flight? Points and reviewed words still count.'))) { S.finished = true; clearTimeout(waveTO); run.score += S.score; run.alive = false; land(true); } };
     // ----- bóng tối -----
     if (R.has('dark')) {
       const mv = e => { const dk = $('.jl-dark', area); if (!dk) return; const b = area.getBoundingClientRect(); dk.style.setProperty('--x', (e.clientX - b.left) + 'px'); dk.style.setProperty('--y', (e.clientY - b.top) + 'px'); };

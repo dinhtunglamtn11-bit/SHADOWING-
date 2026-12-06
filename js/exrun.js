@@ -11,6 +11,7 @@ import { zhText } from './prefs.js';
 import { grabChip } from './dnd.js';
 import * as mistakes from './mistakes.js';
 import { newState, mountWrite, gradeWrite, recordWrite, written, emptyCount } from './exwrite.js';
+import { ask } from './ask.js';
 
 // tiếng Trung: gõ phồn thể hay giản thể đều được
 export const okAnswer = (typed, list, lang) => list.some(a => norm(zhText(a, lang)) === norm(zhText(typed, lang)));
@@ -206,7 +207,7 @@ export function runQuiz(box0, o) {
     if (grading || S.res[i] != null) return;
     if (!written(st)) { toast('Hãy viết chữ vào ô rồi mới nộp'); return; }
     const empty = emptyCount(st);
-    if (empty && !confirm(`${empty} ô chưa viết gì. Vẫn nộp?`)) return;
+    if (empty && !await ask(`${empty} ô chưa viết gì. Vẫn nộp?`)) return;
     grading = true;
     const wr = await gradeWrite(q, L, st).finally(() => { grading = false; });
     if (S.qs[S.i] !== q || S.i !== i || S.res[i] != null) return; // đã chuyển câu trong lúc chấm

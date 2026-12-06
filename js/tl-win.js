@@ -9,6 +9,7 @@ import { histHtml, histClick } from './tl-hist.js';
 import { polHtml, kpiHtml, fcHtml, abcHtml, lossHtml, opsClick, opsChange } from './tl-ops.js';
 import { uiLang } from './i18n.js';
 import * as tracker from './tracker.js';
+import { ask } from './ask.js';
 const fold = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase(); // bỏ dấu để tìm kiếm tiếng Việt
 const hitQ = (text, q) => !q || new RegExp('(^|[^a-z0-9])' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(fold(text)); // khớp đầu từ: “ap” ra AP chứ không ra “hạp”
 
@@ -270,7 +271,7 @@ export function bind(name, box, c) {
     if ((b = x.closest('[data-tool]'))) { const t = c.D.IP_TOOLS.find(q => q.id === b.dataset.tool); const r = E.cmd(st, G.S, { t: 'TOOL', tool: t }); if (!r.ok) c.toast(r.reason, 2200); else c.toast('Đã mở: ' + t.name, 1600); c.save(false); c.refresh(); return; }
     if ((b = x.closest('[data-rg]'))) { const g = RP_GROUPS.find(r => r[0] === b.dataset.rg); G.rpTab = rpLast[g[0]] || g[2].find(k => k !== 'cash' || c.st.rules >= 4) ; if (g[0] === 'an' && c.st.rules < 2) G.rpTab = rpLast.an || 'note'; c.refresh(); return; }
     if ((b = x.closest('[data-rp]'))) { G.rpTab = b.dataset.rp; rpLast[RP_GROUPS.find(r => r[2].includes(G.rpTab))[0]] = G.rpTab; c.refresh(); return; }
-    if ((b = x.closest('[data-dtab], [data-dbuy], [data-dput], [data-dsetup]'))) { if (c.decorAct(b) !== 'closed') c.refresh(); return; }
+    if ((b = x.closest('[data-dtab], [data-dbuy], [data-dput], [data-dsetup]'))) { Promise.resolve(c.decorAct(b)).then(r => { if (r !== 'closed') c.refresh(); }); return; }
     if (histClick(x, c)) return;
     if (opsClick(x, c)) return;
     if ((b = x.closest('[data-gd]'))) { G.gdTab = b.dataset.gd; G.gdQ = ''; c.refresh(); return; }
@@ -284,9 +285,9 @@ export function bind(name, box, c) {
   });
   box.addEventListener('change', e => { const t = e.target; if (opsChange(t, c)) return; if (t.matches?.('input[type=file][data-m="import"]')) importSave(t, c); });
 }
-function menuAct(b, c) {
+async function menuAct(b, c) {
   const { G, st } = c, m = b.dataset.m;
-  if (m === 'sleep') { if (confirm('Đi ngủ ngay? Các buổi còn lại chạy theo kế hoạch đứng (phí tự trông tiệm 5% doanh thu, không tính điểm chất lượng).')) { c.closeWin(); c.sleep(); } }
+  if (m === 'sleep') { if (await ask('Đi ngủ ngay? Các buổi còn lại chạy theo kế hoạch đứng (phí tự trông tiệm 5% doanh thu, không tính điểm chất lượng).')) { c.closeWin(); c.sleep(); } }
   else if (m === 'plan') { st.autoPlan.open[+b.dataset.k] = st.autoPlan.open[+b.dataset.k] ? 0 : 1; c.save(false); c.refresh(); }
   else if (m === 'auto') { G.noAutoMail = !G.noAutoMail; c.refresh(); }
   else if (m === 'pol') { c.openWin('pol'); }
@@ -296,7 +297,7 @@ function menuAct(b, c) {
   else if (m === 'zh') { G.profile.zh = !G.profile.zh; c.save(false); c.refresh(); }
   else if (m === 'savedata') { const x = c.saveData(); c.toast(`Đã lưu số liệu “${x.name}” (${x.hist.length} ngày)`, 2200); c.refresh(); }
   else if (m === 'export') { const blob = new Blob([localStorage.getItem('tealab:v1') || '{}'], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'tealab-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-  else if (m === 'again') { if (confirm('Chơi lại từ 01/12/2026? Sao đã đạt vẫn được ghi nhận trong hồ sơ.')) { const d = document.getElementById('tlDiff')?.value || 'chuan'; c.closeWin(); c.newGame(d); } }
+  else if (m === 'again') { if (await ask('Chơi lại từ 01/12/2026? Sao đã đạt vẫn được ghi nhận trong hồ sơ.')) { const d = document.getElementById('tlDiff')?.value || 'chuan'; c.closeWin(); c.newGame(d); } }
 }
 function importSave(inp, c) {
   const f = inp.files[0]; if (!f) return;

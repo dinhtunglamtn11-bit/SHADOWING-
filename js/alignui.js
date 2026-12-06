@@ -4,6 +4,7 @@ import * as store from './store.js';
 import { currentItemId, currentCues, currentLang, applyCues, setCuesFromFile, simplifyCues, temp } from './player.js';
 import { classifySrc } from './util.js';
 import { alignCues, decodeAudio, transcribeAll, addPinyin } from './align.js';
+import { ask } from './ask.js';
 
 let ctl = null;
 const MAX_BYTES = 400 * 1024 * 1024;
@@ -82,7 +83,7 @@ async function makeSubs() {
   if (!it) { toast('Hãy mở một video trước'); return; }
   const k = classifySrc(it.src).kind;
   if (k === 'youtube' || k === 'tiktok') { $('#aStat').textContent = 'YouTube/TikTok không cho app lấy âm thanh. Hãy tải video về máy rồi thêm bằng “＋ Thêm video”.'; return; }
-  if (currentCues().length && !confirm('Video này đã có phụ đề. Tạo phụ đề mới sẽ thay thế phụ đề hiện tại. Tiếp tục?')) return;
+  if (currentCues().length && !await ask('Video này đã có phụ đề. Tạo phụ đề mới sẽ thay thế phụ đề hiện tại. Tiếp tục?')) return;
   const lang = currentLang();
   ctl = new AbortController();
   $('#aMakeSubs').disabled = true; $('#aStop').hidden = false; $('#aStart').hidden = true;

@@ -2,6 +2,7 @@
 // Ở chế độ sửa mỗi câu là một thẻ: giờ bắt đầu / kết thúc, 3 dòng chữ (gốc, phiên âm, nghĩa); gõ tới đâu tự lưu tới đó.
 import { $, toast, langInfo, fmt, bus } from './util.js';
 import { currentCues, currentLang, setEditMode, isEditing, editCue, replaceCues, videoCueTime, playCue } from './player.js';
+import { ask } from './ask.js';
 
 // gõ “14.5”, “0:14.5” hoặc “1:05” đều được
 function parseT(s) {
@@ -17,12 +18,12 @@ function focusCard(list, i) {
   el?.querySelector('[data-f=l1]')?.focus();
 }
 
-function act(list, what, i) {
+async function act(list, what, i) {
   const cues = currentCues(), words = langInfo(currentLang()).words;
   const fresh = (start, lines = ['']) => ({ start: +start.toFixed(2), end: +(start + 2).toFixed(2), lines });
   if (what === 'play') { if (cues[i]) playCue(i); return; }
   if (what === 'del') {
-    if (!confirm('Xóa câu này?')) return;
+    if (!await ask('Xóa câu này?')) return;
     replaceCues(cues.filter((_, k) => k !== i));
     return;
   }

@@ -20,6 +20,7 @@ import { WORLD } from './pass-world.js';
 import { CC2ISO } from './pass-iso.js';
 let COUNT = {}; // số thẻ từng nước (nạp riêng để thiếu file này không làm hỏng cả app)
 import('./pass-count.js').then(m => { COUNT = m.COUNT; if (active && K) draw(); }).catch(() => { /* bỏ qua: số thẻ sẽ được đếm khi nạp nước đó */ });
+import { ask } from './ask.js';
 
 let K = null, ST = null; // K: kho thẻ (nạp khi mở lần đầu), ST: câu chuyện
 const KEY = 'passport:v1', WELCOME = 100;
@@ -221,7 +222,7 @@ function habSave() {
   else HB.list.push({ id: 'h' + Date.now().toString(36), name, coins, t: Date.now() });
   S.he = ''; S.hn = ''; S.hc = '10'; hsave(); habRedraw();
 }
-function habDel(id) { const x = HB.list.find(y => y.id === id); if (!x || !confirm(t(`Xóa thói quen "${x.name}"? Xu đã nhận vẫn được giữ.`, `Delete the habit "${x.name}"? Coins already earned are kept.`))) return; x.del = true; x.t = Date.now(); hsave(); habRedraw(); }
+async function habDel(id) { const x = HB.list.find(y => y.id === id); if (!x || !await ask(t(`Xóa thói quen "${x.name}"? Xu đã nhận vẫn được giữ.`, `Delete the habit "${x.name}"? Coins already earned are kept.`))) return; x.del = true; x.t = Date.now(); hsave(); habRedraw(); }
 
 // ---------- cơ chế vui: rương ngày, đố vui văn hóa, thử thách tuần, tem bộ đồ ----------
 const QZ_MAX = 3, WK_GOAL = 5; // đố vui tối đa 3 lượt/ngày; thử thách tuần: mua 5 thẻ của nước được chọn

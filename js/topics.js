@@ -6,6 +6,7 @@ import { $, $$, esc, toast, uid, bus, vnDate } from './util.js';
 import * as store from './store.js';
 import * as sfx from './sfx.js';
 import * as art from './topicart.js';
+import { ask } from './ask.js';
 
 // tắt hiệu ứng khi chọn “Hiệu ứng chuyển động: Tắt” hoặc hệ điều hành bật “giảm chuyển động”
 const still = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -262,7 +263,7 @@ function save(id) {
 const keepScroll = f => { const sc = root.closest('.view'), y = scrollY, top = sc?.scrollTop || 0; f(); if (sc) sc.scrollTop = top; scrollTo(0, y); };
 
 function act(b) { doAct(b); drawnSig = sig(); }
-function doAct(b) {
+async function doAct(b) {
   const a = b.dataset.tp, today = $('#tpRoot', root).dataset.day, l = logOf(today);
   if (a === 'draw') {
     if (today !== vnDate()) { redraw(); return; }
@@ -298,10 +299,10 @@ function doAct(b) {
     if (cur && cur.topic === b.dataset.id && !cur.doneAt) store.put('topiclogs', cur.id, { name });
     listOpen = true; keepScroll(redraw);
   } else if (a === 'deltopic') {
-    if (!confirm('Xóa chủ đề này khỏi danh sách? Các bài đã viết vẫn được giữ.')) return;
+    if (!await ask('Xóa chủ đề này khỏi danh sách? Các bài đã viết vẫn được giữ.')) return;
     store.del('topics', b.dataset.id); listOpen = true; keepScroll(redraw); toast('Đã chuyển vào Thùng rác');
   } else if (a === 'dellog') {
-    if (!confirm('Xóa bài này? Có thể khôi phục trong Thùng rác 30 ngày.')) return;
+    if (!await ask('Xóa bài này? Có thể khôi phục trong Thùng rác 30 ngày.')) return;
     flushDraft(); store.del('topiclogs', b.dataset.id); openLogs.delete(b.dataset.id); keepScroll(redraw); toast('Đã chuyển vào Thùng rác');
   }
 }

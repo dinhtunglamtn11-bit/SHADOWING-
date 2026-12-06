@@ -5,6 +5,7 @@ import { $, $$, esc, toast, uid, pickFile, getLang, langInfo, bus, vnDate, LANGS
 import * as store from './store.js';
 import * as tracker from './tracker.js';
 import { zhText } from './prefs.js';
+import { ask } from './ask.js';
 
 const COLORS = ['#ff8f3a', '#5fd068', '#ff8fc0', '#7ec3ff', '#a98bff', '#ffd84d', '#ff7b88', '#4fd1c5'];
 const hash = s => [...String(s || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
@@ -341,7 +342,7 @@ function drawEdit() {
   t.addEventListener('input', upd); b.addEventListener('input', upd); upd();
   const done = () => { const cid = editCh, st = c.story; editCh = null; edDraft = null; if (editBack === 'detail') nav('detail', { sid: st, page: -1 }); else openChapter(cid, true); };
   const dirty = () => d.title !== (c.title || '') || d.body !== (c.body || '');
-  const leaveEd = () => { if (dirty() && !confirm('Bỏ các thay đổi chưa lưu?')) return; done(); };
+  const leaveEd = async () => { if (dirty() && !await ask('Bỏ các thay đổi chưa lưu?')) return; done(); };
   $('#edBack', root).onclick = leaveEd; $('#edCancel', root).onclick = leaveEd;
   $('#edSave', root).onclick = () => {
     upd();
@@ -417,8 +418,8 @@ function drawDetail() {
       nav('shelf');
     });
   };
-  $('#stDel', root).onclick = () => {
-    if (!confirm(`Xóa truyện “${s.title}” cùng ${chs.length} chương? Không thể hoàn tác.`)) return;
+  $('#stDel', root).onclick = async () => {
+    if (!await ask(`Xóa truyện “${s.title}” cùng ${chs.length} chương? Không thể hoàn tác.`)) return;
     chs.forEach(c => store.purge('chapters', c.id));
     store.purge('stories', sid); nav('shelf'); toast('Đã xóa truyện');
   };
@@ -430,16 +431,16 @@ function drawDetail() {
   $('#stSelEnd', root)?.addEventListener('click', () => { selMode = false; sel.clear(); drawDetail(); });
   $('#stSelNone', root)?.addEventListener('click', () => { sel.clear(); drawDetail(); });
   $('#stSelPg', root)?.addEventListener('click', () => { slice.forEach(c => sel.add(c.id)); drawDetail(); });
-  $('#stSelDel', root)?.addEventListener('click', () => {
+  $('#stSelDel', root)?.addEventListener('click', async () => {
     const ids = chs.filter(c => sel.has(c.id)).map(c => c.id); if (!ids.length) return;
-    if (!confirm(`Xóa ${ids.length} chương đã chọn? Không thể hoàn tác.`)) return;
+    if (!await ask(`Xóa ${ids.length} chương đã chọn? Không thể hoàn tác.`)) return;
     delChapters(ids); selMode = false; sel.clear(); toast(`Đã xóa ${ids.length} chương`); drawDetail();
   });
   $$('.stedit', root).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openEdit(b.dataset.edit, 'detail'); }));
-  $$('.stdel', root).forEach(b => b.addEventListener('click', e => {
+  $$('.stdel', root).forEach(b => b.addEventListener('click', async e => {
     e.stopPropagation();
     const c = store.get('chapters', b.dataset.del); if (!c) return;
-    if (!confirm(`Xóa chương ${c.n}: “${c.title}”? Không thể hoàn tác.`)) return;
+    if (!await ask(`Xóa chương ${c.n}: “${c.title}”? Không thể hoàn tác.`)) return;
     delChapters([b.dataset.del]); toast('Đã xóa chương'); drawDetail();
   }));
   $$('.stch', root).forEach(el => {

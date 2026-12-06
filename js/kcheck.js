@@ -8,6 +8,7 @@ import * as decks from './decks.js';
 import * as cm from './cmeta.js';
 import * as wp from './wplace.js';
 import { fold, toDeckDialog } from './cardadd.js';
+import { ask, undoable } from './ask.js';
 
 // so sánh (không vẽ gì, để kiểm tra tự động được). Trả về mỗi khóa một dòng:
 //  noCard: từ của khóa chưa có thẻ nào · shared: thẻ của từ đang ở khóa khác mà từ cũng thuộc (bình thường)
@@ -30,7 +31,7 @@ export function compare(lang) {
       const other = mine.find(x => cc(x) && wc.get(w.id).has(cc(x)));
       if (other) shared.push({ w, card: other, crs: cc(other) }); else stray.push({ w, card: mine[0], crs: cc(mine[0]) });
     }
-    const extra = []; for (const x of D) { const w = wordOf(x); if (!w || !wc.get(w.id).has(c.id)) extra.push({ card: x, w }); }
+    const extra = []; for (const x of D) { if (x.type === 'sentence') continue; /* thẻ câu từ video: không phải thẻ từ, không so với Kho */ const w = wordOf(x); if (!w || !wc.get(w.id).has(c.id)) extra.push({ card: x, w }); }
     const dks = decks.list(lang).filter(d => !d.depth && cm.courseOf('deck', d.id, lang) === c.id);
     return { id: c.id, name: c.name, words: K.length, cards: D.length, decks: dks, noCard, shared, stray, extra };
   });
@@ -66,15 +67,15 @@ export function openCheck(lang, done) {
   document.body.appendChild(d); d.showModal();
   const close = () => { d.close(); d.remove(); done?.(); };
   d.addEventListener('toggle', e => { const s = e.target.closest?.('[data-o]'); if (s) { if (s.open) open.add(s.dataset.o); else open.delete(s.dataset.o); } }, true);
-  d.addEventListener('click', e => {
+  d.addEventListener('click', async e => {
     if (e.target === d || e.target.closest('[data-x]')) { close(); return; }
     const mk = e.target.closest('[data-mk]'), mv = e.target.closest('[data-mv]');
     if (mk) { const r = rows.find(x => x.id === mk.dataset.mk); if (r) toDeckDialog(lang, r.noCard, draw, { deck: r.decks[0]?.id }); return; }
     if (mv) {
       const r = rows.find(x => x.id === mv.dataset.mv), to = d.querySelector(`[data-dk="${CSS.escape(mv.dataset.mv)}"]`)?.value; if (!r || !to) return;
-      if (!confirm(`Chuyển ${r.stray.length} thẻ về thư mục “${deckName(to)}”? Lịch ôn của thẻ giữ nguyên.`)) return;
-      for (const x of r.stray) store.put('cards', x.card.id, { deck: to });
-      toast(`Đã chuyển ${r.stray.length} thẻ ✓`); draw();
+      if (!await ask(`Chuyển ${r.stray.length} thẻ về thư mục “${deckName(to)}”? Lịch ôn của thẻ giữ nguyên.`)) return;
+      undoable(`Đã chuyển ${r.stray.length} thẻ`, () => { for (const x of r.stray) store.put('cards', x.card.id, { deck: to }); }, draw);
+      draw();
     }
   });
 }

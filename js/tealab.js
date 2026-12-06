@@ -16,6 +16,7 @@ import { cashWarnHtml } from './tl-cash.js';
 import * as DEC from './tl-decor.js';
 import { tea } from './passport.js';
 import { SSTART, SNAME } from './tl-data.js';
+import { ask } from './ask.js';
 
 const KEY = 'tealab:v1';
 export const G = { st: null, S: null, profile: null, speed: 1, paused: false, win: null, calc: false, acc: 0, last: 0, t: 0, vis: [], feed: [], sec: 'prices', sup: 'A', ord: {}, lastInput: null, alive: false, root: null, raf: 0, busy: false, tip: 0, openUrgent: -1 };
@@ -518,7 +519,7 @@ function renderPartial() { // vẽ lại sau khi con trỏ đã sang ô mới, r
 }
 function orderTotal(s, sup) { return E.quote(s, sup, ordLines(), { credit: payCredit(s, sup), br: G.br }).total; }
 function updOrdTotal() { const s = st(), t = orderTotal(s, D.SUPPLIERS[G.sup] && D.SUPPLIERS[G.sup].stage <= s.stage ? G.sup : 'A'); const el = $('#tlOrdTotal'); if (el) el.textContent = t ? kfmt(t) : '0K'; const sm = $('#tlOrdSum'); if (sm) sm.innerHTML = ordSum(s, D.SUPPLIERS[G.sup] && D.SUPPLIERS[G.sup].stage <= s.stage ? G.sup : 'A'); }
-function onAct(a, ev) {
+async function onAct(a, ev) {
   const s = st(), d = a.dataset, act = d.a, res = r => { if (r && !r.ok) toast(r.reason, 2400); return r; };
   switch (act) {
     case 'sec': G.sec = G.sec === d.v ? '' : d.v; panel(); break;
@@ -527,7 +528,7 @@ function onAct(a, ev) {
     case 'pay': G.pay = d.v; panel(); break;
     case 'cook': { const r = res(E.cmd(s, G.S, { t: 'COOK', g: d.v })); if (r?.ok) toast(`🧋 Đang nấu ${r.got} phần, ${r.min} phút nữa xong`, 2000); G.cookHtml = ''; hud(); liveStats(); break; }
     case 'csign': { const r = res(E.cmd(s, G.S, { t: 'SIGN_CONTRACT', g: $('#tlCg')?.value, sup: $('#tlCs')?.value })); if (r?.ok) { toast('📃 Đã ký hợp đồng', 1800); save(false); panel(); } break; }
-    case 'cbreak': if (confirm('Huỷ hợp đồng này và trả phí huỷ?')) { res(E.cmd(s, G.S, { t: 'BREAK_CONTRACT', g: d.v })); hud(); save(false); panel(); } break;
+    case 'cbreak': if (await ask('Huỷ hợp đồng này và trả phí huỷ?')) { res(E.cmd(s, G.S, { t: 'BREAK_CONTRACT', g: d.v })); hud(); save(false); panel(); } break;
     case 'hub': { const h = s.hub; res(E.cmd(s, G.S, d.v === 'share' ? { t: 'SET_HUB', share: !h?.share } : { t: 'SET_HUB', on: !h?.on })); save(false); panel(); break; }
     case 'sup': G.sup = d.v; G.ord = {}; panel(); break;
     case 'brsel': G.br = d.v; G.ord = {}; panel(); break;
@@ -536,15 +537,15 @@ function onAct(a, ev) {
     case 'order': { const lines = Object.entries(G.ord).filter(([, q]) => q > 0).map(([g, q]) => ({ g, q })); const r = res(E.cmd(s, G.S, { t: 'PLACE_ORDER', sup: G.sup, lines, br: G.br, credit: payCredit(s, G.sup) })); if (r?.ok) { toast(r.credit ? `Đã ghi nợ: ${kfmt(r.total)} · đến ${r.arrive} · hạn trả ${r.due}` : `Đã đặt hàng: ${kfmt(r.total)} · đến ${r.arrive}`, 2400); G.ord = {}; hud(); save(false); panel(); } break; }
     case 'fc': { const lo = parseInt($('#tlFl')?.value), hi = parseInt($('#tlFh')?.value); const r = res(E.cmd(s, G.S, { t: 'SET_FORECAST', lo, hi })); if (r?.ok) { toast('Đã chốt dự đoán', 1500); panel(); } break; }
     case 'hire': res(E.cmd(s, G.S, { t: 'HIRE', id: d.v })); hud(); panel(); break;
-    case 'fire': if (confirm('Cho nhân viên này nghỉ? Phải bồi thường 2 buổi lương và những người còn lại sẽ buồn.')) res(E.cmd(s, G.S, { t: 'FIRE', id: d.v })); hud(); panel(); break;
+    case 'fire': if (await ask('Cho nhân viên này nghỉ? Phải bồi thường 2 buổi lương và những người còn lại sẽ buồn.')) res(E.cmd(s, G.S, { t: 'FIRE', id: d.v })); hud(); panel(); break;
     case 'intv': res(E.cmd(s, G.S, { t: 'INTERVIEW', id: d.v })); panel(); break;
     case 'equip': res(E.cmd(s, G.S, { t: 'BUY_EQUIP', id: d.v })); hud(); panel(); break;
     case 'upgrade': if (res(E.cmd(s, G.S, { t: 'UPGRADE' }))?.ok) { toast('🏪 Chào mừng giai đoạn ' + s.stage + '!', 3000); G.sec = 'staff'; G.ord = {}; save(true); render(); } break;
     case 'expgo': { const it = $('#tlXi')?.value, pb = parseInt($('#tlXp')?.value); const r = res(E.cmd(s, G.S, { t: 'START_EXPERIMENT', item: it, pb, blocks: 12 })); if (r?.ok) { toast('🧪 Bắt đầu thử nghiệm giá', 1800); save(false); panel(); } break; }
     case 'expstop': res(E.cmd(s, G.S, { t: 'STOP_EXPERIMENT' })); save(false); panel(); break;
     case 'win': openWin(d.v); break;
-    case 'live': { const sh = shortage(s); if (sh.miss.length && !confirm(`Đang thiếu: ${sh.miss.map(g => tr(D.ING[g].name).toLowerCase()).join(', ')}.\nCác món dùng chúng sẽ KHÔNG bán được trong buổi này (hàng đặt bây giờ sớm nhất là đầu buổi sau).\nVẫn mở cửa?`)) break; goLive(); break; }
-    case 'skip': if (confirm(E.dayCard(s.day).defaultClosed.includes(s.k) ? 'Giữ đóng cửa? Vẫn trả thuê mặt bằng, không phải trả lương lễ.' : 'Nghỉ buổi này? Vẫn trả thuê mặt bằng và lương.')) skipSession(); break;
+    case 'live': { const sh = shortage(s); if (sh.miss.length && !await ask(`Đang thiếu: ${sh.miss.map(g => tr(D.ING[g].name).toLowerCase()).join(', ')}.\nCác món dùng chúng sẽ KHÔNG bán được trong buổi này (hàng đặt bây giờ sớm nhất là đầu buổi sau).\nVẫn mở cửa?`)) break; goLive(); break; }
+    case 'skip': if (await ask(E.dayCard(s.day).defaultClosed.includes(s.k) ? 'Giữ đóng cửa? Vẫn trả thuê mặt bằng, không phải trả lương lễ.' : 'Nghỉ buổi này? Vẫn trả thuê mặt bằng và lương.')) skipSession(); break;
     case 'openany': openAnyway(); break;
     case 'pause': G.paused = !G.paused; panel(); applyPause(); break;
     case 'guidefm': G.gdTab = 'fm'; G.gdQ = ''; G.win = null; openWin('guide'); break;
@@ -553,12 +554,12 @@ function onAct(a, ev) {
     case 'subx': G.subLive = null; panel(); break;
     case 'exp': { const lines = Object.entries(G.exq || {}).filter(([, q]) => q > 0).map(([g, q]) => ({ g, q })); const r = res(E.cmd(s, G.S, { t: 'EXPRESS_ORDER', lines })); if (r?.ok) { toast(`Giao khẩn ${kfmt(r.total)}: hàng đến sau 60 phút`, 2400); G.exq = {}; G.subLive = null; hud(); panel(); } break; }
     case 'next': nextSession(); break;
-    case 'sleepbtn': if (confirm(s.phase === 'DAYEND' ? 'Đi ngủ và sang ngày mới?' : 'Đi ngủ sớm? Các buổi còn lại chạy theo kế hoạch đứng (phí tự trông tiệm 5% doanh thu, không tính điểm chất lượng).')) sleep(); break;
+    case 'sleepbtn': if (await ask(s.phase === 'DAYEND' ? 'Đi ngủ và sang ngày mới?' : 'Đi ngủ sớm? Các buổi còn lại chạy theo kế hoạch đứng (phí tự trông tiệm 5% doanh thu, không tính điểm chất lượng).')) sleep(); break;
     case 'free': E.playOn(s); save(true); render(); break;
     case 'savefin': { const x = saveData(); toast(`Đã lưu số liệu “${x.name}” (${x.hist.length} ngày). Xem ở Báo cáo → Đã lưu.`, 2600); break; }
     case 'viewseason': G.rpTab = 'chart'; G.win = null; openWin('report'); break;
     case 'cashflow': G.rpTab = 'cash'; G.win = null; openWin('report'); break;
-    case 'again': if (confirm('Chơi lại từ 01/12/2026? Sao đã đạt vẫn được ghi nhận trong hồ sơ.')) newGame(s.diff); break;
+    case 'again': if (await ask('Chơi lại từ 01/12/2026? Sao đã đạt vẫn được ghi nhận trong hồ sơ.')) newGame(s.diff); break;
     case 'wi': W.runWhatIf?.(ctx, d.v); panel(); break;
     default: break;
   }
@@ -617,14 +618,14 @@ function tapScene(e) { // quy điểm chạm về khung 160×100 (màn hẹp c�
   else toast(`${DEC.nameOf(it)}: ${tea.found[it.id] ? DEC.secretOf(it) : DEC.storyOf(it)}`, 4500);
   draw(performance.now());
 }
-export function decorAct(el) { // nút trong cửa sổ trang trí
+export async function decorAct(el) { // nút trong cửa sổ trang trí
   const d = el.dataset;
   if (d.dtab) { G.decTab = d.dtab; return true; }
   if (d.dsetup) { setArrange(true); return 'closed'; }
   if (d.dbuy) {
     const it = DEC.byId[d.dbuy];
     if (tea.balance() < it.price) { toast(DEC.TXT.poor()); return true; }
-    if (!confirm(DEC.TXT.confirm(it))) return true;
+    if (!await ask(DEC.TXT.confirm(it))) return true;
     if (tea.buy(it.id, it.price)) { placeDecor(it, true); toast(DEC.TXT.bought(it), 3000); }
     return true;
   }
@@ -653,13 +654,13 @@ function setupPaint() {
   box.hidden = !G.arrange;
   box.innerHTML = G.arrange ? DEC.setupHtml({ own: tea.own, on: tea.on, hidden: tea.hidden }, G.view === 'in' ? 'in' : 'out', G.slot) : '';
 }
-function setupAct(d) {
+async function setupAct(d) {
   if (d.sdone) return setArrange(false);
   if (d.sshop) { setArrange(false); openWin('decor'); return; }
   if (d.sslot) G.slot = d.sslot;
   else if (d.sput) placeDecor(DEC.byId[d.sput], true);
   else if (d.sclear) { const next = { ...tea.on }; for (const id in next) if (DEC.byId[id]?.slot === d.sclear) delete next[id]; tea.place(next); }
-  else if (d.sempty) { if (confirm(DEC.TXT.emptyAll())) tea.place({}); }
+  else if (d.sempty) { if (await ask(DEC.TXT.emptyAll())) tea.place({}); }
   else if (d.shide) tea.hide(!tea.hidden);
   else if (d.sview) { G.slot = null; $('#tlView')?.click(); }
   setupPaint(); draw(performance.now());

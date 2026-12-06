@@ -11,6 +11,7 @@ import * as tracker from './tracker.js';
 import { M } from './media.js';
 import { currentCues, currentItemId, currentCueIndex, currentLang, cueSpan, markScore, setRecMarks, markCue, playCueOnce } from './player.js';
 import * as speak from './speak.js';
+import { ask } from './ask.js';
 
 const TAIL = 1.0;      // giây ghi thêm sau khi câu gốc hết: người học nói chậm hơn video một nhịp
 const MIN_PEAK = 10;   // biên độ tối thiểu (0..128) để coi là có nói
@@ -147,7 +148,7 @@ function showResult(i, r) {
 async function modelCached() { try { return (await caches.keys()).some(k => /transformers/i.test(k)); } catch { return true; } }
 async function allowModel() {
   if (askedModel || await modelCached()) return true;
-  if (!confirm('Chấm điểm cần tải mô hình AI (khoảng 80 MB, chỉ lần đầu, sau đó dùng offline được). Tải bây giờ?')) return false;
+  if (!await ask('Chấm điểm cần tải mô hình AI (khoảng 80 MB, chỉ lần đầu, sau đó dùng offline được). Tải bây giờ?')) return false;
   askedModel = true;
   return true;
 }

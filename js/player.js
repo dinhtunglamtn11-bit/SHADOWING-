@@ -9,6 +9,7 @@ import { addPinyin } from './align.js';
 import { M } from './media.js';
 import { addCueCard } from './cards.js';
 import * as shortcuts from './shortcuts.js';
+import { ask } from './ask.js';
 
 const now = $('#now'), list = $('#cueList'), stage = $('#stage'), grid = $('#pgrid');
 export const temp = new Map(); // video chưa lưu vào máy (chỉ phát phiên này): id -> File
@@ -82,7 +83,7 @@ export async function addMedia(files, folder = '') {
   for (const f of vids) {
     const id = uid(), assetId = uid();
     let keep = true;
-    if (f.size > 500 * 1024 * 1024) keep = confirm(`"${f.name}" nặng ${(f.size / 1048576).toFixed(0)} MB.\nLưu vào máy để mở lại 1 chạm?\n(Bấm Hủy: chỉ xem lần này, lần sau phải chọn lại file)`);
+    if (f.size > 500 * 1024 * 1024) keep = await ask(`"${f.name}" nặng ${(f.size / 1048576).toFixed(0)} MB.\nLưu vào máy để mở lại 1 chạm?\n(Chọn “Chỉ xem lần này”: lần sau phải chọn lại file)`, { ok: 'Lưu vào máy', cancel: 'Chỉ xem lần này', danger: false });
     if (keep) { try { await store.putAsset(assetId, f, f.name); } catch (e) { toast('Không lưu được vào máy: ' + e.message, 4000); keep = false; } }
     const sub = subs.find(s => base(s.name) === base(f.name)) || (vids.length === 1 ? subs[0] : null);
     let cj = '', n = 0;

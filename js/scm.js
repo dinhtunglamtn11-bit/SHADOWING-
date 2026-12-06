@@ -8,6 +8,7 @@ import * as store from './store.js';
 import { KEYS } from './scm-keys.js';
 import { icon, paintIcons, banner, mascot } from './scm-art.js';
 import { eventsFor, kindInfo } from './scm-events.js';
+import { ask } from './ask.js';
 
 const FIELDS = {
   A: { vi: 'Hải quan & chứng từ', en: 'Customs & documentation', ic: 'f-customs', blurb: 'Soát chứng từ, tính thuế, định giá hải quan, đối phó hậu kiểm.' },
@@ -307,9 +308,9 @@ async function startCase(code) {
   const sp = ($('input[name=scmSp]:checked', root) || {}).value || DOC.speed; DOC.speed = sp;
   DOC.runs[code] = { start: Date.now(), speed: sp, ans: {}, cert: {}, sub: false, t: Date.now() }; S.tab = 'file'; S.sol = false; save(); sfx.play('unlock'); await draw();
 }
-function submit(auto) {
+async function submit(auto) {
   const cs = DATA[S.code], run = DOC.runs[S.code]; if (!run || run.sub) return;
-  if (!auto) { const un = cs.steps.filter(st => !stepAnswered(st, run)).length; if (!confirm(un ? `Còn ${un} bước chưa điền. Nộp bài ngay? (ô trống tính 0 điểm)` : 'Nộp bài và chấm điểm? Sau khi nộp không sửa được.')) return; }
+  if (!auto) { const un = cs.steps.filter(st => !stepAnswered(st, run)).length; if (!await ask(un ? `Còn ${un} bước chưa điền. Nộp bài ngay? (ô trống tính 0 điểm)` : 'Nộp bài và chấm điểm? Sau khi nộp không sửa được.')) return; }
   const res = grade(cs, run); run.res = res; run.sub = true; run.t = Date.now();
   const old = DOC.best[cs.code] || 0; if (res.stars > old) { DOC.best[cs.code] = res.stars; const gain = reward(cs.code, res.stars) - reward(cs.code, old); toast(`${'⭐'.repeat(res.stars)} ${cs.code}: ${res.stars} sao! +${gain} 🪙`, 4500); sfx.play('reward'); }
   save(); bus.emit('lamefx', res.stars >= 2 ? 'cheer' : res.stars === 1 ? 'ok' : 'bad'); S.sol = false; draw();
@@ -321,7 +322,7 @@ function onInput(e) {
   else return;
   run.t = Date.now(); save();
 }
-function onClick(e) {
+async function onClick(e) {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.case) { S.home = false; S.code = b.dataset.case; S.sol = false; S.tab = 'file'; draw(); window.scrollTo(0, 0); return; }
   if (b.dataset.go === 'home') { S.home = true; S.code = ''; draw(); window.scrollTo(0, 0); return; }
@@ -330,7 +331,7 @@ function onClick(e) {
   if (a === 'mail') { const cs = DATA && DATA[S.code], run = DOC.runs[S.code]; if (cs && run) openMail(cs, run); return; }
   if (a === 'start') startCase(S.code);
   else if (a === 'submit') submit(false);
-  else if (a === 'abandon') { if (confirm('Bỏ lượt chơi này? Mọi câu trả lời sẽ mất (sao đã có vẫn giữ).')) { delete DOC.runs[S.code]; save(); draw(); } }
+  else if (a === 'abandon') { if (await ask('Bỏ lượt chơi này? Mọi câu trả lời sẽ mất (sao đã có vẫn giữ).')) { delete DOC.runs[S.code]; save(); draw(); } }
   else if (a === 'retry') { delete DOC.runs[S.code]; save(); S.sol = false; draw(); window.scrollTo(0, 0); }
   else if (a === 'togglesol') { S.sol = !S.sol; draw(); }
 }

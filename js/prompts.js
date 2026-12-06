@@ -5,6 +5,7 @@
 // Bản mặc định tự đổi theo ngôn ngữ đang chọn chừng nào bạn chưa sửa.
 import { $, $$, toast, bus, LANGS } from './util.js';
 import * as store from './store.js';
+import { ask } from './ask.js';
 import * as EP from './exprompts.js'; // nhập theo không gian tên: nếu máy chủ còn bản exprompts.js cũ (chưa tải lên đủ gói) thì thiếu một prompt chứ app không bị chết khi khởi động
 const { setPrompt, newsPrompt, socialPrompt, KIND_ORDER, KIND_INFO, EX } = EP;
 const vocabBankPrompt = EP.vocabBankPrompt || (() => 'Chưa có prompt này: file exprompts.js trên máy chủ còn bản cũ, hãy tải lên đủ các gói cập nhật.');
@@ -207,9 +208,9 @@ export function init() {
     const b = e.target.closest('button[data-v]'); if (!b) return;
     doc.vars.ver = b.dataset.v; save(); showTpl();
   });
-  $('#ptReset')?.addEventListener('click', () => {
+  $('#ptReset')?.addEventListener('click', async () => {
     if (doc.tpl[doc.vars.type] == null) return;
-    if (!confirm('Bỏ bản sửa của loại prompt này và làm lại từ bản gốc?')) return;
+    if (!await ask('Bỏ bản sửa của loại prompt này và làm lại từ bản gốc?')) return;
     delete doc.tpl[doc.vars.type]; save(); showTpl(); toast('Bản sửa đã trùng bản gốc');
   });
   $('#ptCopyMine')?.addEventListener('click', () => { read(); copyText(fill(textNow()), 'Đã chép BẢN SỬA ✓'); });

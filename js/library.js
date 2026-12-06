@@ -23,6 +23,7 @@ import { plain } from './richtext.js';
 import * as tree from './tree.js';
 import { byOrder } from './order.js';
 import * as lessons from './lessons.js';
+import { ask } from './ask.js';
 
 let tab = 'video', editId = null, linkFolder = null;
 const SHOW = 3;                // mỗi thanh chỉ hiện 3 mục mới nhất, bấm vào thanh mới hiện thêm mục cũ hơn
@@ -204,7 +205,7 @@ export function init() {
     else if (tab === 'pdf') addDocs(id).then(render);
     else notes.newNote(id);
   };
-  $('#libItems').addEventListener('click', e => {
+  $('#libItems').addEventListener('click', async e => {
     const b = e.target.closest('[data-add],[data-lnk],[data-ren],[data-del],[data-color]');
     if (b) {
       e.stopPropagation();
@@ -213,7 +214,7 @@ export function init() {
       else if (d.add !== undefined) addInto(id, false);
       else if (d.lnk !== undefined) addInto(id, true);
       else if (d.ren !== undefined) { const name = (prompt('Tên mới:', f?.name) || '').trim(); if (name) { store.put('folders', id, { name }); render(); } }
-      else if (confirm(`Xóa thư mục "${f?.name}"? Nội dung bên trong sẽ chuyển về “Chưa xếp thư mục” (thư mục con, nếu có, được giữ lại).`)) { tree.removeFolder(id, getLang(), false); render(); }
+      else if (await ask(`Xóa thư mục "${f?.name}"? Nội dung bên trong sẽ chuyển về “Chưa xếp thư mục” (thư mục con, nếu có, được giữ lại).`)) { tree.removeFolder(id, getLang(), false); render(); }
       return;
     }
     const t = e.target.closest('[data-tg]');
@@ -236,7 +237,7 @@ export function init() {
     const url = $('#lUrl').value.trim();
     if (!url) return;
     const k = classifySrc(url).kind;
-    if (k === 'link' && !confirm('Link này không phát trực tiếp được trong app (chỉ mở sang tab mới).\nVẫn lưu vào thư viện?')) return;
+    if (k === 'link' && !await ask('Link này không phát trực tiếp được trong app (chỉ mở sang tab mới).\nVẫn lưu vào thư viện?')) return;
     $('#lSave').disabled = true;
     const id = await addByLink(url, $('#lTitle').value.trim(), linkFolder ?? '');
     $('#lSave').disabled = false;
@@ -268,9 +269,9 @@ export function init() {
     store.put('items', editId, patch);
     $('#editDlg').close();
   };
-  $('#eDel').onclick = () => {
+  $('#eDel').onclick = async () => {
     const it = store.get('items', editId);
-    if (!confirm(`Xóa "${it.title}"? (file trong máy này cũng bị xóa)`)) return;
+    if (!await ask(`Xóa "${it.title}"? (file trong máy này cũng bị xóa)`)) return;
     store.del('items', editId);
     if (it.assetId) store.delAsset(it.assetId);
     $('#editDlg').close();

@@ -13,6 +13,7 @@ import { prefs, savePrefs, zhText } from './prefs.js';
 import { loadStrokesFor, createCoach } from './strokes.js';
 import { mountSubmitWriter, boxSize } from './writeset.js';
 import { promptFor } from './prompts.js';
+import { ask, undoable } from './ask.js';
 
 const COL = 'hwwords';
 const PASS = 70; // từ đạt từ 70% trở lên
@@ -198,15 +199,15 @@ function drawList() {
   $('#hwwPractice', host).onclick = () => start('practice', target.map(w => w.id));
   $('#hwwTest', host).onclick = () => start('test', target.map(w => w.id));
   $('#hwwMore', host)?.addEventListener('click', () => { S.shown += PAGE; drawList(); });
-  $('#hwwDelAll', host)?.addEventListener('click', () => {
-    if (!confirm(`Xóa ${list.length} từ đang lọc? Có thể khôi phục trong Thùng rác 30 ngày.`)) return;
-    list.forEach(w => store.del(COL, w.id)); o.level = '*'; o.chapter = '*'; saveOpt(); drawList(); toast('Đã chuyển vào Thùng rác');
+  $('#hwwDelAll', host)?.addEventListener('click', async () => {
+    if (!await ask(`Xóa ${list.length} từ đang lọc? Có thể khôi phục trong Thùng rác 30 ngày.`)) return;
+    undoable(`Đã xóa ${list.length} từ (vào Thùng rác)`, () => list.forEach(w => store.del(COL, w.id)), drawList); o.level = '*'; o.chapter = '*'; saveOpt(); drawList();
   });
   $$('[data-hwsay]', host).forEach(b => b.onclick = () => say(store.get(COL, b.dataset.hwsay).word, bcp));
   $$('[data-edit]', host).forEach(b => b.onclick = () => { S.editId = b.dataset.edit; go('edit'); });
-  $$('[data-del]', host).forEach(b => b.onclick = () => {
-    if (!confirm('Xóa từ này? Có thể khôi phục trong Thùng rác 30 ngày.')) return;
-    store.del(COL, b.dataset.del); drawList(); toast('Đã chuyển vào Thùng rác');
+  $$('[data-del]', host).forEach(b => b.onclick = async () => {
+    if (!await ask('Xóa từ này? Có thể khôi phục trong Thùng rác 30 ngày.')) return;
+    undoable('Đã xóa 1 từ (vào Thùng rác)', () => store.del(COL, b.dataset.del), drawList); drawList();
   });
 }
 
@@ -259,13 +260,13 @@ function drawAdd() {
   ta.addEventListener('input', check); check();
   bindLevel();
   $('#hwwBack', host).onclick = () => go('list');
-  $('#hwwEx', host).onclick = () => { if (!ta.value.trim() || confirm('Thay nội dung đang có bằng ví dụ?')) { ta.value = EXAMPLE[lang] || EXAMPLE.zh; check(); } };
+  $('#hwwEx', host).onclick = async () => { if (!ta.value.trim() || await ask('Thay nội dung đang có bằng ví dụ?')) { ta.value = EXAMPLE[lang] || EXAMPLE.zh; check(); } };
   let busy = false;
   const save = async () => {
     if (busy) return null;
     const p = parseWords(ta.value, lang);
     if (!p.entries.length) { toast('Chưa có từ hợp lệ nào để lưu'); return null; }
-    if (p.errors.length && !confirm(`${p.errors.length} dòng bị lỗi sẽ bị bỏ qua. Vẫn lưu ${p.entries.length} từ?`)) return null;
+    if (p.errors.length && !await ask(`${p.errors.length} dòng bị lỗi sẽ bị bỏ qua. Vẫn lưu ${p.entries.length} từ?`)) return null;
     const level = readLevel(), chapter = readChapter();
     busy = true;
     await fillPinyin(p.entries, lang);
@@ -342,8 +343,8 @@ function drawRun() {
     ${test ? '' : '<div class="seg" id="hwwHint"><button data-h="trace" title="Tập viết có gợi ý từng nét">🖊 Tập nét</button><button data-h="model">👁 Tô theo mẫu</button><button data-h="memo">💭 Tự nhớ</button></div>'}
     <div class="qcard" id="hwwBox"></div>
     ${test ? '' : `<div class="row c"><button class="btn" id="hwwPrev" ${r.i ? '' : 'disabled'}>◀ Từ trước</button><button class="btn" id="hwwSay">🔊 Nghe đọc</button><button class="btn" id="hwwSkip">${last ? 'Xem kết quả ▶' : 'Từ sau ▶'}</button></div>`}`;
-  $('#hwwQuit', host).onclick = () => {
-    if (test && Object.keys(r.res).length && !confirm('Thoát bài kiểm tra đang làm dở?')) return;
+  $('#hwwQuit', host).onclick = async () => {
+    if (test && Object.keys(r.res).length && !await ask('Thoát bài kiểm tra đang làm dở?')) return;
     S.run = null; go('list');
   };
   const box = $('#hwwBox', host);

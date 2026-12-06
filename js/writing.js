@@ -10,6 +10,7 @@ import { say } from './tts.js';
 import { zhText, prefs, savePrefs } from './prefs.js';
 import { loadSimplifier } from './util.js';
 import { loadKvg, createCoach } from './strokes.js';
+import { ask } from './ask.js';
 
 // độ khắt khe khi chấm chữ Hán (Hanzi Writer): leniency càng cao càng dễ tính
 const HWL = { easy: { leniency: 1.7, back: true, hint: 2 }, mid: { leniency: 1.25, back: false, hint: 3 }, hard: { leniency: 0.95, back: false, hint: false } };
@@ -236,7 +237,7 @@ function draw() {
   $('#hwAddSets', box).onclick = () => addUnits(fromSets(lang), 'bộ bài tập');
   $('#hwAddBasic', box)?.addEventListener('click', () => addUnits(unitsOf(BASIC[lang]), 'bảng chữ cái'));
   $('#hwAddKata', box)?.addEventListener('click', () => addUnits(unitsOf(KATA), 'katakana'));
-  $('#hwClear', box).onclick = () => { if (confirm('Xóa toàn bộ danh sách chữ?')) { saveList(lang, ''); state.units = []; draw(); } };
+  $('#hwClear', box).onclick = async () => { if (await ask('Xóa toàn bộ danh sách chữ?')) { saveList(lang, ''); state.units = []; draw(); } };
   chips(); stage();
 }
 

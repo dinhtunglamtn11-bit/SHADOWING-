@@ -41,6 +41,7 @@ import * as shortcuts from './shortcuts.js';
 import * as offline from './offline.js';
 import * as readaloud from './readaloud.js';
 import * as cueedit from './cueedit.js';
+import { ask } from './ask.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyDP5ijko_nBpuqxVKxxviBA91kHYNhvrdo",
@@ -224,7 +225,7 @@ let fb = null;
 store.onStatus(t => { $('#sync').textContent = t; });
 $('#btnUser').onclick = async () => {
   if (!fb) { toast('Chưa kết nối được Firebase (đang offline?)'); return; }
-  if (fb.auth.currentUser) { if (confirm('Đăng xuất? Dữ liệu vẫn còn trong máy này.')) fb.A.signOut(fb.auth); return; }
+  if (fb.auth.currentUser) { if (await ask('Đăng xuất? Dữ liệu vẫn còn trong máy này.')) fb.A.signOut(fb.auth); return; }
   try { await fb.A.signInWithPopup(fb.auth, new fb.A.GoogleAuthProvider()); }
   catch (err) { toast('Đăng nhập lỗi: ' + (err.code || err.message), 5000); }
 };

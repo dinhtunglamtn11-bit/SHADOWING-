@@ -5,6 +5,7 @@ import * as M from './mistakes.js';
 import { runQuiz, reshuffle } from './exrun.js';
 import { KIND_LABEL } from './exparse.js';
 import { rngOf, shuffle } from './quiz.js';
+import { ask } from './ask.js';
 
 let box = null, runner = null;
 const filter = { kind: 'all', state: 'active', count: 10 };
@@ -44,8 +45,8 @@ function draw() {
   $('#mbCount', box).onchange = e => { filter.count = +e.target.value; };
   $('#mbKind', box).onchange = e => { filter.kind = e.target.value; shownN = 50; draw(); };
   $('#mbState', box).onchange = e => { filter.state = e.target.value; shownN = 50; draw(); };
-  $('#mbClean', box)?.addEventListener('click', () => {
-    if (!confirm('Xóa các câu đã nắm khỏi sổ lỗi?')) return;
+  $('#mbClean', box)?.addEventListener('click', async () => {
+    if (!await ask('Xóa các câu đã nắm khỏi sổ lỗi?')) return;
     all.filter(M.mastered).forEach(d => store.del('mistakes', d.id)); draw();
   });
   $$('[data-del]', box).forEach(b => b.onclick = () => { store.del('mistakes', b.dataset.del); draw(); });

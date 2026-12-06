@@ -8,6 +8,7 @@ import { addByLink } from './player.js';
 import { zhText } from './prefs.js';
 import { loadSimplifier } from './util.js';
 import { inline as richInline, plain, lineInfo, lineCls, lineBu, indentLines, bulletLines, tabKey } from './richtext.js';
+import { ask } from './ask.js';
 
 // [[video:ID|chữ]]  hoặc  [[video:ID@12.5|chữ]] (mở video từ giây 12.5)  |  [[audio:ID|chữ]]
 const TOK = /\[\[(audio|video):([A-Za-z0-9]+)(?:@(\d+(?:\.\d+)?))?(?:\|([^\]]*))?\]\]/g;
@@ -256,7 +257,7 @@ async function attachUrl() {
   if (!url) { toast('Hãy dán link video vào ô'); return; }
   const c = classifySrc(url);
   if (c.kind === 'bad' || c.kind === 'none') { toast('Link không hợp lệ (phải bắt đầu bằng http hoặc https)'); return; }
-  if (c.kind === 'link' && !confirm('Link này không phát trực tiếp được trong app (chỉ mở sang tab mới).\nVẫn gắn vào chữ?')) return;
+  if (c.kind === 'link' && !await ask('Link này không phát trực tiếp được trong app (chỉ mở sang tab mới).\nVẫn gắn vào chữ?')) return;
   const start = parseFloat($('#vidStart').value) || c.start || 0;
   $('#vidUrlGo').disabled = true;
   let id = store.list('items').find(i => i.type === 'video' && (i.src || '').trim() === url)?.id;
@@ -341,10 +342,10 @@ export function init() {
     else if (b.dataset.na === 'change') { pending = { s: t.s, e: t.e }; if (t.type === 'video') openVideoPicker(false); else attachAudio(); }
     else if (b.dataset.na === 'changeurl') { pending = { s: t.s, e: t.e }; openVideoPicker(true); }
   });
-  $('#noteList').addEventListener('click', e => {
+  $('#noteList').addEventListener('click', async e => {
     const o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]');
     if (o) { $('#noteDlg').close(); openNote(o.dataset.open); }
-    else if (d && confirm('Xóa ghi chú này?')) { store.del('items', d.dataset.del); if (noteId === d.dataset.del) { noteId = null; fill(); } openNoteList(); }
+    else if (d && await ask('Xóa ghi chú này?')) { store.del('items', d.dataset.del); if (noteId === d.dataset.del) { noteId = null; fill(); } openNoteList(); }
   });
   $('#nPreview').addEventListener('click', e => {
     const a = e.target.closest('[data-audio]'), v = e.target.closest('[data-video]');

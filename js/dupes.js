@@ -12,6 +12,7 @@ import * as vp from './vpool.js';
 import * as wl from './wordlink.js';
 import * as wp from './wplace.js';
 import { fold, bestCard, mergeCards } from './cardadd.js';
+import { ask, undoBar } from './ask.js';
 
 const fm = s => String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase().replace(/[.。!！?？;；,，]+$/u, '');
 const igAll = () => store.get('prefs', 'dupig')?.m || {};
@@ -116,15 +117,19 @@ export async function openScanner() {
   const rescan = () => { R = scan(lang, conv); draw(); };
   draw(); document.body.appendChild(d); d.showModal();
   d.addEventListener('change', e => { const r = e.target.closest('input[type=radio][data-mean]'); if (r) { const t = r.closest('.dup-row').querySelector('.dup-chot'); if (t) t.value = r.dataset.mean; } });
-  d.addEventListener('click', e => {
+  d.addEventListener('click', async e => {
     const t = e.target;
     if (t === d || t.closest('[data-x]')) { d.close(); d.remove(); return; }
     const mo = t.closest('[data-more]'); if (mo) { shown[mo.dataset.more] += PAGE; draw(); return; }
     if (t.closest('#dupAuto')) {
-      if (!confirm(`Gộp ${R.card.length} nhóm thẻ, ${R.kho.length} nhóm từ trong Kho và chốt nghĩa cho ${R.mean.length} từ theo gợi ý? Bản bị bỏ vào Thùng rác 30 ngày.`)) return;
-      let n = 0; R.card.forEach(g => { n += keepCard(g, g.keep); }); R.kho.forEach(g => { n += keepKho(g, g.keep); });
-      R = scan(lang, conv); R.mean.forEach(g => applyMeaning(g, lang, g.chot)); // quét lại sau khi gộp để nghĩa chốt dùng bản còn lại
-      toast(`Đã gộp xong: ${n} bản vào Thùng rác`, 4000); rescan(); return;
+      if (!await ask(`Gộp ${R.card.length} nhóm thẻ, ${R.kho.length} nhóm từ trong Kho và chốt nghĩa cho ${R.mean.length} từ theo gợi ý? Bản bị bỏ vào Thùng rác 30 ngày.`)) return;
+      let n = 0;
+      const { rec } = store.track(() => {
+        R.card.forEach(g => { n += keepCard(g, g.keep); }); R.kho.forEach(g => { n += keepKho(g, g.keep); });
+        R = scan(lang, conv); R.mean.forEach(g => applyMeaning(g, lang, g.chot)); // quét lại sau khi gộp để nghĩa chốt dùng bản còn lại
+      });
+      if (rec.size) undoBar(`Đã gộp xong: ${n} bản vào Thùng rác`, () => { store.revert(rec); rescan(); }, 20000); else toast(`Đã gộp xong: ${n} bản vào Thùng rác`, 4000);
+      rescan(); return;
     }
     const a = t.closest('[data-act]'); if (!a) return;
     const row = a.closest('.dup-row'), k = row.dataset.k, g = R[k][+row.dataset.i];

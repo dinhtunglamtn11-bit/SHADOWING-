@@ -6,6 +6,7 @@ import * as store from './store.js';
 import * as sfx from './sfx.js';
 import { STARTERS, CATS, LETTER_TYPES, LETTER_PROMPT, NEWS_PROMPT } from './mail-data.js';
 import { drawArt, catIcon } from './mail-art.js';
+import { ask } from './ask.js';
 
 const off = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 // bộ giấy của lá thư: thư tự hẹn dùng giấy riêng, loại lạ thì coi như lời nhắn
@@ -115,10 +116,10 @@ function letterView(d, id) {
       <div class="ml-acts"><button type="button" class="btn" data-fav>${x.fav ? '★ Đã thích' : '☆ Yêu thích'}</button><button type="button" class="btn" data-del>🗑 Xóa</button><button type="button" class="btn primary" data-x>Đóng</button></div>
     </article>`;
   dress(d.querySelector('.ml-paper'), st);
-  d.onclick = e => {
+  d.onclick = async e => {
     if (e.target === d || e.target.closest('[data-x]')) d.close();
     else if (e.target.closest('[data-fav]')) { store.put('mail', id, { fav: !store.get('mail', id).fav }); sfx.fx('chime'); letterView(d, id); }
-    else if (e.target.closest('[data-del]') && confirm('Chuyển lá thư này vào Thùng rác?')) { store.del('mail', id); d.close(); }
+    else if (e.target.closest('[data-del]') && await ask('Chuyển lá thư này vào Thùng rác?')) { store.del('mail', id); d.close(); }
   };
 }
 // from: khung hộp thư trên màn hình (phong bì bay ra từ đó)
@@ -175,10 +176,10 @@ export function openNews(id) {
       <div class="ml-acts"><button type="button" class="btn" data-fav>${x.fav ? '★ Đã thích' : '☆ Yêu thích'}</button><button type="button" class="btn" data-del>🗑 Xóa</button><button type="button" class="btn primary" data-x>Đóng</button></div>
     </article>`;
   d.querySelectorAll('canvas[data-art]').forEach(cv => drawArt(cv, cv.dataset.art));
-  d.onclick = e => {
+  d.onclick = async e => {
     if (e.target === d || e.target.closest('[data-x]')) d.close();
     else if (e.target.closest('[data-fav]')) { const f = !store.get('mail', id).fav; store.put('mail', id, { fav: f }); sfx.fx('chime'); e.target.closest('[data-fav]').textContent = f ? '★ Đã thích' : '☆ Yêu thích'; }
-    else if (e.target.closest('[data-del]') && confirm('Chuyển tờ báo này vào Thùng rác?')) { store.del('mail', id); d.close(); }
+    else if (e.target.closest('[data-del]') && await ask('Chuyển tờ báo này vào Thùng rác?')) { store.del('mail', id); d.close(); }
   };
   if (off()) return;
   // “số mới đây!”: tờ báo xoay vút tới rồi đập xuống bàn

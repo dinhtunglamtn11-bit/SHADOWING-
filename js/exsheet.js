@@ -12,6 +12,7 @@ import * as mistakes from './mistakes.js';
 import * as sfx from './sfx.js';
 import { KIND_LABEL, kindKey, sheetOk } from './exparse.js';
 import { newState, mountWrite, gradeWrite, recordWrite, written } from './exwrite.js';
+import { ask } from './ask.js';
 
 // ---------- ô chọn giới hạn thời gian (dùng ở màn soạn bài kiểm tra) ----------
 export const TIME_OPTS = [0, 5, 10, 15, 20, 30, 45, 60, 90];
@@ -220,7 +221,7 @@ export function runSheet(box, o) {
   async function submit(force) {
     if (res || busy) return;
     const blank = qs.filter((_, i) => !answered(i)).length;
-    if (blank && !force && !confirm(`Còn ${blank} câu chưa trả lời. Vẫn nộp bài?`)) return;
+    if (blank && !force && !await ask(`Còn ${blank} câu chưa trả lời. Vẫn nộp bài?`)) return;
     if (tick) { clearInterval(tick); tick = null; }
     const used = Date.now() - t0;
     // câu viết chữ: chấm trước (cần dữ liệu nét, thường đã tải sẵn khi vẽ ô viết)

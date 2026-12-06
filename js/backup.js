@@ -3,6 +3,7 @@ import { $, toast, fmtMB, vnDate, loadSimplifier, bus } from './util.js';
 import * as store from './store.js';
 import { prefs, savePrefs, zhText } from './prefs.js';
 import * as cards from './cards.js';
+import { ask } from './ask.js';
 
 function download(name, text, type) {
   const a = document.createElement('a');
@@ -118,7 +119,7 @@ export function init() {
   bus.on('settingsOpen', async () => { const u = await store.usage(); const el = $('#setUsage'); if (el) el.textContent = u ? `Bộ nhớ app: ${fmtMB(u.used)} / ${fmtMB(u.quota)}` : ''; });
   $('#simpOnly').onchange = e => { prefs.simpOnly = e.target.checked; savePrefs(); toast(prefs.simpOnly ? 'Chữ Trung sẽ luôn là giản thể' : 'Đã tắt tự chuyển giản thể'); };
   $('#dataSimp').onclick = async () => {
-    if (!confirm('Chuyển toàn bộ dữ liệu tiếng Trung đã lưu (phụ đề, ghi chú, thẻ, bộ bài tập) sang chữ giản thể?\nBạn nên tạo file sao lưu trước.')) return;
+    if (!await ask('Chuyển toàn bộ dữ liệu tiếng Trung đã lưu (phụ đề, ghi chú, thẻ, bộ bài tập) sang chữ giản thể?\nBạn nên tạo file sao lưu trước.')) return;
     $('#dataSimp').disabled = true;
     const n = await convertAllZh();
     $('#dataSimp').disabled = false;
@@ -145,7 +146,7 @@ export function init() {
         const j = JSON.parse(await f.text());
         if (j.app !== 'shadowing' || !j.data) throw new Error('không phải file sao lưu của app này');
         const when = j.exported ? new Date(j.exported).toLocaleString('vi-VN') : 'không rõ ngày';
-        if (!confirm(`File sao lưu ${j.kind === 'progress' ? '(chỉ tiến độ) ' : ''}tạo lúc ${when}:\n${describe(j.data)}\n\nKhôi phục vào máy này? (Chỉ ghi đè những mục mới hơn bản đang có.)`)) return;
+        if (!await ask(`File sao lưu ${j.kind === 'progress' ? '(chỉ tiến độ) ' : ''}tạo lúc ${when}:\n${describe(j.data)}\n\nKhôi phục vào máy này? (Chỉ ghi đè những mục mới hơn bản đang có.)`)) return;
         let n = 0, skip = 0, setn = 0;
         for (const [c, list] of Object.entries(j.data)) for (const d of list) { const force = (MERGED[c] || []).includes(d.id); if (store.restore(c, d.id, force ? { ...d, u: Date.now() } : d)) n++; else skip++; }
         try { // Pomodoro: máy này đã có dữ liệu thì gộp (sổ vật hiếm lấy số lớn hơn), không bỏ qua cả gói

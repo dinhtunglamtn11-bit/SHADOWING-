@@ -11,6 +11,7 @@ import { prefs, volOf } from './prefs.js';
 import * as store from './store.js';
 import { M } from './media.js';
 import { muted, setMuted } from './sfx.js';
+import { ask } from './ask.js';
 
 const LKEY = 'musicLists', CKEY = 'musicCfg', PRE = 'mus_';
 const LISTS = ['bg', 'world', 'story', 'game', 'jetlag', 'combo', 'streak', 'stamp']; // combo, streak, stamp: bài mừng, phát một lần rồi quay về nhạc đang nghe
@@ -224,12 +225,12 @@ export function init() {
   addEventListener('splash-open', () => { if (!hold && !special) sync(); }); // chạm mở cửa là nhạc nền chạy, không phải đợi đổi mục
   aud.addEventListener('error', () => { if (cur && curL) { const id = cur, l = curL; toast('Không phát được một bài nhạc, đã bỏ qua', 2500); drop(l, id); next(); } });
   aud.addEventListener('pause', draw); aud.addEventListener('play', draw);
-  dlg.addEventListener('click', e => {
+  dlg.addEventListener('click', async e => {
     const sec = e.target.closest('.mu-sec'); if (!sec) return;
     const l = sec.dataset.l, b = e.target.closest('button'); if (!b) return;
     if (b.matches('[data-on]')) { cfg[l + 'On'] = !cfg[l + 'On']; saveC(); userPause = false; forced = false; sync(); draw(); }
     else if (b.matches('[data-add]')) add(l);
-    else if (b.matches('[data-clr]')) { if (lists[l].length && confirm('Xóa hết nhạc trong danh sách này?')) { [...lists[l]].forEach(t => drop(l, t.id)); forced = false; sync(); draw(); } }
+    else if (b.matches('[data-clr]')) { if (lists[l].length && await ask('Xóa hết nhạc trong danh sách này?')) { [...lists[l]].forEach(t => drop(l, t.id)); forced = false; sync(); draw(); } }
     else if (b.dataset.del) { const was = cur === b.dataset.del; drop(l, b.dataset.del); if (was) next(); draw(); }
   });
   $('#muPlay').onclick = () => {

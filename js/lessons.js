@@ -15,6 +15,7 @@ import { parseSet, buildTest } from './exparse.js';
 import { runSheet, timeHtml, wireTime, readTime } from './exsheet.js';
 import { pix } from './pixicons.js';
 import * as courses from './courses.js';
+import { ask } from './ask.js';
 
 let box = null, H = {}, cur = '', view = 'browse', editTest = null, runner = null;
 const L = () => getLang();
@@ -199,10 +200,10 @@ function bindBrowse() {
     const f = store.get('folders', cur), name = (prompt('Tên mới:', f?.name) || '').trim();
     if (name) { store.put('folders', cur, { name }); drawBrowse(); }
   });
-  $('#lsDel', box)?.addEventListener('click', () => {
+  $('#lsDel', box)?.addEventListener('click', async () => {
     const f = store.get('folders', cur), st = tree.statsOf(cur, l);
     const tail = 'Video, tài liệu, ghi chú và bài tập bên trong không bị xóa, chỉ chuyển về “Chưa xếp thư mục”.';
-    if (!confirm(st.folders ? `Xóa thư mục “${f?.name}” và ${st.folders} thư mục con? ${tail}` : `Xóa thư mục “${f?.name}”? ${tail}`)) return;
+    if (!await ask(st.folders ? `Xóa thư mục “${f?.name}” và ${st.folders} thư mục con? ${tail}` : `Xóa thư mục “${f?.name}”? ${tail}`)) return;
     const up = f?.parent || '';
     tree.removeFolder(cur, l, true); cur = up; drawBrowse();
   });
@@ -229,10 +230,10 @@ function bindBrowse() {
   $$('[data-itedit]', box).forEach(b => b.onclick = () => H.openEdit?.(b.dataset.itedit));
   $$('[data-srun]', box).forEach(b => b.onclick = () => openSets({ run: [b.dataset.srun], title: store.get('sets', b.dataset.srun)?.title }));
   $$('[data-sedit]', box).forEach(b => b.onclick = () => openSets({ edit: b.dataset.sedit }));
-  $$('[data-sdel]', box).forEach(b => b.onclick = () => { if (confirm('Xóa bộ bài tập này?')) { store.del('sets', b.dataset.sdel); drawBrowse(); } });
+  $$('[data-sdel]', box).forEach(b => b.onclick = async () => { if (await ask('Xóa bộ bài tập này?')) { store.del('sets', b.dataset.sdel); drawBrowse(); } });
   $$('[data-trun]', box).forEach(b => b.onclick = () => runTest(b.dataset.trun));
   $$('[data-tedit]', box).forEach(b => b.onclick = () => { editTest = { id: b.dataset.tedit }; view = 'testedit'; drawTestEditor(); });
-  $$('[data-tdel]', box).forEach(b => b.onclick = () => { if (confirm('Xóa bài kiểm tra này?')) { store.del('tests', b.dataset.tdel); drawBrowse(); } });
+  $$('[data-tdel]', box).forEach(b => b.onclick = async () => { if (await ask('Xóa bài kiểm tra này?')) { store.del('tests', b.dataset.tdel); drawBrowse(); } });
 }
 
 // Mở màn “Bài tập của tôi” (bên Ôn tập) để soạn / làm bộ bài tập; xong có thể quay về thư mục này

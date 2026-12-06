@@ -11,6 +11,7 @@ import { prefs, zhText } from './prefs.js';
 import { loadStrokesFor, gradeDrawing } from './strokes.js';
 import { scoreStrokes, hangulCandidates } from './writing.js';
 import { trLines } from './i18n.js';
+import { ask } from './ask.js';
 
 const level = () => (['easy', 'mid', 'hard'].includes(prefs.hwLevel) ? prefs.hwLevel : 'mid');
 const piecesOf = (text, lang) => (lang === 'en' ? [...text].filter(c => /[A-Za-z0-9]/.test(c)) : [...text].filter(c => /[\p{L}\p{N}]/u.test(c)));
@@ -128,7 +129,7 @@ export function mountSubmitWriter(host, o) {
     if (graded) return;
     const empty = boxes.filter(b => !b.strokes.length).length;
     if (empty === N) { toast('Hãy viết gì đó rồi mới nộp'); return; }
-    if (empty && !confirm(`${empty} ô chưa viết gì. Vẫn nộp?`)) return;
+    if (empty && !await ask(`${empty} ô chưa viết gì. Vẫn nộp?`)) return;
     graded = true;
     $('.wnote', host).textContent = 'Đang chấm…';
     const results = [];
@@ -219,7 +220,7 @@ function drawList() {
   $('#wsShuf', host).onchange = e => { opt.shuffle = e.target.checked; };
   $$('[data-run]', host).forEach(b => b.onclick = () => start(b.dataset.run));
   $$('[data-edit]', host).forEach(b => b.onclick = () => { editId = b.dataset.edit; mode = 'edit'; drawEditor(); });
-  $$('[data-del]', host).forEach(b => b.onclick = () => { if (confirm('Xóa bộ viết này?')) { store.del('wsets', b.dataset.del); drawList(); } });
+  $$('[data-del]', host).forEach(b => b.onclick = async () => { if (await ask('Xóa bộ viết này?')) { store.del('wsets', b.dataset.del); drawList(); } });
 }
 
 function drawEditor() {
@@ -250,7 +251,7 @@ function drawEditor() {
   };
   $('#wsSave', host).onclick = save;
   $('#wsTry', host).onclick = () => { const id = save(); if (id) start(id); };
-  $('#wsEx', host).onclick = () => { if (!ta.value.trim() || confirm('Thay nội dung đang có bằng ví dụ?')) { ta.value = trLines(EXAMPLE[lg()] || EXAMPLE.zh); check(); } };
+  $('#wsEx', host).onclick = async () => { if (!ta.value.trim() || await ask('Thay nội dung đang có bằng ví dụ?')) { ta.value = trLines(EXAMPLE[lg()] || EXAMPLE.zh); check(); } };
   $('#wsCards', host).onclick = () => {
     const lang2 = lg(), lines = [];
     for (const c of cards.allCards(lang2)) {

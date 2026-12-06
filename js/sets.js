@@ -22,6 +22,7 @@ import { KIND_ORDER, setPrompt, promptPanel } from './exprompts.js';
 import * as vp from './vpool.js';
 import * as wp from './wplace.js';
 import * as decks from './decks.js';
+import { ask } from './ask.js';
 
 export { parseSet, build };
 
@@ -296,7 +297,7 @@ function drawList() {
     });
     $$('[data-run]', scope).forEach(b => b.onclick = () => start([b.dataset.run]));
     $$('[data-edit]', scope).forEach(b => b.onclick = () => { editId = b.dataset.edit; draft = null; mode = 'edit'; drawEditor(); });
-    $$('[data-del]', scope).forEach(b => b.onclick = () => { if (confirm('Xóa bộ bài tập này?')) { store.del('sets', b.dataset.del); drawList(); } });
+    $$('[data-del]', scope).forEach(b => b.onclick = async () => { if (await ask('Xóa bộ bài tập này?')) { store.del('sets', b.dataset.del); drawList(); } });
     $$('[data-move]', scope).forEach(b => b.onclick = () => moveSets([b.dataset.move], lang));
     $$('[data-grun]', scope).forEach(b => b.onclick = () => { const g = ids.get(b.dataset.grun); start(g.ids, g.title, g.vf || []); });
     $$('[data-flink]', scope).forEach(b => b.onclick = () => linkDialog(b.dataset.flink, lang));
@@ -305,8 +306,8 @@ function drawList() {
     $$('[data-gprompt]', scope).forEach(b => b.onclick = () => { promptCtx = { itemId: ids.get(b.dataset.gprompt).itemId || '' }; mode = 'prompt'; drawPromptView(); });
     $$('[data-fcolor]', scope).forEach(b => b.onclick = () => cm.edit('folders', b.dataset.fcolor, lang, drawList, { name: fmap.get(b.dataset.fcolor)?.name }));
     $$('[data-fren]', scope).forEach(b => b.onclick = () => { const name = (prompt('Tên mới:', fmap.get(b.dataset.fren)?.name || '') || '').trim(); if (name) { store.put('folders', b.dataset.fren, { name }); drawList(); } });
-    $$('[data-fdel]', scope).forEach(b => b.onclick = () => {
-      if (!confirm('Xóa thư mục này? Thư mục dùng chung với tab Bài học: video, tài liệu và bài tập bên trong không bị xóa, chỉ chuyển về “Chưa xếp thư mục”.')) return;
+    $$('[data-fdel]', scope).forEach(b => b.onclick = async () => {
+      if (!await ask('Xóa thư mục này? Thư mục dùng chung với tab Bài học: video, tài liệu và bài tập bên trong không bị xóa, chỉ chuyển về “Chưa xếp thư mục”.')) return;
       justMade.delete(b.dataset.fdel); tree.removeFolder(b.dataset.fdel, lang, false); drawList();
     });
   };
@@ -408,7 +409,7 @@ function drawEditor() {
   };
   $('#msSave', box).onclick = save;
   $('#msTry', box).onclick = () => { const id = save(); if (id) start([id]); };
-  $('#msEx', box).onclick = () => { if (!ta.value.trim() || confirm('Thay nội dung đang có bằng ví dụ?')) { ta.value = trLines(EXAMPLES[$('#msLang', box).value] || EXAMPLES.zh); check(); } };
+  $('#msEx', box).onclick = async () => { if (!ta.value.trim() || await ask('Thay nội dung đang có bằng ví dụ?')) { ta.value = trLines(EXAMPLES[$('#msLang', box).value] || EXAMPLES.zh); check(); } };
   $('#msFile', box).onclick = () => pickFile('.txt,text/plain').then(async ([f]) => { if (f) { ta.value = await f.text(); check(); if (!$('#msTitle', box).value) $('#msTitle', box).value = parseSet(ta.value).title || f.name.replace(/\.[^.]+$/, ''); } });
   $('#msCards', box).onclick = () => {
     const p = parseSet(ta.value), lg = $('#msLang', box).value; let n = 0;

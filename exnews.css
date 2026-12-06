@@ -2467,6 +2467,7 @@ button.cm-icb.on, button.cm-icb.on:hover { outline: 3px solid var(--accent, #5ab
 .kc-w { white-space: nowrap; }
 .kc-sec .row { gap: 6px; align-items: center; flex-wrap: wrap; }
 .kc-sec select { max-width: 100%; min-width: 0; }
+.td-warn { color: #ffb44d; overflow-wrap: anywhere; } /* hộp Thêm vào Sổ thẻ: cảnh báo thẻ đã nằm ở thư mục khác */
 /* khung “Đã gắn vào khóa / Từ và chữ của bài này” trong thư mục Thư viện → Bài học */
 .crs-here { margin: 8px 0; display: grid; gap: 6px; min-width: 0; }
 .crs-here > * { min-width: 0; }
@@ -2512,3 +2513,15 @@ button.cm-icb.on, button.cm-icb.on:hover { outline: 3px solid var(--accent, #5ab
 .vc-pl { font-weight: 700; }
 .vc-chip.vc-here { border-color: var(--ink, currentColor); }
 .vc-also { padding: 4px 6px; border: 2px dashed var(--line); }
+/* v352: hộp xác nhận (ask.js) và thanh Hoàn tác thay cho confirm của trình duyệt */
+.ask-dlg { width: min(480px, 94vw); }
+.ask-msg { white-space: pre-line; line-height: 1.4; overflow-wrap: anywhere; }
+.ask-msg b { display: block; font-size: 1.05em; }
+.ask-btns { justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.ask-danger .hd { background: #ff8f3a; color: #1b1430; }
+.btn.ask-warn, .btn.ask-warn:hover { background: #ff8f3a; color: #1b1430; border-color: #cc6a14; font-weight: 700; }
+#undoBar { position: fixed; left: 50%; bottom: 84px; transform: translate(-50%, 24px); z-index: 70; display: flex; align-items: center; gap: 10px; max-width: min(92vw, 560px); padding: 8px 12px 10px; background: var(--ink); color: #fff3c4; border: 3px solid #fff3c4; font-size: 19px; line-height: 1.15; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; clip-path: var(--np); }
+#undoBar.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+#undoBar .ub-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#undoBar .btn { margin: 0; flex: none; }
+@media (prefers-reduced-motion: reduce) { #undoBar { transition: none; } }

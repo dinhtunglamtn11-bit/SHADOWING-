@@ -20,6 +20,7 @@ import * as cm from './cmeta.js';
 import * as wl from './wordlink.js';
 import { toDeckDialog } from './cardadd.js';
 import * as wp from './wplace.js';
+import { ask, undoable } from './ask.js';
 const SYN = EP.VOCAB_BANK_SYNTAX || '@mục: Giao tiếp\n# Bài 1\n你好 | nǐ hǎo | xin chào | 你好，我叫小明。 = Xin chào, mình tên là Tiểu Minh.\n谢谢 | xièxie | cảm ơn';
 const vocabBankPrompt = EP.vocabBankPrompt || (() => 'Chưa có prompt này: file exprompts.js trên máy chủ còn bản cũ, hãy tải lên đủ các gói cập nhật.');
 
@@ -218,7 +219,7 @@ function drawBatches(lang) {
     const b = list.find(x => x.id === el.dataset.b); if (!b) return;
     $('[data-bv]', el).onclick = () => { bOpen = bOpen === b.id ? '' : b.id; drawBatches(lang); };
     $('[data-bx]', el)?.addEventListener('click', () => { saveB(loadB().filter(x => x.id !== b.id)); drawBatches(lang); });
-    $('[data-bu]', el)?.addEventListener('click', () => {
+    $('[data-bu]', el)?.addEventListener('click', async () => {
       const pl = undoPlan(b);
       if (!pl.del.length && !pl.back.length && !pl.cats.length) { toast('Đợt này không còn gì để hoàn tác (từ đã bị xóa hoặc đã sửa hết sau đó)'); saveB(loadB().map(x => (x.id === b.id ? { ...x, undone: Date.now() } : x))); drawBatches(lang); return; }
       const lines = [
@@ -227,7 +228,7 @@ function drawBatches(lang) {
         pl.cats.length ? `• Trả mục ${pl.cats.map(c => c.k).join(', ')} về khóa cũ` : '',
         b.made ? `• Khóa “${b.crsName}” tạo trong đợt này vẫn giữ (xóa ở Thư viện nếu không cần)` : '',
       ].filter(Boolean);
-      if (!confirm(`Hoàn tác cả đợt nhập lúc ${tm(b.at)}?\n\n${lines.join('\n')}`)) return;
+      if (!await ask(`Hoàn tác cả đợt nhập lúc ${tm(b.at)}?\n\n${lines.join('\n')}`, { ok: 'Hoàn tác đợt nhập' })) return;
       runUndo(b, pl); toast(`Đã hoàn tác đợt nhập: xóa ${pl.del.length} từ mới${pl.back.length ? `, trả ${pl.back.length} từ cũ về như trước` : ''}`, 4500); drawBatches(lang);
     });
   });
@@ -361,14 +362,14 @@ function drawBank() {
   const setGrp = (ws, g) => { ws.forEach(w => wp.setPlace(w.id, w, { group: g })); return wp.nIds(ws); };
   const setCat = (ws, c) => { adopt(lang, c); ws.forEach(w => wp.setPlace(w.id, w, { cat: c })); return wp.nIds(ws); };
   const inGrpNow = () => inC.filter(w => w.group === F.group);
-  $('#vcRen')?.addEventListener('click', () => {
+  $('#vcRen')?.addEventListener('click', async () => {
     const old = F.group, name = (prompt(`Tên mới cho nhóm “${old}”:`, old) || '').trim(); if (!name || name === old) return;
-    if (groups.includes(name) && !confirm(`Đã có nhóm “${name}”. Gộp ${wp.nIds(inGrpNow())} từ của “${old}” vào nhóm đó?`)) return;
+    if (groups.includes(name) && !await ask(`Đã có nhóm “${name}”. Gộp ${wp.nIds(inGrpNow())} từ của “${old}” vào nhóm đó?`)) return;
     [...new Set(inGrpNow().map(w => w.cat || ''))].forEach(c => cm.rename('vgrp', lang, pairKey({ cat: c, group: old }), pairKey({ cat: c, group: name }))); const n = setGrp(inGrpNow(), name); F.group = name; toast(`Đã đổi tên nhóm (${n} từ) ✓`); drawBank();
   });
-  $('#vcUngrp')?.addEventListener('click', () => {
-    const ws = inGrpNow(); if (!confirm(`Bỏ nhóm “${F.group}”? ${wp.nIds(ws)} từ vẫn ở trong kho, chỉ chuyển sang “Chưa phân nhóm”.`)) return;
-    setGrp(ws, ''); toast(`Đã bỏ nhóm, ${wp.nIds(ws)} từ chuyển sang “Chưa phân nhóm”`); F.group = ''; drawBank();
+  $('#vcUngrp')?.addEventListener('click', async () => {
+    const ws = inGrpNow(); if (!await ask(`Bỏ nhóm “${F.group}”? ${wp.nIds(ws)} từ vẫn ở trong kho, chỉ chuyển sang “Chưa phân nhóm”.`)) return;
+    undoable(`Đã bỏ nhóm, ${wp.nIds(ws)} từ chuyển sang “Chưa phân nhóm”`, () => setGrp(ws, ''), drawBank); F.group = ''; drawBank();
   });
   $('#vcGrpCat')?.addEventListener('click', () => {
     const ws = inGrpNow(), name = prompt(`Chuyển nhóm “${F.group}” (${wp.nIds(ws)} từ) sang mục lớn nào?\nGõ tên mục (có sẵn hoặc mới)${cats.length ? '. Mục đang có: ' + cats.join(', ') : ''}.\nĐể trống = không thuộc mục nào.`, F.cat && F.cat !== '_none' ? F.cat : (cats[0] || ''));
@@ -378,14 +379,14 @@ function drawBank() {
   // ----- mục lớn: tạo (chọn nhóm đưa vào), đổi tên, bỏ mục -----
   $('#vcNewCat')?.addEventListener('click', () => { catEdit = { name: '', orig: '' }; editId = ''; drawBank(); $('#vcCpName')?.focus(); });
   $('#vcCatAdd')?.addEventListener('click', () => { catEdit = { name: F.cat, orig: F.cat }; drawBank(); $('.vc-catpanel')?.scrollIntoView({ block: 'nearest' }); });
-  $('#vcCatRen')?.addEventListener('click', () => {
+  $('#vcCatRen')?.addEventListener('click', async () => {
     const old = F.cat, name = (prompt(`Tên mới cho mục “${old}”:`, old) || '').trim(); if (!name || name === old) return;
-    const ws = allV.filter(w => w.cat === old); if (cats.includes(name) && !confirm(`Đã có mục “${name}”. Gộp ${ws.length} từ của “${old}” vào mục đó?`)) return;
+    const ws = allV.filter(w => w.cat === old); if (cats.includes(name) && !await ask(`Đã có mục “${name}”. Gộp ${ws.length} từ của “${old}” vào mục đó?`)) return;
     cm.rename('vcat', lang, old, name); setCat(ws, name); F.cat = name; toast(`Đã đổi tên mục (${wp.nIds(ws)} từ) ✓`); drawBank();
   });
-  $('#vcCatDel')?.addEventListener('click', () => {
-    const ws = allV.filter(w => w.cat === F.cat), n = wp.nIds(ws), nm = wp.nIds(ws.filter(w => wp.hasMore(w))); if (!confirm(`Bỏ mục “${F.cat}”? ${n} từ và các nhóm vẫn còn, chỉ không thuộc mục nào nữa.${nm ? `\n(${nm} từ cũng nằm ở mục khác: chỉ bỏ khỏi mục này, vẫn ở mục kia.)` : ''}`)) return;
-    setCat(ws, ''); toast(`Đã bỏ mục “${F.cat}” cho ${n} từ`); F.cat = ''; F.group = ''; drawBank();
+  $('#vcCatDel')?.addEventListener('click', async () => {
+    const ws = allV.filter(w => w.cat === F.cat), n = wp.nIds(ws), nm = wp.nIds(ws.filter(w => wp.hasMore(w))); if (!await ask(`Bỏ mục “${F.cat}”? ${n} từ và các nhóm vẫn còn, chỉ không thuộc mục nào nữa.${nm ? `\n(${nm} từ cũng nằm ở mục khác: chỉ bỏ khỏi mục này, vẫn ở mục kia.)` : ''}`)) return;
+    undoable(`Đã bỏ mục “${F.cat}” cho ${n} từ`, () => setCat(ws, ''), drawBank); F.cat = ''; F.group = ''; drawBank();
   });
   if (catEdit) wireCatPanel(all, () => { catEdit = null; drawBank(); });
   $('#vcPick').onclick = () => { F.pick = !F.pick; if (!F.pick) { picked.clear(); F.range = F.paste = false; } anchor = null; editId = ''; drawBank(); };
@@ -408,18 +409,18 @@ function drawBank() {
   $('#vcPkMove')?.addEventListener('click', () => {
     const g = $('#vcPkGrp').value.trim(); if (!g) { toast('Hãy gõ hoặc chọn tên nhóm'); $('#vcPkGrp').focus(); return; }
     const ws = pickedWords(); if (!ws.length) return;
-    toast(`Đã chuyển ${setGrp(ws, g)} từ vào nhóm “${g}” ✓`); picked.clear(); drawBank();
+    undoable(`Đã chuyển ${wp.nIds(ws)} từ vào nhóm “${g}”`, () => setGrp(ws, g), drawBank); picked.clear(); drawBank();
   });
-  $('#vcPkUn')?.addEventListener('click', () => { const ws = pickedWords(); if (!ws.length) return; toast(`Đã bỏ nhóm cho ${setGrp(ws, '')} từ`); picked.clear(); drawBank(); });
+  $('#vcPkUn')?.addEventListener('click', () => { const ws = pickedWords(); if (!ws.length) return; undoable(`Đã bỏ nhóm cho ${wp.nIds(ws)} từ`, () => setGrp(ws, ''), drawBank); picked.clear(); drawBank(); });
   $('#vcPkCatMove')?.addEventListener('click', () => {
     const c = $('#vcPkCat').value.trim(); if (!c) { toast('Hãy gõ hoặc chọn tên mục lớn'); $('#vcPkCat').focus(); return; }
     const ws = pickedWords(); if (!ws.length) return;
-    toast(`Đã chuyển ${setCat(ws, c)} từ vào mục “${c}” ✓`); picked.clear(); drawBank();
+    undoable(`Đã chuyển ${wp.nIds(ws)} từ vào mục “${c}”`, () => setCat(ws, c), drawBank); picked.clear(); drawBank();
   });
   $('#vcPkCard')?.addEventListener('click', () => { const ws = pickedWords(); if (ws.length) toDeckDialog(lang, wp.uniqById(ws), () => { picked.clear(); drawBank(); }); });
-  $('#vcPkCatUn')?.addEventListener('click', () => { const ws = pickedWords(); if (!ws.length) return; toast(`Đã bỏ mục cho ${setCat(ws, '')} từ`); picked.clear(); drawBank(); });
-  $('#vcPkDel')?.addEventListener('click', () => { const ws = wp.uniqById(pickedWords()), nm = ws.filter(w => wp.hasMore(store.get('wwords', w.id))).length; if (!ws.length || !confirm(`Xóa hẳn ${ws.length} từ đã chọn khỏi Kho? (vào Thùng rác, giữ 30 ngày)${nm ? `\n\n⚠ ${nm} từ trong số này còn nằm ở mục / nhóm khác: xóa thì mất ở mọi chỗ. Chỉ muốn bỏ khỏi chỗ đang chọn thì bấm Hủy rồi dùng “↩ Bỏ mục” hoặc “↩ Bỏ nhóm”.` : ''}`)) return; ws.forEach(w => store.del('wwords', w.id)); toast(`Đã xóa ${ws.length} từ`); picked.clear(); drawBank(); });
-  $('.wvl', root).onclick = e => {
+  $('#vcPkCatUn')?.addEventListener('click', () => { const ws = pickedWords(); if (!ws.length) return; undoable(`Đã bỏ mục cho ${wp.nIds(ws)} từ`, () => setCat(ws, ''), drawBank); picked.clear(); drawBank(); });
+  $('#vcPkDel')?.addEventListener('click', async () => { const ws = wp.uniqById(pickedWords()), nm = ws.filter(w => wp.hasMore(store.get('wwords', w.id))).length; if (!ws.length || !await ask(`Xóa hẳn ${ws.length} từ đã chọn khỏi Kho? (vào Thùng rác, giữ 30 ngày)${nm ? `\n\n⚠ ${nm} từ trong số này còn nằm ở mục / nhóm khác: xóa thì mất ở mọi chỗ. Chỉ muốn bỏ khỏi chỗ đang chọn thì bấm Hủy rồi dùng “↩ Bỏ mục” hoặc “↩ Bỏ nhóm”.` : ''}`)) return; undoable(`Đã xóa ${ws.length} từ (vào Thùng rác)`, () => ws.forEach(w => store.del('wwords', w.id)), drawBank); picked.clear(); drawBank(); });
+  $('.wvl', root).onclick = async e => {
     if (F.pick && !e.target.closest('[data-a]')) { // đang chọn nhiều: chạm vào thẻ là tích / bỏ tích
       const h = e.target.closest('[data-hc],[data-hg]');
       if (h) { const ws = shown.filter(x => h.dataset.hg != null ? pairKey(x) === h.dataset.hg : encodeURIComponent(x.cat || '') === h.dataset.hc), off = ws.every(x => picked.has(vk(x))); ws.forEach(x => off ? picked.delete(vk(x)) : picked.add(vk(x))); redraw(); return; }
@@ -438,8 +439,8 @@ function drawBank() {
     else if (b.dataset.a === 'card') toDeckDialog(lang, [{ ...w, id }]);
     else if (b.dataset.a === 'del') {
       const ps = wp.placesOf(w);
-      if (ps.length > 1 && confirm(`“${w.word}” đang nằm ở ${ps.length} chỗ: ${ps.map(wp.label).join(' · ')}.\n\nOK: chỉ bỏ khỏi “${wp.label(at)}”, vẫn giữ ở các chỗ còn lại.\nHủy: hỏi tiếp có xóa hẳn từ này không.`)) { wp.setPlace(id, at, { cat: '' }); toast(`Đã bỏ “${w.word}” khỏi ${wp.label(at)}`); redraw(); return; }
-      if (confirm(`Xóa hẳn từ “${w.word}”${ps.length > 1 ? ' khỏi mọi chỗ' : ''}? (vào Thùng rác, giữ 30 ngày)`)) { store.del('wwords', id); redraw(); }
+      if (ps.length > 1 && await ask(`“${w.word}” đang nằm ở ${ps.length} chỗ: ${ps.map(wp.label).join(' · ')}.\n\nBạn muốn chỉ bỏ khỏi “${wp.label(at)}” (vẫn giữ ở các chỗ còn lại), hay xóa hẳn từ này?`, { ok: 'Chỉ bỏ khỏi chỗ này', cancel: 'Xóa hẳn…', danger: false })) { undoable(`Đã bỏ “${w.word}” khỏi ${wp.label(at)}`, () => wp.setPlace(id, at, { cat: '' }), redraw); redraw(); return; }
+      if (await ask(`Xóa hẳn từ “${w.word}”${ps.length > 1 ? ' khỏi mọi chỗ' : ''}? (vào Thùng rác, giữ 30 ngày)`)) { undoable(`Đã xóa từ “${w.word}” (vào Thùng rác)`, () => store.del('wwords', id), redraw); redraw(); }
     }
   };
   if (adding || ed) wireForm(lang);
@@ -486,7 +487,7 @@ function formHtml(w, groups, bcp, cats = []) {
 function wireForm(lang) {
   $('#vfCancel').onclick = () => { editId = ''; editAt = null; carry = null; drawBank(); };
   $('#vfNext')?.addEventListener('click', () => { const c = $('#vfCat').value.trim(), g = $('#vfGroup').value.trim(); $('#vfSave').click(); if (editId) return; carry = { cat: c, group: g }; editId = '_new'; drawBank(); $('#vfWord')?.focus(); });
-  $('#vfSave').onclick = () => {
+  $('#vfSave').onclick = async () => {
     const word = $('#vfWord').value.trim(); if (!word) { toast('Hãy nhập từ'); return; }
     const d = { word, pron: $('#vfPron').value, meaning: $('#vfMean').value, sentence: $('#vfSent').value, sentMean: $('#vfSentM').value, note: $('#vfNote').value, group: $('#vfGroup').value, cat: $('#vfCat').value };
     if (editId && editId !== '_new') { adopt(lang, d.cat); const before = { ...store.get('wwords', editId) }; store.put('wwords', editId, { pron: d.pron.trim(), meaning: d.meaning.trim(), sentence: d.sentence.trim(), sentMean: d.sentMean.trim(), note: d.note.trim() }); const nl = wl.propagate(editId, before);
@@ -498,7 +499,7 @@ function wireForm(lang) {
         const m = addParts(old.meaning, d.meaning), ps = wp.placesOf(old), mv = d.cat.trim() && ps[0].cat && !ps.some(p => p.cat === d.cat.trim() && (!d.group.trim() || !p.group || p.group === d.group.trim())); // gõ mục / nhóm mà từ chưa ở đó (cùng mục mà chưa có nhóm thì chỉ điền nhóm)
         if (m !== (old.meaning || '').trim() || mv) {
           const pl = x => `${x.meaning || '—'}${x.pron ? ' · ' + x.pron : ''} · ${x.where}`, nw = wp.label({ cat: d.cat.trim(), group: d.group.trim() });
-          if (!confirm(`“${word}” đã có trong Kho:\n   ${pl({ ...old, where: ps.map(wp.label).join(' · ') })}\nBản bạn vừa gõ:\n   ${pl({ meaning: d.meaning.trim(), pron: d.pron.trim(), where: nw })}\n\nOK: giữ bản cũ, nối thêm nghĩa mới → ${m || '—'}${mv ? `\n      và đặt từ ở cả “${nw}” (vẫn ở chỗ cũ; vẫn là một từ, một tiến độ ôn)` : ''}.\nHủy: không lưu, mở bản cũ để bạn tự sửa (đổi mục, sửa nghĩa…).`)) {
+          if (!await ask(`“${word}” đã có trong Kho:\n   ${pl({ ...old, where: ps.map(wp.label).join(' · ') })}\nBản bạn vừa gõ:\n   ${pl({ meaning: d.meaning.trim(), pron: d.pron.trim(), where: nw })}\n\nGiữ bản cũ và nối thêm nghĩa mới → ${m || '—'}${mv ? `\n      và đặt từ ở cả “${nw}” (vẫn ở chỗ cũ; vẫn là một từ, một tiến độ ôn)` : ''}?\nHoặc không lưu, mở bản cũ để bạn tự sửa (đổi mục, sửa nghĩa…).`, { ok: 'Giữ bản cũ, nối nghĩa', cancel: 'Mở bản cũ để sửa', danger: false })) {
             editId = oid; editAt = null; carry = null; drawBank(); $('#vfMean')?.focus(); toast('Đây là bản đang có trong Kho: sửa rồi bấm Lưu'); return;
           }
         }
@@ -661,7 +662,7 @@ function drawImport() {
   const refreshP = () => { $('#vpOut').value = vocabBankPrompt({ lang, topic: $('#vpTopic').value.trim(), n: Math.max(5, Math.min(100, +$('#vpN').value || 20)), level: $('#vpLv').value.trim(), cat: $('#vpCat').value.trim() }); }; $('#vpTopic').addEventListener('input', refreshP); $('#vpCat').addEventListener('input', refreshP); $('#vpN').addEventListener('input', refreshP); $('#vpLv').addEventListener('input', refreshP); refreshP();
   $('#vpCopy').onclick = async () => { refreshP(); try { await navigator.clipboard.writeText($('#vpOut').value); toast('Đã chép prompt ✓'); } catch { $('#vpOut').select(); document.execCommand?.('copy'); toast('Đã chọn sẵn prompt: nhấn Ctrl+C để chép'); } };
   $('#vpPaste').onclick = async () => { let t = ''; try { t = (await navigator.clipboard.readText()).trim(); } catch { /* bị chặn */ } if (!t) { toast('Chưa đọc được bộ nhớ tạm: hãy dán (Ctrl+V) kết quả vào ô nội dung'); return; } ta.value = (ta.value.trim() ? ta.value.replace(/\s+$/, '') + '\n\n' : '') + t.replace(/^```\w*\n?|\n?```$/g, '').trim(); check(); toast('Đã dán vào ô nội dung ✓'); };
-  $('#viEx').onclick = () => { if (!ta.value.trim() || confirm('Thay nội dung đang có bằng ví dụ?')) { ta.value = sampleFor(lang); check(); } };
+  $('#viEx').onclick = async () => { if (!ta.value.trim() || await ask('Thay nội dung đang có bằng ví dụ?')) { ta.value = sampleFor(lang); check(); } };
   $('#viFile').onclick = () => pickFile('.txt,.csv,text/plain,text/csv').then(async ([f]) => { if (f) { let t = await f.text(); if (/\.csv$/i.test(f.name)) t = t.replace(/^﻿/, '').split(/\r?\n/).map(l => l.replace(/"([^"]*)"/g, (m, s) => s.replace(/,/g, '\u0001')).split(',').map(c => c.replace(/\u0001/g, ',').trim()).join(' | ')).join('\n'); ta.value = t.replace(/^﻿/, ''); check(); } });
   $('#viGo').onclick = async () => {
     if (!parseVocab(ta.value, $('#viGroup').value, $('#viCat').value).words.length) { toast('Chưa có từ nào để nhập'); return; }
@@ -674,7 +675,7 @@ function drawImport() {
     }
     const p = parseVocab(ta.value, $('#viGroup').value, defCat(v));
     if (v) { // gắn mục lớn vào khóa trước khi lưu từ, để từ hiện ngay trong khóa đó
-      const o = others(p.words, v), move = o.length && confirm(`Mục ${o.join(', ')} đang thuộc khóa ${[...new Set(o.map(k => cm.courseName(cm.courseOf('vcat', k, lang))))].join(', ')}.\nChuyển cả mục sang khóa “${cm.courseName(v)}”? (Bấm Hủy để giữ mục đó ở khóa cũ.)`);
+      const o = others(p.words, v), move = o.length && await ask(`Mục ${o.join(', ')} đang thuộc khóa ${[...new Set(o.map(k => cm.courseName(cm.courseOf('vcat', k, lang))))].join(', ')}.\nChuyển cả mục sang khóa “${cm.courseName(v)}”? (Chọn “Giữ ở khóa cũ” nếu không muốn đổi.)`, { ok: 'Chuyển cả mục', cancel: 'Giữ ở khóa cũ', danger: false });
       for (const k of new Set(p.words.map(w => w.cat).filter(Boolean))) { const c = cm.courseOf('vcat', k, lang); if (!c || (c !== v && move)) { rec.cat(k, c); cm.set('vcat', k, lang, { course: v }); } }
       if (cm.filter(lang) && cm.filter(lang) !== v) cm.setFilter(lang, v); // đang lọc khóa khác thì chuyển sang khóa vừa nhập, không thì từ mới bị ẩn
     }
@@ -781,7 +782,7 @@ async function mountW(q, result = null) {
 async function submitW(q, X) {
   const r = run, lang = q.w.lang || getLang(); if (!r || r.answered || q.grading) return;
   if (!X.written(q.st)) { toast('Hãy viết chữ vào ô rồi mới nộp'); return; }
-  const e = X.emptyCount(q.st); if (e && !confirm(`${e} ô chưa viết gì. Vẫn nộp?`)) return;
+  const e = X.emptyCount(q.st); if (e && !await ask(`${e} ô chưa viết gì. Vẫn nộp?`)) return;
   q.grading = true; const wr = await X.gradeWrite(wqOf(q), lang, q.st).finally(() => { q.grading = false; });
   if (run !== r || r.qs[r.i] !== q || r.answered) return; // đã thoát hoặc sang câu khác trong lúc chấm
   X.recordWrite(lang, q.st, wr); $('#vqDk')?.closest('.row')?.remove();
@@ -818,7 +819,7 @@ function flushStats(res) { // ghi kết quả vào từng từ (đếm đúng / 
   vp.record(res.map(x => ({ w: x.w, ok: x.ok }))); // Kho hoặc Sổ thẻ, kèm lần gặp gần nhất để lần sau chọn từ thông minh
 }
 function finish() { const r = run; r.done = true; flushStats(r.res); tracker.test(Math.round(100 * r.res.filter(x => x.ok).length / Math.max(1, r.res.length))); view = 'result'; drawResult(); scrollTo(0, 0); }
-function exitRun() { const r = run; if (r && r.res.length && !r.done && !confirm('Thoát bài? Kết quả các câu đã làm vẫn được ghi nhận.')) return; if (r && r.res.length && !r.done) flushStats(r.res); run = null; view = 'test'; render(root); }
+async function exitRun() { const r = run; if (r && r.res.length && !r.done && !await ask('Thoát bài? Kết quả các câu đã làm vẫn được ghi nhận.')) return; if (r && r.res.length && !r.done) flushStats(r.res); run = null; view = 'test'; render(root); }
 function drawResult() {
   const r = run, n = r.res.length, ok = r.res.filter(x => x.ok).length, pct = Math.round(100 * ok / Math.max(1, n)), bad = r.res.filter(x => !x.ok), bcp = langInfo(getLang()).bcp;
   root.innerHTML = `<div class="qcard"><div class="rvbig">${pct >= 80 ? '🎉' : pct >= 50 ? '👍' : '💪'} ${ok}/${n} câu đúng (${pct}%)</div>

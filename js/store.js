@@ -46,7 +46,27 @@ function notify(c) {
 export const get = (c, id) => mem[c].get(id);
 export const list = c => [...mem[c]].filter(([, d]) => !d.deleted).map(([id, d]) => ({ id, ...d }));
 
+// Ghi lại bản cũ của mọi tài liệu mà fn (đồng bộ) đổi, để “Hoàn tác” (js/ask.js) đưa về như trước.
+let rec = null;
+export function track(fn) {
+  const prev = rec, mine = rec = new Map();
+  try { const result = fn(); return { rec: mine, result }; } finally { rec = prev; if (prev) for (const [k, v] of mine) if (!prev.has(k)) prev.set(k, v); }
+}
+export function revert(r) {
+  let n = 0;
+  for (const [k, before] of r) {
+    const i = k.indexOf('/'), c = k.slice(0, i), id = k.slice(i + 1), cur = mem[c].get(id);
+    if (!before) { if (cur && !cur.deleted) { del(c, id); n++; } continue; }
+    const patch = { ...before }; delete patch.u;
+    for (const f of Object.keys(cur || {})) if (!(f in before) && f !== 'u') patch[f] = null;
+    put(c, id, patch); n++;
+  }
+  return n;
+}
+const note = (c, id) => { if (rec) { const k = c + '/' + id; if (!rec.has(k)) rec.set(k, mem[c].has(id) ? { ...mem[c].get(id) } : null); } };
+
 export function put(c, id, patch) {
+  note(c, id);
   const next = { ...(mem[c].get(id) || {}), ...patch, u: Date.now() };
   mem[c].set(id, next);
   saveLocal(c, id, next);
@@ -57,7 +77,7 @@ export function put(c, id, patch) {
 // Ghi một bản app tự sinh (ví dụ lá thư của hôm nay): chưa đồng bộ xong thì chỉ giữ trong máy và để u rất nhỏ,
 // nên bản đã có trên mạng luôn thắng, không bị đè mất trạng thái đã đọc / đã thích.
 export function seed(c, id, data) {
-  const d = { ...data, u: 1 };
+  const d = { ...data, u: 1 }; note(c, id);
   mem[c].set(id, d); saveLocal(c, id, d);
   if (sync?.ready.has(c)) push(c, id, d);
   notify(c);

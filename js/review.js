@@ -17,6 +17,7 @@ import * as study from './study.js';
 import { celebrate } from './celebrate.js';
 import * as vocab from './vocabbank.js';
 import { sayable } from './tts.js';
+import { ask, undoable } from './ask.js';
 
 let tab = 'cards';
 let session = null; // { queue: [id], total, done, flipped, listen }
@@ -200,7 +201,7 @@ function renderDeck() {
   $('#dkNew').onclick = async () => { const id = decks.add(lang, await cm.askName('📇 Thư mục thẻ mới', { lang, level: 'top' })); if (id) choose(id); };
   $('#dkSub')?.addEventListener('click', async () => { const id = decks.add(lang, await cm.askName('🔖 Nhóm con trong “' + decks.nameOf(f) + '”', { lang, level: 'sub' }), f); if (id) choose(id); });
   $('#dkRen')?.addEventListener('click', () => { const n = prompt('Tên mới:', decks.list(lang).find(d => d.id === f)?.n || ''); if (n) { decks.rename(f, n); renderDeck(); } });
-  $('#dkDrop')?.addEventListener('click', () => { if (confirm('Xóa thư mục này? Thẻ bên trong không bị xóa, chỉ trở về “Chưa xếp thư mục”.')) { decks.remove(f); choose('*'); } });
+  $('#dkDrop')?.addEventListener('click', async () => { if (await ask('Xóa thư mục này? Thẻ bên trong không bị xóa, chỉ trở về “Chưa xếp thư mục”.')) { decks.remove(f); choose('*'); } });
   $$('[data-move]', body()).forEach(s => s.onchange = () => { store.put('cards', s.dataset.move, { deck: s.value }); renderDeck(); toast('Đã chuyển thư mục'); });
   // ----- chọn nhiều thẻ -----
   const pkN = () => { const n = $('#dkPkN'); if (n) n.textContent = dkSel.size; };
@@ -217,12 +218,12 @@ function renderDeck() {
   $('#dkPkMove')?.addEventListener('click', () => {
     if (!dkSel.size) { toast('Hãy tích chọn ít nhất một thẻ'); return; }
     let to = $('#dkPkTo').value; if (to === '__new') to = '';
-    dkSel.forEach(id => store.put('cards', id, { deck: to })); toast(`Đã chuyển ${dkSel.size} thẻ vào ${to ? '“' + decks.nameOf(to) + '”' : '“Chưa xếp thư mục”'}`); dkSel.clear(); keepY();
+    undoable(`Đã chuyển ${dkSel.size} thẻ vào ${to ? '“' + decks.nameOf(to) + '”' : '“Chưa xếp thư mục”'}`, () => dkSel.forEach(id => store.put('cards', id, { deck: to })), () => { renderDeck(); updateBadge(); }); dkSel.clear(); keepY();
   });
-  $('#dkPkDel')?.addEventListener('click', () => {
+  $('#dkPkDel')?.addEventListener('click', async () => {
     if (!dkSel.size) { toast('Hãy tích chọn ít nhất một thẻ'); return; }
-    if (!confirm(`Xóa ${dkSel.size} thẻ đã chọn? (vào Thùng rác, giữ 30 ngày)`)) return;
-    const n = dkSel.size; dkSel.forEach(id => cards.remove(id)); dkSel.clear(); toast(`Đã xóa ${n} thẻ`); keepY(); updateBadge();
+    if (!await ask(`Xóa ${dkSel.size} thẻ đã chọn? (vào Thùng rác, giữ 30 ngày)`)) return;
+    const n = dkSel.size; undoable(`Đã xóa ${n} thẻ (vào Thùng rác)`, () => dkSel.forEach(id => cards.remove(id)), () => { renderDeck(); updateBadge(); }); dkSel.clear(); keepY(); updateBadge();
   });
   $('.dkcards', body())?.addEventListener('click', e => {
     if (!dkPick || e.target.closest('select,[data-del],button')) return;
@@ -240,7 +241,7 @@ function renderDeck() {
       if (r.cancel) return; toast(r.added ? 'Đã thêm thẻ' : r.changed ? 'Đã cập nhật thẻ cũ' : `“${front}” đã có trong Sổ thẻ, không thêm`, 3000); renderDeck(); updateBadge();
     });
   };
-  $$('[data-del]', body()).forEach(b => b.onclick = () => { if (confirm('Xóa thẻ này?')) { cards.remove(b.dataset.del); renderDeck(); updateBadge(); } });
+  $$('[data-del]', body()).forEach(b => b.onclick = () => { undoable('Đã xóa 1 thẻ (vào Thùng rác)', () => cards.remove(b.dataset.del), () => { renderDeck(); updateBadge(); }); renderDeck(); updateBadge(); });
 }
 
 export function init() {

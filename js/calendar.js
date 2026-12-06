@@ -5,6 +5,7 @@ import { $, esc, bus, toast, uid, vnDate, addDays } from './util.js';
 import * as store from './store.js';
 import * as sfx from './sfx.js';
 import { tr } from './i18n.js';
+import { ask } from './ask.js';
 
 const VN = 7 * 3600e3;
 const CATS = { study: ['📚', 'Học tập'], work: ['💼', 'Công việc'], me: ['🙂', 'Cá nhân'], meet: ['🤝', 'Hẹn gặp'], birthday: ['🎂', 'Sinh nhật'], other: ['📌', 'Khác'] };
@@ -179,13 +180,13 @@ function editEvent(id, day) {
     d.close(); redraw(); checkReminders();
     toast(x.remind.length && (!('Notification' in window) || Notification.permission !== 'granted') ? 'Đã lưu. Bật thông báo để được nhắc cả khi app chạy nền.' : 'Đã lưu lịch', 3000);
   };
-  d.onclick = ev => {
+  d.onclick = async ev => {
     const b = ev.target.closest('[data-x]');
     if (!b) return;
     const act = b.dataset.x;
     if (act === 'close') d.close();
-    else if (act === 'del') { if (confirm('Xóa lịch này? Có thể khôi phục trong Thùng rác 30 ngày.')) { store.del('events', id); d.close(); redraw(); toast('Đã chuyển vào Thùng rác'); } }
-    else if (act === 'delone') { if (confirm('Bỏ riêng ngày này khỏi chuỗi lặp?')) { store.put('events', id, { skip: { ...(old.skip || {}), [day || sel]: true } }); d.close(); redraw(); } }
+    else if (act === 'del') { if (await ask('Xóa lịch này? Có thể khôi phục trong Thùng rác 30 ngày.')) { store.del('events', id); d.close(); redraw(); toast('Đã chuyển vào Thùng rác'); } }
+    else if (act === 'delone') { if (await ask('Bỏ riêng ngày này khỏi chuỗi lặp?')) { store.put('events', id, { skip: { ...(old.skip || {}), [day || sel]: true } }); d.close(); redraw(); } }
     else if (act === 'ics') saveIcs([{ id, ...store.get('events', id) }]);
     else if (act === 'gcal') window.open(gcalUrl(store.get('events', id)), '_blank', 'noopener');
   };
