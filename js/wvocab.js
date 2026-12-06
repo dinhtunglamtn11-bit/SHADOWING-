@@ -23,7 +23,7 @@ export function addWord({ lang, word, pron = '', meaning = '', sentence = '', ar
     if (Object.keys(patch).length) store.put('wwords', id, patch);
     return 'dup';
   }
-  store.put('wwords', id, { lang, word, pron, meaning, sentence, article, title, created: Date.now(), deleted: false });
+  store.put('wwords', id, { lang, word, pron, meaning, sentence, article, title, created: Date.now(), deleted: false, deletedAt: 0, purged: false });
   return 'new';
 }
 

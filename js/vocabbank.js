@@ -252,7 +252,7 @@ function putWord(lang, d, mode = 'fill', place = 'keep') {
     const moved = hasCat && wp.applyPlace(id, d.cat, d.group, place);
     return mrg ? 'mrg' : Object.keys(patch).length || moved ? 'upd' : 'same';
   }
-  store.put('wwords', id, { lang, word, pron: (d.pron || '').trim(), meaning: (d.meaning || '').trim(), sentence: (d.sentence || '').trim(), sentMean: (d.sentMean || '').trim(), note: (d.note || '').trim(), group: (d.group || '').trim(), cat: (d.cat || '').trim(), also: [], article: '', title: '', created: Date.now(), deleted: false });
+  store.put('wwords', id, { lang, word, pron: (d.pron || '').trim(), meaning: (d.meaning || '').trim(), sentence: (d.sentence || '').trim(), sentMean: (d.sentMean || '').trim(), note: (d.note || '').trim(), group: (d.group || '').trim(), cat: (d.cat || '').trim(), also: [], article: '', title: '', created: Date.now(), deleted: false, deletedAt: 0, purged: false });
   wl.linkWord(lang, id);
   return 'new';
 }
@@ -321,7 +321,7 @@ function drawBank() {
   const jb = justB && loadB().find(b => b.id === justB && !b.undone && b.lang === lang); if (!jb) justB = '';
   root.innerHTML = `${nav('bank')}${jb ? `<div class="qcard vi-just"><span>📥 Vừa nhập ${jb.news.length} từ mới${jb.upd.length ? ` · đổi ${jb.upd.length} từ cũ` : ''}. Nhập nhầm?</span><button class="btn" id="vcUndoB">↩ Hoàn tác cả đợt</button><button class="btn" id="vcJustX" title="Ẩn">✖</button></div>` : ''}
     <div class="qcard"><div class="dim">${wp.nIds(all)} từ ${esc(langInfo().name)}${hasCat ? ` · ${cats.length} mục` : ''} · ${allGroups.length} nhóm${nWeak ? ` · <span class="bad">${nWeak} từ hay sai</span>` : ''}</div>
-      <div class="row"><button class="btn primary" id="vcAdd">＋ Thêm từ</button><button class="btn" id="vcCards" ${all.length ? '' : 'disabled'} title="Thêm các từ đang lọc (hoặc đang tích) vào Sổ thẻ, chọn thư mục thẻ để cho vào">📒 Thêm vào sổ thẻ</button><button class="btn" id="vcCopy" ${shown.length ? '' : 'disabled'} title="Chép các từ đang hiển thị theo cú pháp nhập, để lưu hoặc dán sang nơi khác">📤 Chép cú pháp</button><button class="btn ${F.pick ? 'on' : ''}" id="vcPick" ${all.length ? '' : 'disabled'} title="Tích nhiều từ để chuyển nhóm hoặc xóa cùng lúc">${F.pick ? '✔ Xong chọn' : '☑ Chọn nhiều'}</button><button class="btn" id="vcNewCat" ${all.length ? '' : 'disabled'} title="Mục lớn gom nhiều nhóm lại, giúp chia kho từ cho dễ theo dõi">🗃 Tạo mục lớn</button></div>
+      <div class="row"><button class="btn primary" id="vcAdd">＋ Thêm từ</button><button class="btn" id="vcCards" ${all.length ? '' : 'disabled'} title="Thêm các từ đang lọc (hoặc đang tích) vào Sổ thẻ, chọn thư mục thẻ để cho vào">📒 Thêm vào sổ thẻ</button><button class="btn" id="vcCopy" ${shown.length ? '' : 'disabled'} title="Chép các từ đang hiển thị theo cú pháp nhập, để lưu hoặc dán sang nơi khác">📤 Chép cú pháp</button><button class="btn ${F.pick ? 'on' : ''}" id="vcPick" ${all.length ? '' : 'disabled'} title="Tích nhiều từ để chuyển nhóm hoặc xóa cùng lúc">${F.pick ? '✔ Xong chọn' : '☑ Chọn nhiều'}</button><button class="btn" id="vcNewCat" ${all.length ? '' : 'disabled'} title="Mục lớn gom nhiều nhóm lại, giúp chia kho từ cho dễ theo dõi">🗃 Tạo mục lớn</button><button class="btn" id="vcClean" title="Tìm thẻ và từ Viết chữ còn sót lại sau khi bạn xóa từ khỏi Kho, rồi dọn chúng">🧹 Dọn sót</button></div>
       ${adding || ed ? formHtml(ed ? edView(ed) : carry || { cat: realCat ? F.cat : '', group: realGrp ? F.group : '' }, allGroups, bcp, [...new Set([...crsCats, ...cats])]) : ''}</div>
     ${cm.bar(lang)}${crs && (nOut || F.out) ? `<div class="row vc-out"><span class="dim grow">${F.out ? `👁 Đang xem ${nOut} từ không thuộc khóa “${esc(cm.courseName(crs))}”. Bấm “Chọn nhiều”, tích từ rồi “Chuyển vào mục” một mục lớn của khóa để xếp vào.` : `🎓 ${nOut} từ không thuộc khóa “${esc(cm.courseName(crs))}” đang bị ẩn (chưa có mục lớn, hoặc mục lớn chưa gán khóa).`}</span><button class="btn" id="vcOut">${F.out ? "← Về khóa học" : "👁 Xem các từ này"}</button></div>` : ""}
     <div class="row vc-filter"><input id="vcSearch" type="search" placeholder="🔍 Tìm từ, phiên âm, nghĩa…" value="${esc(F.q)}" style="flex:1;min-width:150px">
@@ -389,6 +389,7 @@ function drawBank() {
     undoable(`Đã bỏ mục “${F.cat}” cho ${n} từ`, () => setCat(ws, ''), drawBank); F.cat = ''; F.group = ''; drawBank();
   });
   if (catEdit) wireCatPanel(all, () => { catEdit = null; drawBank(); });
+  $('#vcClean')?.addEventListener('click', async () => (await import('./wipe.js')).openClean(getLang(), drawBank));
   $('#vcPick').onclick = () => { F.pick = !F.pick; if (!F.pick) { picked.clear(); F.range = F.paste = false; } anchor = null; editId = ''; drawBank(); };
   const redraw = () => { const y = scrollY; drawBank(); scrollTo(0, y); };
   $('#vcPkG')?.addEventListener('change', e => { const p = pairs.find(x => x[0] === e.target.value); if (!p) return; const before = picked.size; p[2].forEach(w => picked.add(vk(w))); toast(`Đã chọn thêm ${picked.size - before} từ của “${p[1]}”`); redraw(); });
@@ -419,7 +420,7 @@ function drawBank() {
   });
   $('#vcPkCard')?.addEventListener('click', () => { const ws = pickedWords(); if (ws.length) toDeckDialog(lang, wp.uniqById(ws), () => { picked.clear(); drawBank(); }); });
   $('#vcPkCatUn')?.addEventListener('click', () => { const ws = pickedWords(); if (!ws.length) return; undoable(`Đã bỏ mục cho ${wp.nIds(ws)} từ`, () => setCat(ws, ''), drawBank); picked.clear(); drawBank(); });
-  $('#vcPkDel')?.addEventListener('click', async () => { const ws = wp.uniqById(pickedWords()), nm = ws.filter(w => wp.hasMore(store.get('wwords', w.id))).length; if (!ws.length || !await ask(`Xóa hẳn ${ws.length} từ đã chọn khỏi Kho? (vào Thùng rác, giữ 30 ngày)${nm ? `\n\n⚠ ${nm} từ trong số này còn nằm ở mục / nhóm khác: xóa thì mất ở mọi chỗ. Chỉ muốn bỏ khỏi chỗ đang chọn thì bấm Hủy rồi dùng “↩ Bỏ mục” hoặc “↩ Bỏ nhóm”.` : ''}`)) return; undoable(`Đã xóa ${ws.length} từ (vào Thùng rác)`, () => ws.forEach(w => store.del('wwords', w.id)), drawBank); picked.clear(); drawBank(); });
+  $('#vcPkDel')?.addEventListener('click', async () => { const ws = wp.uniqById(pickedWords()), nm = ws.filter(w => wp.hasMore(store.get('wwords', w.id))).length; if (!ws.length) return; const W = await import('./wipe.js'), o = await W.askWipe(ws, { note: nm ? `⚠ ${nm} từ trong số này còn nằm ở mục / nhóm khác: xóa thì mất ở mọi chỗ. Chỉ muốn bỏ khỏi chỗ đang chọn thì bấm Hủy rồi dùng “↩ Bỏ mục” hoặc “↩ Bỏ nhóm”.` : '' }); if (!o) return; W.wipe(ws, o, drawBank); picked.clear(); drawBank(); });
   $('.wvl', root).onclick = async e => {
     if (F.pick && !e.target.closest('[data-a]')) { // đang chọn nhiều: chạm vào thẻ là tích / bỏ tích
       const h = e.target.closest('[data-hc],[data-hg]');
@@ -440,7 +441,8 @@ function drawBank() {
     else if (b.dataset.a === 'del') {
       const ps = wp.placesOf(w);
       if (ps.length > 1 && await ask(`“${w.word}” đang nằm ở ${ps.length} chỗ: ${ps.map(wp.label).join(' · ')}.\n\nBạn muốn chỉ bỏ khỏi “${wp.label(at)}” (vẫn giữ ở các chỗ còn lại), hay xóa hẳn từ này?`, { ok: 'Chỉ bỏ khỏi chỗ này', cancel: 'Xóa hẳn…', danger: false })) { undoable(`Đã bỏ “${w.word}” khỏi ${wp.label(at)}`, () => wp.setPlace(id, at, { cat: '' }), redraw); redraw(); return; }
-      if (await ask(`Xóa hẳn từ “${w.word}”${ps.length > 1 ? ' khỏi mọi chỗ' : ''}? (vào Thùng rác, giữ 30 ngày)`)) { undoable(`Đã xóa từ “${w.word}” (vào Thùng rác)`, () => store.del('wwords', id), redraw); redraw(); }
+      const W = await import('./wipe.js'), o = await W.askWipe([{ ...w, id }], { note: ps.length > 1 ? `Từ đang nằm ở ${ps.length} chỗ: xóa thì mất ở mọi chỗ.` : '' });
+      if (o) { W.wipe([{ ...w, id }], o, redraw); redraw(); }
     }
   };
   if (adding || ed) wireForm(lang);

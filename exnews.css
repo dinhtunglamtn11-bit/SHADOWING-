@@ -2541,3 +2541,7 @@ button.cm-icb.on, button.cm-icb.on:hover { outline: 3px solid var(--accent, #5ab
 /* v355: nút trong hộp xác nhận giữ nguyên độ đậm và cỡ chữ ở mọi trạng thái (thường, trỏ chuột, chọn sẵn, bấm) */
 .ask-dlg .ask-btns .btn, .ask-dlg .ask-btns .btn:hover, .ask-dlg .ask-btns .btn:focus, .ask-dlg .ask-btns .btn:focus-visible, .ask-dlg .ask-btns .btn:active,
 .ask-dlg .btn.ask-warn, .ask-dlg .btn.ask-warn:hover, .ask-dlg .btn.ask-warn:focus, .ask-dlg .btn.ask-warn:active { font-weight: 700 !important; font-size: 19px !important; font-family: "Segoe UI", system-ui, Roboto, Arial, sans-serif !important; text-shadow: none !important; letter-spacing: .2px; }
+/* v356: hộp xóa từ (wipe.js) */
+.wp-ck { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border: 2px solid var(--ink); background: var(--panel); cursor: pointer; font-family: "Segoe UI", system-ui, Roboto, Arial, sans-serif; font-size: 17px; line-height: 1.3; }
+.wp-ck input { margin: 3px 0 0; flex: none; width: 18px; height: 18px; }
+.ask-dlg .dim { font-family: "Segoe UI", system-ui, Roboto, Arial, sans-serif; font-size: 15px; line-height: 1.3; }
