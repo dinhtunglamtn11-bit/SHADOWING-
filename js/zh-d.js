@@ -2644,5 +2644,7 @@ export default {
   "meaning per place": "各处释义",
   "A word with different meanings in different places shows only its first meaning when you study, read or take a test, with a small box beside it.": "一个词在不同地方有不同释义时，学习、阅读和测验只显示第一个释义，旁边有一个小方框。",
   "Tap the small box to see the word's meaning in other places (Word bank by category, Card deck, Writing). The panel has two buttons: the exclamation mark flags a wrong meaning to fix, the star saves it to review later. After studying, open the Word bank and tap the exclamation or star button in the filter row to see the saved words and fix them. The fix flag clears itself once you save an edit.": "点小方框可查看该词在其他地方的释义（按类别的词库、卡片、书写）。面板里有两个按钮：感叹号表示释义有误需要修改，星标表示保存以便复习。学完后进入词库，点筛选行里的感叹号或星标按钮即可查看已保存的词并修改。保存修改后，需修改标记会自动消失。",
-  "Word 会: HSK 1 means “to know how”, HSK 2 means “will”. Studying HSK 1 shows only “to know how”; tap the small box to see “will” too.": "词 会：HSK 1 的意思是“会（能做）”，HSK 2 的意思是“将会”。学 HSK 1 时只显示“会（能做）”，点小方框还能看到“将会”。"
+  "Word 会: HSK 1 means “to know how”, HSK 2 means “will”. Studying HSK 1 shows only “to know how”; tap the small box to see “will” too.": "词 会：HSK 1 的意思是“会（能做）”，HSK 2 的意思是“将会”。学 HSK 1 时只显示“会（能做）”，点小方框还能看到“将会”。",
+  "🔄 Sync now": "🔄 立即同步",
+  "Tap this after buying something or finishing study on this device when another device does not show it yet: this device pushes all waiting data, then downloads the latest copy and merges it. Do it on both devices (the one that changed first, then the other). You must be signed in to the same account.": "在本设备购买物品或学习后，其他设备还没看到时点这里：本设备会推送所有待同步的数据，然后下载最新版本并合并。请在两台设备上都操作（先在有改动的设备上，再在另一台上）。需要登录同一账号。"
 }

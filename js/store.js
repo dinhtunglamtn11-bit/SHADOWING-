@@ -135,15 +135,74 @@ function push(c, id, data, merge = false) {
   if (!sync) return;
   const { F, db, user } = sync;
   const ref = F.doc(db, 'users', user.uid, c, id), body = JSON.parse(JSON.stringify(data));
+  const me = sync; me.pending = (me.pending || 0) + 1;
   (merge && sync.ready.has(c) ? F.setDoc(ref, body, { merge: true }) : F.setDoc(ref, merge ? { ...(mem[c].get(id) || {}), ...body } : body))
-    .catch(e => { console.warn('sync', c, e); statusCb('lỗi đồng bộ'); });
+    .then(() => { me.pending--; if (sync === me && !me.pending && !errs.last) statusCb('✓ đã đồng bộ'); }) // setDoc chỉ xong khi máy chủ đã nhận: chữ ✓ chỉ hiện khi thật sự đã lên mạng
+    .catch(e => { me.pending--; noteErr(c, e); });
+}
+
+// Lỗi đồng bộ gần nhất (để hiện đúng nguyên nhân, không báo chung chung)
+const errs = { last: '', code: '', col: '', at: 0 };
+const ERR_VI = {
+  'permission-denied': 'bị từ chối quyền: kiểm tra Rules trên Firebase hoặc đăng nhập lại',
+  'resource-exhausted': 'hết hạn mức miễn phí trong ngày của Firebase (đọc hoặc ghi), sẽ chạy lại sau khi sang ngày mới',
+  'unauthenticated': 'phiên đăng nhập hết hạn: hãy đăng xuất rồi đăng nhập lại',
+  'unavailable': 'đang mất mạng hoặc không tới được Firebase',
+  'deadline-exceeded': 'mạng quá chậm',
+  'invalid-argument': 'dữ liệu có chỗ không hợp lệ (có thể quá lớn)',
+  'failed-precondition': 'Firebase từ chối thao tác (thường do nhiều tab mở cùng lúc)',
+};
+function noteErr(c, e) {
+  console.warn('sync', c, e);
+  errs.code = e?.code || ''; errs.col = c; errs.at = Date.now();
+  errs.last = `${c}: ${ERR_VI[errs.code] || errs.code || e?.message || 'lỗi không rõ'}`;
+  statusCb('lỗi đồng bộ (' + errs.last + ')');
+}
+export const lastError = () => (errs.last ? { ...errs } : null);
+export const clearError = () => { errs.last = ''; errs.code = ''; };
+
+// Kiểm tra từng bộ sưu tập: máy này có bao nhiêu, trên mạng có bao nhiêu; nếu lệch thì kéo / đẩy cho khớp (chỉ bộ lệch, nên ít tốn lượt đọc)
+export async function diagnose(cols = ['topics', 'topiclogs', 'wwords', 'cards', 'folders', 'items', 'prefs']) {
+  if (!sync) return null;
+  const { F, db, user } = sync, out = [];
+  for (const c of cols) {
+    const row = { c, local: mem[c].size, cloud: null, fixed: '' };
+    try {
+      const col = F.collection(db, 'users', user.uid, c);
+      row.cloud = (await F.getCountFromServer(col)).data().count;
+      if (row.cloud !== row.local) {
+        const snap = await F.getDocs(col); let down = 0, up = 0; const seen = new Set();
+        for (const d of snap.docs) {
+          const id = d.id, r = d.data(), l = mem[c].get(id); seen.add(id);
+          if (c === 'prefs') { bus.emit('prefRemote', id, r); if (id === 'passport') bus.emit('passRemote', r); }
+          if (!l || (r.u || 0) > (l.u || 0)) { if (c !== 'prefs' || !l) { mem[c].set(id, r); saveLocal(c, id, r); down++; } }
+          else if ((l.u || 0) > (r.u || 0) && c !== 'prefs') { push(c, id, l); up++; }
+        }
+        for (const [id, l] of mem[c]) if (!seen.has(id)) { push(c, id, l); up++; }
+        if (down) notify(c);
+        row.fixed = `đã kéo ${down}, đẩy ${up}`;
+      }
+    } catch (e) { noteErr(c, e); row.cloud = 'lỗi'; row.fixed = ERR_VI[e?.code] || e?.code || ''; }
+    out.push(row);
+  }
+  return out;
+}
+
+export const account = () => sync?.user?.email || sync?.user?.displayName || ''; // tài khoản đang đồng bộ (để so hai máy có cùng tài khoản không)
+// Đồng bộ ngay (nút trong Sao lưu): đẩy hết phần đang chờ, rồi nghe lại từ đầu để tải bản mới nhất về và gộp
+export function resync() {
+  if (!sync) return false;
+  const { F, db, user } = sync;
+  bus.emit('flush'); clearError();
+  setUser(user, { F, db });
+  return true;
 }
 
 export function setUser(user, fb) {
   if (sync) { sync.unsubs.forEach(f => f()); sync = null; }
   if (!user || !fb) { statusCb(''); return; }
   const { F, db } = fb;
-  sync = { F, db, user, unsubs: [], ready: new Set() };
+  sync = { F, db, user, unsubs: [], ready: new Set(), pending: 0 }; clearError();
   statusCb('đang đồng bộ…');
   const cutoff = addDays(vnDate(), -120);
   for (const c of COLS) {
@@ -151,7 +210,7 @@ export function setUser(user, fb) {
     if (c === 'days') q = F.query(q, F.where('date', '>=', cutoff));
     let first = true;
     const remote = new Map();
-    sync.unsubs.push(F.onSnapshot(q, snap => {
+    sync.unsubs.push(F.onSnapshot(q, { includeMetadataChanges: true }, snap => {
       let changed = false;
       snap.docChanges().forEach(ch => {
         if (ch.type === 'removed') return;
@@ -169,7 +228,7 @@ export function setUser(user, fb) {
         }
         if (!l || (r.u || 0) > (l.u || 0)) { mem[c].set(id, r); saveLocal(c, id, r); changed = true; }
       });
-      if (first) {
+      if (first && !snap.metadata.fromCache) { // chỉ so với bản của MÁY CHỦ (bản trong bộ nhớ đệm có thể cũ hoặc thiếu, so với nó sẽ ghi đè nhầm lên mạng)
         first = false; sync.ready.add(c);
         for (const [id, l] of mem[c]) {
           if (c === 'days' && l.date < cutoff) continue;
@@ -178,8 +237,9 @@ export function setUser(user, fb) {
         }
       }
       if (changed) bus.emit('store', c);
-      statusCb('✓ đã đồng bộ');
-    }, err => { console.warn(err); statusCb('lỗi quyền truy cập: kiểm tra Rules'); }));
+      if (snap.metadata.fromCache) statusCb('đang chờ mạng…'); // dữ liệu lấy từ bộ nhớ đệm, chưa hỏi được máy chủ
+      else if (!errs.last && !sync?.pending) statusCb('✓ đã đồng bộ');
+    }, err => { noteErr(c, err); }));
   }
 }
 
