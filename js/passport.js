@@ -48,14 +48,14 @@ function load() {
 function save() { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch { /* bỏ qua */ } dirty = true; clearTimeout(pushT); pushT = setTimeout(pushP, 2000); }
 function pushP() { dirty = false; store.put('prefs', 'passport', { ...P }); }
 // máy này đang giữ nhiều hơn bản đã đồng bộ (lần trước đóng app khi chưa kịp đẩy): đẩy lên lại
-function catchUp() {
+function catchUp(rIn) {
   if (!P.since) return;
-  const r = store.get('prefs', 'passport');
-  if (!r || (P.hw || 0) > (r.hw || 0) || (P.extra || 0) > (r.extra || 0) || P.own.some(id => !(r.own || []).includes(id))) { if (!dirty) save(); }
+  const r = rIn || store.get('prefs', 'passport');
+  if (!r || Object.keys(P.tt || {}).some(k => !(r.tt || {})[k]) || (P.hw || 0) > (r.hw || 0) || (P.extra || 0) > (r.extra || 0) || (P.decoT || 0) > (r.decoT || 0) || P.own.some(id => !(r.own || []).includes(id))) { if (!dirty) save(); }
 }
-function pull() { // gộp với bản từ máy khác: thẻ đã mua lấy hợp, xu cao nhất lấy số lớn hơn
+function pull(rIn) { // gộp với bản từ máy khác: thẻ đã mua lấy hợp, xu cao nhất lấy số lớn hơn
   if (hpull() && active && K) draw();
-  const r = store.get('prefs', 'passport'); if (!r) return;
+  const r = rIn || store.get('prefs', 'passport'); if (!r) return;
   const own = new Set([...P.own, ...(r.own || [])]), seen = new Set([...P.seen, ...(r.seen || [])]);
   const since = [P.since, r.since].filter(Boolean).sort()[0] || '';
   let hw = P.hw, hwv = P.hwv || 0; // bản xu mới hơn (hwv lớn hơn) thắng; cùng bản thì lấy xu cao hơn
@@ -607,7 +607,7 @@ function shopDraw(h) {
 }
 async function toggleUse(id) {
   const it = K.byId[id]; if (!it || !own(id)) return;
-  if (it.deco) { P.deco = { ...(P.deco || {}), [it.deco]: P.deco?.[it.deco] === id ? '' : id }; P.decoT = Date.now(); save(); applyDeco(); sfx.play('unlock'); if (it.deco === 'skin') bus.emit('skin'); }
+  if (it.deco) { P.deco = { ...(P.deco || {}), [it.deco]: P.deco?.[it.deco] === id ? '' : id }; P.decoT = Date.now(); save(); clearTimeout(pushT); pushP(); applyDeco(); sfx.play('unlock'); if (it.deco === 'skin') bus.emit('skin'); }
   else {
     const lame = await import('./pass-lame.js'), slot = lame.slotOf(it); if (!slot) return;
     const eq = getEq(); if (eq[slot] === id) delete eq[slot]; else eq[slot] = id; setEq(eq); sfx.play('unlock');
@@ -788,7 +788,8 @@ export function init() {
     else if (b.id === 'rvContLib') bus.emit('nav', 'library');
   });
   bus.on('flush', () => { clearTimeout(pushT); clearTimeout(habPushT); if (dirty) pushP(); if (hdirty) hpush(); }); // trước khi sao lưu: đẩy nốt dữ liệu còn chờ vào kho
-  bus.on('store', c => { if (c === 'prefs' || c === '*') { pull(); catchUp(); } if (active && K && (c === 'days' || c === '*')) draw(); });
+  bus.on('passRemote', r => { pull(r); catchUp(r); }); // bản trên mạng vừa về: gộp rồi đẩy lại phần máy này đang có thêm
+  bus.on('store', c => { if (c === 'prefs' || c === '*') { pull(); catchUp(); }if (active && K && (c === 'days' || c === '*')) draw(); });
   // đóng app hay chuyển sang app khác: đẩy ngay phần xu còn đang chờ (trước đây đóng sớm là máy kia không nhận được)
   const flushNow = () => { clearTimeout(pushT); clearTimeout(lazyT); lazyT = 0; if (dirty) pushP(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) flushNow(); });
@@ -849,7 +850,7 @@ export function shopAt(sub) { // mở thẳng một ngăn của cửa hàng tran
 }
 export const skinOwned = () => P.own.filter(id => id.startsWith('sh-sk-')); // giao diện app đã mua
 export const skinCur = () => P.deco?.skin || '';
-export function skinSet(id) { P.deco = { ...(P.deco || {}), skin: id }; P.decoT = Date.now(); save(); bus.emit('skin'); }
+export function skinSet(id) { P.deco = { ...(P.deco || {}), skin: id }; P.decoT = Date.now(); save(); clearTimeout(pushT); pushP(); bus.emit('skin'); } /* đẩy lên mạng ngay, không đợi 2 giây: đổi giao diện rồi tắt app liền thì máy kia vẫn nhận */
 export const getEq = () => ({ ...(P.eq || {}) });
 export function setEq(eq) { P.eq = { ...eq }; P.eqT = Date.now(); checkStamps(); save(); bus.emit('lame'); }
 
