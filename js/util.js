@@ -4,6 +4,19 @@ export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+/* Giữ nguyên vị trí cuộn khi vẽ lại một danh sách (bấm “Hiện thêm” không bị nhảy về đầu).
+   start: phần tử còn tồn tại sau khi vẽ lại; ghi nhớ mọi khung cuộn bao quanh nó (và cả trang), chạy fn, rồi trả về chỗ cũ. */
+export function keepScroll(start, fn) {
+  const sc = [];
+  for (let e = start; e && e !== document.body; e = e.parentElement) if (e.scrollTop > 0) sc.push([e, e.scrollTop, e.id, e.className]);
+  const wy = window.scrollY;
+  const r = fn();
+  /* khung cuộn bị dựng lại thì tìm cái mới cùng id (hoặc cùng lớp đầu tiên) */
+  const find = (e, id, cls) => { if (e.isConnected) return e; if (id) return document.getElementById(id); const c = String(cls || '').split(/\s+/)[0]; return c ? document.querySelector('.' + CSS.escape(c)) : null; };
+  const back = () => { sc.forEach(([e, t, id, cls]) => { const n = find(e, id, cls); if (n) n.scrollTop = t; }); if (window.scrollY !== wy) window.scrollTo(0, wy); };
+  back(); requestAnimationFrame(back);
+  return r;
+}
 const p2 = n => String(n).padStart(2, '0');
 export const fmt = t => { const m = Math.floor(t / 60), s = (t % 60).toFixed(1).padStart(4, '0'); return m + ':' + s; };
 export const fmtS = t => { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + p2(t % 60); };

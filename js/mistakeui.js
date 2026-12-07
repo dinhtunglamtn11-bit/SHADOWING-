@@ -1,5 +1,5 @@
 // Tab “Sổ lỗi” trong Ôn tập: danh sách câu hay sai và nút ôn lại đúng những câu đó.
-import { $, $$, esc, toast, getLang } from './util.js';
+import { $, $$, esc, toast, getLang, keepScroll } from './util.js';
 import * as store from './store.js';
 import * as M from './mistakes.js';
 import { runQuiz, reshuffle } from './exrun.js';
@@ -40,7 +40,7 @@ function draw() {
         <span class="dim">Sai ${d.count || 1} lần${d.src ? ' · <span class="mbsrc">' + esc(d.src) + '</span>' : ''} · ${M.mastered(d) ? '✓ đã nắm' : (d.ok ? 'đúng ' + d.ok + '/' + M.MASTER + ' lần liên tiếp' : 'đang sai')}</span></div>
         <button class="btn" data-del="${d.id}" title="Xóa khỏi sổ lỗi">🗑</button></div>`).join('')
       : `<div class="empty">${all.length ? 'Không có câu nào khớp bộ lọc.' : 'Chưa có câu sai nào. Cứ làm bài tập hoặc bài kiểm tra, câu nào sai sẽ tự vào đây.'}</div>`}</div>${shown.length > shownN ? `<div class="row c"><button class="btn" id="mbMore">▼ Hiện thêm ${Math.min(50, shown.length - shownN)} câu (còn ${shown.length - shownN})</button></div>` : ''}`;
-  $('#mbMore', box)?.addEventListener('click', () => { shownN += 50; draw(); });
+  $('#mbMore', box)?.addEventListener('click', () => { shownN += 50; keepScroll($('#mbMore', box), draw); });
   $('#mbRun', box)?.addEventListener('click', run);
   $('#mbCount', box).onchange = e => { filter.count = +e.target.value; };
   $('#mbKind', box).onchange = e => { filter.kind = e.target.value; shownN = 50; draw(); };

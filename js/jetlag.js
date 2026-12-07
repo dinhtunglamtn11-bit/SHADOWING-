@@ -623,7 +623,7 @@ function playStage(st, bonus = null) {
       if (lay === 'fall') car.style.setProperty('--fall', Math.max(0, opts.offsetTop - car.offsetTop - car.offsetHeight - 8) + 'px'); // rơi tới sát hàng đáp án, không đè lên
       if (lay === 'ring') { opts.classList.add('ring'); const n = q.opts.length; $$('.jl-opt', opts).forEach((b, i) => { b.style.setProperty('--a', (i * 360 / n) + 'deg'); }); opts.style.animationDuration = (14 / speedF()) + 's'; }
       if (lay === 'float') { opts.classList.add('float'); $$('.jl-opt', opts).forEach((b, i) => { b.style.left = ((i % 2 ? 52 : 3) + Math.random() * 4) + '%'; b.style.top = (4 + Math.floor(i / 2) * 46 + Math.random() * 10) + '%'; b.style.setProperty('--dx', (Math.random() * 24 - 12) + 'px'); b.style.setProperty('--dy', (Math.random() * 24 - 12) + 'px'); b.style.animationDuration = (2.6 + Math.random() * 2) / speedF() + 's'; }); }
-      if (q.kind === 'nghe') { const sayIt = () => say(q.w.word, bcp, 0.9); setTimeout(sayIt, 120); $('.jl-say', box).onclick = e => { e.stopPropagation(); sayIt(); }; }
+      if (q.kind === 'nghe') { const sayIt = () => say(q.w.word, bcp, 0.9); /* không tự đọc: chỉ đọc khi bấm loa */ $('.jl-say', box).onclick = e => { e.stopPropagation(); sayIt(); }; }
       if ((q.gold || q.mega) && !q.dl) q.goldUntil = performance.now() + 3200;
       $$('.jl-opt', opts).forEach(b => { b.onclick = () => answer(q, +b.dataset.i, b); });
       if (lay === 'wave') paintWave();

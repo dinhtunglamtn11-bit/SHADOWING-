@@ -191,8 +191,7 @@ export function runQuiz(box0, o) {
     $('#msNext', box)?.addEventListener('click', () => { S.i++; draw(); });
     $('#msListenBtn', box)?.addEventListener('click', () => say(talkOf(q, L), bcp));
     $('#msSlowBtn', box)?.addEventListener('click', () => say(talkOf(q, L), bcp, 0.55));
-    // nghe: tự đọc khi mới vào câu (hội thoại chỉ tự đọc ở câu đầu của đoạn)
-    if ((q.listen || (q.dialog && (i === 0 || qs[i - 1].grp !== q.grp))) && !answered) setTimeout(() => { if (S.qs[S.i] === q && box.isConnected) say(talkOf(q, L), bcp); }, 250);
+    // nghe: không tự đọc, chỉ đọc khi bấm nút loa
     if (!answered) autoFocus(inputs[0]);
     if (!answered && (q.kind === 'order' || q.kind === 'cloze')) wire(q);
     if (!answered && q.kind === 'match') $$('[data-mt]', box).forEach(b => b.onclick = () => matchTap(q, b.dataset.mt, +b.dataset.k));

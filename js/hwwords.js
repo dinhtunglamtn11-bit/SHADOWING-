@@ -3,7 +3,7 @@
 //  - Luyện / ôn (có gợi ý): tập nét từng nét trên mọi ô, tô theo mẫu mờ, hoặc tự nhớ.
 //  - Kiểm tra: không gợi ý, không hiện đáp án giữa chừng, cuối bài mới có kết quả.
 // Mỗi từ là một tài liệu trong bộ sưu tập “hwwords” (đồng bộ, vào Thùng rác khi xóa).
-import { $, $$, esc, toast, uid, bus, getLang, langInfo, loadSimplifier } from './util.js';
+import { $, $$, esc, toast, uid, bus, getLang, langInfo, loadSimplifier, keepScroll } from './util.js';
 import * as store from './store.js';
 import * as cm from './cmeta.js';
 import * as wl from './wordlink.js';
@@ -198,7 +198,7 @@ function drawList() {
   $('#hwwPron', host).onchange = e => set('pron', e.target.checked);
   $('#hwwPractice', host).onclick = () => start('practice', target.map(w => w.id));
   $('#hwwTest', host).onclick = () => start('test', target.map(w => w.id));
-  $('#hwwMore', host)?.addEventListener('click', () => { S.shown += PAGE; drawList(); });
+  $('#hwwMore', host)?.addEventListener('click', () => { S.shown += PAGE; keepScroll($('#hwwMore', host), drawList); });
   $('#hwwDelAll', host)?.addEventListener('click', async () => {
     if (!await ask(`Xóa ${list.length} từ đang lọc? Có thể khôi phục trong Thùng rác 30 ngày.`)) return;
     undoable(`Đã xóa ${list.length} từ (vào Thùng rác)`, () => list.forEach(w => store.del(COL, w.id)), drawList); o.level = '*'; o.chapter = '*'; saveOpt(); drawList();

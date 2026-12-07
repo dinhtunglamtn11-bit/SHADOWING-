@@ -2640,5 +2640,12 @@ export default {
   "Đã xóa {} từ, {} thẻ, {} từ Viết chữ": "Deleted {1:word|words}, {2:card|cards}, {3} Writing entries",
   "Đã dọn {} thẻ": "Cleaned {1:card|cards}",
   "Đã dọn {} từ Viết chữ": "Cleaned {1} Writing entries",
-  "Đã dọn {} thẻ, {} từ Viết chữ": "Cleaned {1:card|cards}, {2} Writing entries"
+  "Đã dọn {} thẻ, {} từ Viết chữ": "Cleaned {1:card|cards}, {2} Writing entries",
+  "Nghĩa ở nơi khác": "Meanings elsewhere",
+  "Cần sửa": "Needs fixing",
+  "Lưu xem lại": "Save to review later",
+  "nghĩa từng chỗ": "meaning per place",
+  "Từ có nghĩa khác ở nhiều nơi thì màn học, đọc và kiểm tra chỉ hiện nghĩa đầu tiên, kèm một ô nhỏ cạnh nghĩa.": "A word with different meanings in different places shows only its first meaning when you study, read or take a test, with a small box beside it.",
+  "Bấm ô nhỏ để xem nghĩa của từ ở các nơi khác (Kho theo mục, Sổ thẻ, Viết chữ). Trong bảng có hai nút: dấu chấm than là nghĩa sai cần sửa, ngôi sao là lưu để xem lại. Học xong vào Kho từ vựng, bấm nút dấu chấm than hoặc ngôi sao ở hàng bộ lọc để xem các từ đã lưu rồi sửa. Sửa xong thì dấu cần sửa tự mất.": "Tap the small box to see the word's meaning in other places (Word bank by category, Card deck, Writing). The panel has two buttons: the exclamation mark flags a wrong meaning to fix, the star saves it to review later. After studying, open the Word bank and tap the exclamation or star button in the filter row to see the saved words and fix them. The fix flag clears itself once you save an edit.",
+  "Từ 会: HSK 1 là “biết”, HSK 2 là “sẽ”. Học HSK 1 chỉ thấy “biết”; bấm ô nhỏ thấy cả “sẽ”.": "Word 会: HSK 1 means “to know how”, HSK 2 means “will”. Studying HSK 1 shows only “to know how”; tap the small box to see “will” too."
 }

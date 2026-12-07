@@ -1,9 +1,10 @@
 // Màn “Ôn tập”: ôn thẻ theo lịch lặp lại ngắt quãng, sổ thẻ, và bài tập hằng ngày.
 import * as combo from './combo.js';
 import * as sfx from './sfx.js';
-import { $, $$, esc, toast, bus, getLang, langInfo } from './util.js';
+import { $, $$, esc, toast, bus, getLang, langInfo, keepScroll } from './util.js';
 import * as store from './store.js';
 import * as cards from './cards.js';
+import * as am from './altmean.js';
 import * as decks from './decks.js';
 import * as cm from './cmeta.js';
 import { addCards } from './cardadd.js';
@@ -127,7 +128,8 @@ async function renderSession() {
   if (tab !== 'cards' || session !== s) return; // đã chuyển tab hoặc thoát trong lúc chờ
   const hide = s.listen && hasClip && !s.flipped;
   const front = hide ? '<div class="dim">🎧 Nghe rồi nhớ lại câu và nghĩa</div>' : `<div class="qtext" lang="${bcp}">${sayable(c.front, c.lang)}</div>`;
-  const back = s.flipped ? (hide ? '' : '') + (c.back || []).map(l => `<div class="qback" lang="${bcp}">${esc(l)}</div>`).join('') : '';
+  const kw = c.wref && store.get('wwords', c.wref), kwOk = kw && !kw.deleted && kw.meaning, shortL = l => (kwOk && l === kw.meaning ? am.mainMean(kw) : l); /* nghĩa nối nhiều chỗ: hiện nghĩa đầu, còn lại ở icon */
+  const back = s.flipped ? (c.back || []).map((l, i, a) => `<div class="qback" lang="${bcp}">${esc(shortL(l))}${kwOk && l === kw.meaning ? am.icon(c.lang || 'zh', c.front, am.mainMean(kw)) : ''}</div>`).join('') : '';
   const meta = `${c.weak ? '<span class="bad">câu yếu</span> · ' : ''}${c.reps ? `đã ôn ${c.reps} lần` : 'thẻ mới'}${c.title ? ' · ' + esc(c.title) : ''}`;
   body().innerHTML = `<div class="qprog"><span>Còn ${s.queue.length} thẻ</span><progress max="${s.total}" value="${s.done}"></progress><button class="btn" id="rvEnd">⏹ Kết thúc</button></div>
     <div class="qcard">
@@ -193,7 +195,7 @@ function renderDeck() {
     <div class="cards dkcards">${list.length ? list.map(c => `<div class="card ${dkPick ? 'vc-pk' : ''} ${dkSel.has(c.id) ? 'on' : ''}" data-cid="${c.id}" style="cursor:${dkPick ? 'pointer' : 'default'}">${dkPick ? `<input type="checkbox" class="vc-ck" ${dkSel.has(c.id) ? 'checked' : ''} aria-label="Chọn">` : ''}<div class="ci"><b lang="${langInfo(c.lang).bcp}" style="white-space:normal">${sayable(c.front, c.lang)}</b><span class="dim">${esc((c.back || []).join(' · '))}</span><span class="dim">${c.weak ? '<span class="bad">câu yếu</span> · ' : ''}${when(c)}${c.title ? ' · ' + esc(c.title) : ''}</span>${decks.list(lang).length ? `<select class="dkmove" data-move="${c.id}" title="Chuyển sang mục khác">${decks.options(lang, decks.exists(c.deck) ? c.deck : '')}</select>` : ''}</div><button class="btn" data-del="${c.id}" title="Xóa thẻ">🗑</button></div>`).join('')
       : `<div class="empty">${f === '*' ? 'Chưa có thẻ nào. Bấm “＋ Thêm thẻ”, hoặc khi xem video bấm “🔖 Lưu câu”.' : 'Thư mục này chưa có thẻ nào.'}</div>`}</div>
     ${all.length > list.length ? `<div class="row c"><button class="btn" id="dkMore">▼ Hiện thêm ${Math.min(60, all.length - list.length)} thẻ (còn ${all.length - list.length})</button></div>` : ''}`;
-  $('#dkMore')?.addEventListener('click', () => { deckN += 60; const y = scrollY; renderDeck(); scrollTo(0, y); });
+  $('#dkMore')?.addEventListener('click', () => { deckN += 60; keepScroll($('#dkMore'), renderDeck); });
   const choose = v => { setDeckFilter(v); deckN = 60; renderDeck(); };
   $('#dkFilter').onchange = e => choose(e.target.value);
   cm.wireBar(body(), lang, () => { deckN = 60; renderDeck(); });

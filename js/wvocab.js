@@ -2,6 +2,7 @@
 // thêm vào sổ thẻ (ôn lặp lại) và làm bài kiểm tra từ vựng một trang (theo nhóm bài đọc hoặc ngẫu nhiên).
 import { $, $$, esc, toast, getLang, langInfo } from './util.js';
 import * as store from './store.js';
+import * as am from './altmean.js';
 import * as cards from './cards.js';
 import * as tracker from './tracker.js';
 import { say } from './tts.js';
@@ -69,7 +70,7 @@ function drawList() {
     <div class="row"><label class="dim">Bài đọc <select id="wvArt"><option value="all">Tất cả</option>${arts.map(([k, n]) => `<option value="${esc(k)}" ${filter.art === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
       <input id="wvSearch" type="search" placeholder="🔍 Tìm từ…" value="${esc(filter.q)}" style="flex:1;min-width:120px;max-width:240px"></div>
     <div class="cards wvl">${shown.length ? shown.map(w => `<div class="card wvrow" style="cursor:default"><div class="ci"><span><b class="wvw" lang="${bcp}">${esc(w.word)}</b> <span class="wvp dim">${esc(w.pron || '')}</span></span>
-        <span class="wvm">${esc(w.meaning || '—')}</span>${w.sentence ? `<span class="wvs" lang="${bcp}">${mark(w.sentence, w.word)}</span>` : ''}<span class="dim">${w.title ? 'Từ bài: <span class="wvsrc">' + esc(w.title) + '</span>' : 'Thêm tay'}</span></div>
+        <span class="wvm">${esc(am.mainMean(w) || '—')}${am.icon(w.lang || 'zh', w.word, am.mainMean(w))}</span>${w.sentence ? `<span class="wvs" lang="${bcp}">${mark(w.sentence, w.word)}</span>` : ''}<span class="dim">${w.title ? 'Từ bài: <span class="wvsrc">' + esc(w.title) + '</span>' : 'Thêm tay'}</span></div>
         <span class="lbtns"><button class="btn" data-say="${esc(w.id)}" title="Nghe">🔊</button><button class="btn" data-card="${esc(w.id)}" title="Thêm vào sổ thẻ">📒</button><button class="btn" data-del="${esc(w.id)}" title="Xóa">🗑</button></span></div>`).join('')
       : `<div class="empty">${all.length ? 'Không có từ nào khớp.' : 'Chưa có từ nào. Đọc một bài, bật “Tra từ”, chạm vào chữ Hán rồi bấm “Lưu vào từ vựng Thế giới”, hoặc bấm “＋ Thêm từ”.'}</div>`}</div>`;
   $('#wvBack').onclick = () => ctx.back?.();

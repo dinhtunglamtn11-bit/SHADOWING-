@@ -11,6 +11,7 @@ import * as store from './store.js';
 import * as wvocab from './wvocab.js';
 import * as decks from './decks.js';
 import * as wl from './wordlink.js';
+import * as am from './altmean.js';
 import * as vi from './wiktvi.js';
 
 const BLOCK = '#now .l1, #cueList .cue .m, #nPreview, #docBody, .qtext, .qback, .qexp, #rvBody .rvbig, .nw-text, .nw-ttl, .sp-text';
@@ -95,6 +96,9 @@ function curWord() {
   return { lang: 'zh', word: e[0], pron: dict.pinyinMarks(e[2]), meaning: meaning(e), say: c.word, bcp: 'zh-CN' };
 }
 
+/* từ đã có trong Kho mà nghĩa khác nhau ở các nơi: icon nhỏ cạnh phiên âm (bấm xem, lưu cần sửa / xem lại) */
+function lkAm(lang, word) { let h = $('#lkAm'); if (!h) { h = document.createElement('span'); h.id = 'lkAm'; $('#lkPy').after(h); } h.innerHTML = am.icon(lang, word); }
+
 function renderZh() {
   const { cands, sel } = cur, c = cands[sel];
   const ents = c.entries.slice(0, 4);
@@ -106,6 +110,7 @@ function renderZh() {
   $('#lkBody').innerHTML = ents.map(e => `<div class="lkent"><b>${esc(dict.pinyinMarks(e[2]))}</b>${e[1] !== e[0] ? ` <span class="dim" lang="zh-CN">(${esc(e[1])})</span>` : ''}
     <ol>${dict.glosses(e[3]).slice(0, 6).map(g => `<li>${esc(g)}</li>`).join('')}</ol></div>`).join('') + (c.entries.length > 4 ? `<div class="dim">… +${c.entries.length - 4}</div>` : '');
   $('#lkMean').value = meaning(ents[0]);
+  lkAm('zh', c.word);
   $('#lkSrc').textContent = SRC_ZH;
 }
 
@@ -119,6 +124,7 @@ function renderWk() {
     $('#lkWord').textContent = cur.shown || '';
     $('#lkPy').textContent = '';
     $('#lkMean').value = '';
+    lkAm(lang, '');
     $('#lkBody').innerHTML = `<div class="dim">${cur.loading ? 'Đang tra…' : cur.fail ? 'Không tra được: từ này chưa có trong máy và đang không có mạng.' : 'Không có mục từ này trong Wiktionary. Thử chạm vào chữ khác trong từ.'}</div>`;
     return;
   }
@@ -127,6 +133,7 @@ function renderWk() {
   $('#lkPy').textContent = e.pron;
   $('#lkBody').innerHTML = e.sections.map(s => `<div class="lkent">${s.pos ? `<b>${esc(s.pos)}</b>` : ''}<ol>${s.defs.slice(0, 6).map(g => `<li>${esc(g)}</li>`).join('')}</ol></div>`).join('');
   $('#lkMean').value = w.meaning;
+  lkAm(lang, e.word);
 }
 
 const renderPop = () => { if (cur.wk) renderWk(); else renderZh(); paintHanzii(); paintDeck(); showVi(); };

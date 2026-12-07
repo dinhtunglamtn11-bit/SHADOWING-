@@ -2637,5 +2637,12 @@ export default {
   "Deleted {1:word|words}, {2:card|cards}, {3} Writing entries": "已删除 {1} 个词、{2} 张卡片、{3} 条书写条目",
   "Cleaned {1:card|cards}": "已清理 {1} 张卡片",
   "Cleaned {1} Writing entries": "已清理 {1} 条书写条目",
-  "Cleaned {1:card|cards}, {2} Writing entries": "已清理 {1} 张卡片、{2} 条书写条目"
+  "Cleaned {1:card|cards}, {2} Writing entries": "已清理 {1} 张卡片、{2} 条书写条目",
+  "Meanings elsewhere": "其他地方的释义",
+  "Needs fixing": "需要修改",
+  "Save to review later": "保存以便稍后复习",
+  "meaning per place": "各处释义",
+  "A word with different meanings in different places shows only its first meaning when you study, read or take a test, with a small box beside it.": "一个词在不同地方有不同释义时，学习、阅读和测验只显示第一个释义，旁边有一个小方框。",
+  "Tap the small box to see the word's meaning in other places (Word bank by category, Card deck, Writing). The panel has two buttons: the exclamation mark flags a wrong meaning to fix, the star saves it to review later. After studying, open the Word bank and tap the exclamation or star button in the filter row to see the saved words and fix them. The fix flag clears itself once you save an edit.": "点小方框可查看该词在其他地方的释义（按类别的词库、卡片、书写）。面板里有两个按钮：感叹号表示释义有误需要修改，星标表示保存以便复习。学完后进入词库，点筛选行里的感叹号或星标按钮即可查看已保存的词并修改。保存修改后，需修改标记会自动消失。",
+  "Word 会: HSK 1 means “to know how”, HSK 2 means “will”. Studying HSK 1 shows only “to know how”; tap the small box to see “will” too.": "词 会：HSK 1 的意思是“会（能做）”，HSK 2 的意思是“将会”。学 HSK 1 时只显示“会（能做）”，点小方框还能看到“将会”。"
 }

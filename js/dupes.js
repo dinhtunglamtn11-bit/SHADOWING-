@@ -11,6 +11,7 @@ import * as decks from './decks.js';
 import * as vp from './vpool.js';
 import * as wl from './wordlink.js';
 import * as wp from './wplace.js';
+import * as am from './altmean.js';
 import { fold, bestCard, mergeCards } from './cardadd.js';
 import { ask, undoBar } from './ask.js';
 
@@ -69,7 +70,7 @@ function applyMeaning(g, lang, chot) {
   chot = String(chot || '').trim(); if (!chot) return 0;
   const kho = g.items.find(v => v.src === 'w');
   const wid = kho ? kho.id : wl.ensure(lang, { word: g.word, meaning: chot });
-  if (kho && kho.meaning !== chot) store.put('wwords', wid, { meaning: chot });
+  if (kho && kho.meaning !== chot) store.put('wwords', wid, { meaning: chot, pm: am.pmPrune({ meaning: chot, pm: kho.d.pm }) });
   let n = 0;
   for (const v of g.items) {
     if (v.src === 'c') { const back = (v.d.back || []).map(s => (s === v.meaning ? chot : s)); store.put('cards', v.id, { back, wref: v.d.wref || wid }); n++; }
@@ -120,7 +121,17 @@ export async function openScanner() {
   d.addEventListener('click', async e => {
     const t = e.target;
     if (t === d || t.closest('[data-x]')) { d.close(); d.remove(); return; }
-    const mo = t.closest('[data-more]'); if (mo) { shown[mo.dataset.more] += PAGE; draw(); return; }
+    const mo = t.closest('[data-more]');
+    if (mo) { /* vẽ lại cả hộp nên phải nhớ vị trí cuộn và các ô đã chọn / đã gõ, rồi trả lại đúng chỗ */
+      const bd = d.querySelector('.bd'), top = bd ? bd.scrollTop : 0, radios = {}, chot = {};
+      d.querySelectorAll('input[type=radio]:checked').forEach(r => { radios[r.name] = r.value; });
+      d.querySelectorAll('.dup-row').forEach(r => { const c = r.querySelector('.dup-chot'); if (c) chot[r.dataset.k + '-' + r.dataset.i] = c.value; });
+      shown[mo.dataset.more] += PAGE; draw();
+      d.querySelectorAll('input[type=radio]').forEach(r => { if (radios[r.name] !== undefined) r.checked = r.value === radios[r.name]; });
+      d.querySelectorAll('.dup-row').forEach(r => { const c = r.querySelector('.dup-chot'); const v = chot[r.dataset.k + '-' + r.dataset.i]; if (c && v !== undefined) c.value = v; });
+      const nb = d.querySelector('.bd'); if (nb) nb.scrollTop = top;
+      return;
+    }
     if (t.closest('#dupAuto')) {
       if (!await ask(`Gộp ${R.card.length} nhóm thẻ, ${R.kho.length} nhóm từ trong Kho và chốt nghĩa cho ${R.mean.length} từ theo gợi ý? Bản bị bỏ vào Thùng rác 30 ngày.`)) return;
       let n = 0;

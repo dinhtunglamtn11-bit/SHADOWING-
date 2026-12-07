@@ -4,6 +4,7 @@
 //    🎬 Xem nét chạy lại cả chữ trong ô (chữ đó tối đa XEM điểm).
 //  - Viết xong mới chấm (gradeDrawing trong strokes.js): đúng thứ tự, đúng hướng, đúng vị trí từng nét; điểm câu = trung bình các chữ.
 // Nét người viết được lưu theo khung 109×109 (giống dữ liệu nét) nên vẽ lại ở cỡ ô nào cũng đúng.
+import * as am from './altmean.js';
 import { $, $$, esc, toast, langInfo } from './util.js';
 import * as store from './store.js';
 import * as tracker from './tracker.js';
@@ -70,7 +71,7 @@ export function mountWrite(host, o) {
   const { q, lang, st } = o, r = o.result, bcp = langInfo(lang).bcp;
   const text = textOf(q, lang), cells = cellsOf(text), chars = charsOf(text), N = chars.length;
   host.innerHTML = `<div class="qlabel">Viết chữ theo đúng thứ tự nét</div>
-    <div class="wmeaning">${esc(q.meaning)}</div>
+    <div class="wmeaning">${esc(am.mainMean({ meaning: q.meaning }) || q.meaning || '')}${am.icon(lang, text, am.mainMean({ meaning: q.meaning }))}</div>
     ${q.pron ? `<div class="dim wpron vnpron">${esc(q.pron)}</div>` : ''}
     <div class="wrow vnrow" lang="${bcp}"></div>
     ${r ? resultHtml() : `<div class="dim wnote vnnote">Viết ${N} chữ, mỗi ô một chữ. Gợi ý trừ ${HINT} điểm; xem nét thì chữ đó tối đa ${XEM} điểm.</div>
