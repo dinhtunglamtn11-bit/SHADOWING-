@@ -616,7 +616,7 @@ function shopDraw(h) {
 }
 async function toggleUse(id) {
   const it = K.byId[id]; if (!it || !own(id)) return;
-  if (it.deco) { P.deco = { ...(P.deco || {}), [it.deco]: P.deco?.[it.deco] === id ? '' : id }; P.decoT = Date.now(); save(); clearTimeout(pushT); pushP(); applyDeco(); sfx.play('unlock'); if (it.deco === 'skin') bus.emit('skin'); }
+  if (it.deco) { P.deco = { ...(P.deco || {}), [it.deco]: P.deco?.[it.deco] === id ? '' : id }; P.decoT = Date.now(); save(); clearTimeout(pushT); pushP(); store.flushPush(); applyDeco(); sfx.play('unlock'); if (it.deco === 'skin') bus.emit('skin'); }
   else {
     const lame = await import('./pass-lame.js'), slot = lame.slotOf(it); if (!slot) return;
     const eq = getEq(); if (eq[slot] === id) delete eq[slot]; else eq[slot] = id; setEq(eq); sfx.play('unlock');
@@ -650,8 +650,8 @@ function openCard(id) {
 }
 function buy(id) {
   const it = K.byId[id]; const price = curPrice(it); if (isTitle(id) || own(id) || balance() < price) return;
-  if (price !== priceOf(it)) (P.paid ||= {})[id] = price; P.own.push(id); { const w = weekNow(); if (!w.claimed && it.cc === w.cc) w.n++; } save(); $('#passDlg').close(); toast(t(`Đã mua: ${name(it)} ✓`, `Bought: ${name(it)} ✓`), 2200);
-  if (it.deco && !P.deco?.[it.deco]) { P.deco = { ...(P.deco || {}), [it.deco]: id }; P.decoT = Date.now(); save(); if (it.deco === 'skin') bus.emit('skin'); } // món trang trí mới mua dùng luôn nếu ô đó đang trống
+  if (price !== priceOf(it)) (P.paid ||= {})[id] = price; P.own.push(id); { const w = weekNow(); if (!w.claimed && it.cc === w.cc) w.n++; } save(); clearTimeout(pushT); pushP(); store.flushPush(); $('#passDlg').close(); toast(t(`Đã mua: ${name(it)} ✓`, `Bought: ${name(it)} ✓`), 2200);
+  if (it.deco && !P.deco?.[it.deco]) { P.deco = { ...(P.deco || {}), [it.deco]: id }; P.decoT = Date.now(); save(); clearTimeout(pushT); pushP(); store.flushPush(); if (it.deco === 'skin') bus.emit('skin'); } // món trang trí mới mua dùng luôn nếu ô đó đang trống
   burst(decoOf('fx')?.val); bus.emit('lamefx', 'buy'); checkRanks(); checkTitles();
   const sub = it.shop || it.flag ? [] : K.items.filter(i => i.cc === it.cc && i.sub === it.sub), grp = it.shop || it.flag ? [] : K.items.filter(i => i.cc === it.cc && i.gr === it.gr && !i.flag);
   const done = it.shop || it.flag ? [] : [sub.every(i => own(i.id)) && kk(it.cc, 's:' + it.sub), grp.every(i => own(i.id)) && kk(it.cc, 'g' + it.gr)].filter(Boolean).filter(k => !P.seen.includes(k));
@@ -796,11 +796,11 @@ export function init() {
     if (b.id === 'rvContGo') { const v = lastVideo(); if (v) import('./player.js').then(m => m.openItem(v.id)); }
     else if (b.id === 'rvContLib') bus.emit('nav', 'library');
   });
-  bus.on('flush', () => { clearTimeout(pushT); clearTimeout(habPushT); if (dirty) pushP(); if (hdirty) hpush(); }); // trước khi sao lưu: đẩy nốt dữ liệu còn chờ vào kho
+  bus.on('flush', () => { clearTimeout(pushT); clearTimeout(habPushT); if (dirty) pushP(); if (hdirty) hpush(); store.flushPush(); }); // trước khi sao lưu: đẩy nốt dữ liệu còn chờ vào kho
   bus.on('passRemote', r => { pull(r); catchUp(r); }); // bản trên mạng vừa về: gộp rồi đẩy lại phần máy này đang có thêm
   bus.on('store', c => { if (c === 'prefs' || c === '*') { pull(); catchUp(); }if (active && K && (c === 'days' || c === '*')) draw(); });
   // đóng app hay chuyển sang app khác: đẩy ngay phần xu còn đang chờ (trước đây đóng sớm là máy kia không nhận được)
-  const flushNow = () => { clearTimeout(pushT); clearTimeout(lazyT); lazyT = 0; if (dirty) pushP(); };
+  const flushNow = () => { clearTimeout(pushT); clearTimeout(lazyT); lazyT = 0; if (dirty) pushP(); store.flushPush(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) flushNow(); });
   addEventListener('pagehide', flushNow);
   setTimeout(() => { pull(); catchUp(); }, 4000);
@@ -859,7 +859,7 @@ export function shopAt(sub) { // mở thẳng một ngăn của cửa hàng tran
 }
 export const skinOwned = () => P.own.filter(id => id.startsWith('sh-sk-')); // giao diện app đã mua
 export const skinCur = () => P.deco?.skin || '';
-export function skinSet(id) { P.deco = { ...(P.deco || {}), skin: id }; P.decoT = Date.now(); save(); clearTimeout(pushT); pushP(); bus.emit('skin'); } /* đẩy lên mạng ngay, không đợi 2 giây: đổi giao diện rồi tắt app liền thì máy kia vẫn nhận */
+export function skinSet(id) { P.deco = { ...(P.deco || {}), skin: id }; P.decoT = Date.now(); save(); clearTimeout(pushT); pushP(); store.flushPush(); bus.emit('skin'); } /* đẩy lên mạng ngay, không đợi 2 giây: đổi giao diện rồi tắt app liền thì máy kia vẫn nhận */
 export const getEq = () => ({ ...(P.eq || {}) });
 export function setEq(eq) { P.eq = { ...eq }; P.eqT = Date.now(); checkStamps(); save(); bus.emit('lame'); }
 

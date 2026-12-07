@@ -131,15 +131,58 @@ export function mergeMap(older = {}, newer = {}) {
 }
 
 // merge = true: chỉ cập nhật các trường đã đổi. Trước khi bộ sưu tập đồng bộ xong lần đầu thì luôn gửi cả tài liệu.
+/* Gộp lần ghi: gói miễn phí của Firebase chỉ cho 20.000 lần GHI mỗi ngày (cho cả mọi máy). Trước đây mỗi lần bấm, mỗi câu trả lời, mỗi 15 giây học là một lần ghi.
+   Nay các lần ghi cùng một tài liệu được gộp lại, tối đa mỗi tài liệu một lần ghi sau mỗi WINDOW giây (nhớ vị trí xem, số liệu học trong ngày, tiến độ…).
+   Ẩn app / đóng trang / bấm Đồng bộ ngay thì ghi liền. Ghi thất bại (hết hạn mức, mất mạng) thì giữ lại và thử lại sau vài phút, không bỏ mất. */
+/* Đếm lượt ghi / đọc của MÁY NÀY trong "ngày Firebase" (đổi ngày lúc nửa đêm giờ Thái Bình Dương = 15:00 giờ Việt Nam), để biết cái gì đang ngốn hạn mức miễn phí */
+const dayKey = () => new Date(Date.now() - 8 * 3600e3).toISOString().slice(0, 10);
+let fbu = (() => { try { const o = JSON.parse(localStorage.getItem('fbuse') || 'null'); if (o?.d === dayKey()) return o; } catch {} return { d: dayKey(), w: {}, r: {} }; })();
+let usageT = 0;
+function use(kind, c, n = 1) {
+  if (fbu.d !== dayKey()) fbu = { d: dayKey(), w: {}, r: {} };
+  fbu[kind][c] = (fbu[kind][c] || 0) + n;
+  if (!usageT) usageT = setTimeout(() => { usageT = 0; try { localStorage.setItem('fbuse', JSON.stringify(fbu)); } catch {} }, 3000);
+}
+export function usageToday() {
+  if (fbu.d !== dayKey()) fbu = { d: dayKey(), w: {}, r: {} };
+  const sum = o => Object.values(o).reduce((a, b) => a + b, 0), top = o => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([c, n]) => `${c} ${n}`).join(', ');
+  return { w: sum(fbu.w), r: sum(fbu.r), topW: top(fbu.w), topR: top(fbu.r) };
+}
+
+const WINDOW = 60000, RETRY = 5 * 60000;
+const queue = new Map(); let queueT = 0;
+function send(c, id, body, merge) {
+  use('w', c);
+  const { F, db, user } = sync, me = sync, ref = F.doc(db, 'users', user.uid, c, id);
+  me.pending = (me.pending || 0) + 1;
+  (merge && sync.ready.has(c) ? F.setDoc(ref, body, { merge: true }) : F.setDoc(ref, merge ? { ...(mem[c].get(id) || {}), ...body } : body))
+    .then(() => { me.pending--; clearError(); if (sync === me && !me.pending) statusCb('✓ đã đồng bộ'); }) /* ghi được tức là hết lỗi */ // setDoc chỉ xong khi máy chủ đã nhận: chữ ✓ chỉ hiện khi thật sự đã lên mạng
+    .catch(e => {
+      me.pending--; noteErr(c, e);
+      if (sync === me && ['resource-exhausted', 'unavailable', 'deadline-exceeded', 'aborted'].includes(e?.code)) { // giữ lại để thử lại, trường mới hơn đang chờ thì không bị đè
+        const k = c + '/' + id, w = queue.get(k); queue.set(k, { c, id, body: { ...body, ...(w ? w.body : {}) } });
+        clearTimeout(queueT); queueT = setTimeout(flushPush, RETRY);
+      }
+    });
+}
+export function flushPush() {
+  clearTimeout(queueT); queueT = 0;
+  if (!sync) { queue.clear(); return; }
+  const items = [...queue.values()]; queue.clear();
+  for (const e of items) send(e.c, e.id, e.body, true);
+}
 function push(c, id, data, merge = false) {
   if (!sync) return;
-  const { F, db, user } = sync;
-  const ref = F.doc(db, 'users', user.uid, c, id), body = JSON.parse(JSON.stringify(data));
-  const me = sync; me.pending = (me.pending || 0) + 1;
-  (merge && sync.ready.has(c) ? F.setDoc(ref, body, { merge: true }) : F.setDoc(ref, merge ? { ...(mem[c].get(id) || {}), ...body } : body))
-    .then(() => { me.pending--; if (sync === me && !me.pending && !errs.last) statusCb('✓ đã đồng bộ'); }) // setDoc chỉ xong khi máy chủ đã nhận: chữ ✓ chỉ hiện khi thật sự đã lên mạng
-    .catch(e => { me.pending--; noteErr(c, e); });
+  const body = JSON.parse(JSON.stringify(data));
+  if (!merge) { queue.delete(c + '/' + id); send(c, id, body, false); return; } // gửi cả tài liệu: gửi ngay
+  const k = c + '/' + id, w = queue.get(k);
+  queue.set(k, { c, id, body: { ...(w ? w.body : {}), ...body } });
+  if (!queueT) queueT = setTimeout(flushPush, WINDOW);
 }
+const flushLater = () => Promise.resolve().then(flushPush); // chạy sau khi các nơi khác kịp ghi phần của họ trong cùng sự kiện
+addEventListener('pagehide', flushLater);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushLater(); });
+bus.on('flush', flushLater);
 
 // Lỗi đồng bộ gần nhất (để hiện đúng nguyên nhân, không báo chung chung)
 const errs = { last: '', code: '', col: '', at: 0 };
@@ -171,7 +214,7 @@ export async function diagnose(cols = ['topics', 'topiclogs', 'wwords', 'cards',
       const col = F.collection(db, 'users', user.uid, c);
       row.cloud = (await F.getCountFromServer(col)).data().count;
       if (row.cloud !== row.local) {
-        const snap = await F.getDocs(col); let down = 0, up = 0; const seen = new Set();
+        const snap = await F.getDocs(col); use('r', c, snap.docs.length); let down = 0, up = 0; const seen = new Set();
         for (const d of snap.docs) {
           const id = d.id, r = d.data(), l = mem[c].get(id); seen.add(id);
           if (c === 'prefs') { bus.emit('prefRemote', id, r); if (id === 'passport') bus.emit('passRemote', r); }
@@ -199,7 +242,7 @@ export function resync() {
 }
 
 export function setUser(user, fb) {
-  if (sync) { sync.unsubs.forEach(f => f()); sync = null; }
+  if (sync) { flushPush(); sync.unsubs.forEach(f => f()); sync = null; }
   if (!user || !fb) { statusCb(''); return; }
   const { F, db } = fb;
   sync = { F, db, user, unsubs: [], ready: new Set(), pending: 0 }; clearError();
@@ -214,6 +257,7 @@ export function setUser(user, fb) {
       let changed = false;
       snap.docChanges().forEach(ch => {
         if (ch.type === 'removed') return;
+        if (!snap.metadata.fromCache && !ch.doc.metadata?.hasPendingWrites) use('r', c); // một lần đọc tính tiền: tài liệu máy chủ gửi về (không tính bản của chính mình vừa ghi)
         const id = ch.doc.id, r = ch.doc.data();
         remote.set(id, r.u || 0);
         const l = mem[c].get(id), f = c === 'prefs' && MERGE_MAP[id];

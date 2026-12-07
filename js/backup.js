@@ -129,12 +129,15 @@ export function init() {
     $('#simpOnly').checked = !!prefs.simpOnly;
     const d = store.dump(), pp = store.get('prefs', 'passport');
     $('#dataInfo').textContent = 'Trong máy này: ' + summary(d) + (pp ? ` · Passport: ${(pp.own || []).length} thẻ` : '') + ` · Chủ đề: ${(d.topics || []).filter(t => !t.deleted).length} · Tài khoản đồng bộ: ${store.account() || 'chưa đăng nhập'}`;
-    $('#syncNowInfo').textContent = '';
+    $('#syncNowInfo').style.whiteSpace = 'pre-line'; $('#syncNowInfo').textContent = usageLine();
     const u = await store.usage();
     $('#dataUsage').textContent = u ? `Bộ nhớ app đang dùng ${fmtMB(u.used)} (gồm video/PDF/âm thanh đã lưu trong máy này).` : '';
     $('#dataDlg').showModal();
   };
   $('#dataClose').onclick = () => $('#dataDlg').close();
+  const usageLine = () => { const u = store.usageToday(); return `Hôm nay (tính từ 15:00, chỉ máy này): ghi ${u.w} / 20.000 · đọc ${u.r} / 50.000` + (u.w + u.r ? `
+Ghi nhiều nhất: ${u.topW || "-"}
+Đọc nhiều nhất: ${u.topR || "-"}` : ''); };
   $('#syncNow').onclick = () => {
     const info = $('#syncNowInfo');
     if (!store.resync()) { info.textContent = 'Chưa đăng nhập: bấm “Đăng nhập” ở thanh trên cùng trước.'; return; }
@@ -142,7 +145,7 @@ export function init() {
     const NM = { topics: 'chủ đề', topiclogs: 'nhật ký chủ đề', wwords: 'từ trong Kho', cards: 'thẻ', folders: 'thư mục', items: 'bài học', prefs: 'cài đặt / Passport' };
     setTimeout(async () => {
       const rows = await store.diagnose().catch(() => null), er = store.lastError();
-      if (rows) info.textContent = rows.map(r => `${NM[r.c] || r.c}: máy này ${r.local} · trên mạng ${r.cloud}${r.fixed ? ' → ' + r.fixed : ''}`).join('\n') + (er ? `\n⚠ Lỗi: ${er.last}` : '\n✓ Không có lỗi'); else info.textContent = '⚠ Không kiểm tra được' + (er ? ': ' + er.last : '');
+      if (rows) info.textContent = rows.map(r => `${NM[r.c] || r.c}: máy này ${r.local} · trên mạng ${r.cloud}${r.fixed ? ' → ' + r.fixed : ''}`).join('\n') + (er ? `\n⚠ Lỗi: ${er.last}` : '\n✓ Không có lỗi') + '\n' + usageLine(); else info.textContent = '⚠ Không kiểm tra được' + (er ? ': ' + er.last : '');
     }, 3000);
     setTimeout(() => { const pp = store.get('prefs', 'passport'); const dd = store.dump(); $('#dataInfo').textContent = 'Trong máy này: ' + summary(dd) + (pp ? ` · Passport: ${(pp.own || []).length} thẻ` : '') + ` · Chủ đề: ${(dd.topics || []).filter(t => !t.deleted).length} · Tài khoản đồng bộ: ${store.account() || 'chưa đăng nhập'}`; }, 9000);
   };
