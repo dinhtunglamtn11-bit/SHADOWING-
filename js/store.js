@@ -158,6 +158,7 @@ export function setUser(user, fb) {
         const id = ch.doc.id, r = ch.doc.data();
         remote.set(id, r.u || 0);
         const l = mem[c].get(id), f = c === 'prefs' && MERGE_MAP[id];
+        if (c === 'prefs') bus.emit('prefRemote', id, r); /* mọi tài liệu cài đặt: cho từng mục tự gộp bản trên mạng (kể cả khi bản máy này mới hơn) */
         if (c === 'prefs' && id === 'passport') bus.emit('passRemote', r); /* xu / thẻ đã mua: gộp bản trên mạng vào máy này bất kể bản nào mới hơn (đồng hồ hai máy lệch nhau không được làm mất thẻ vừa mua) */
         if (f && l && r[f] && l[f]) { // thư mục thẻ / màu, biểu tượng, khóa học, ghim: gộp hai bản theo từng mục, để thay đổi làm trên máy này lúc chưa đồng bộ không bị bản trên mạng đè mất
           const rNew = (r.u || 0) > (l.u || 0), win = rNew ? r : l, map = mergeMap(rNew ? l[f] : r[f], win[f]);

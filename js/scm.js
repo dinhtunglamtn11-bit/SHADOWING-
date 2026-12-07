@@ -32,13 +32,15 @@ let DOC = load();
 function load() { try { const o = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (o) return { runs: o.runs || {}, best: o.best || {}, speed: o.speed || 'real', all: !!o.all, ev: o.ev !== false, t: o.t || 0 }; } catch { /* bỏ qua */ } return { runs: {}, best: {}, speed: 'real', all: false, ev: true, t: 0 }; }
 function save() { DOC.t = Date.now(); dirty = true; try { localStorage.setItem(SKEY, JSON.stringify(DOC)); } catch { /* bỏ qua */ } clearTimeout(saveT); saveT = setTimeout(push, 1500); }
 function push() { dirty = false; store.put('prefs', 'scm', { ...DOC }); }
-function pull() { // gộp với máy khác: mỗi case lấy lượt chơi mới hơn; sao lấy số cao hơn
-  const r = store.get('prefs', 'scm'); if (!r) return; let ch = false;
+function pull(rIn) { // gộp với máy khác: mỗi case lấy lượt chơi mới hơn; sao lấy số cao hơn
+  const r = rIn || store.get('prefs', 'scm'); if (!r) return false; let ch = false;
   for (const [c, run] of Object.entries(r.runs || {})) { const m = DOC.runs[c]; if (!m || (run.t || 0) > (m.t || 0)) { DOC.runs[c] = run; ch = true; } }
   for (const [c, n] of Object.entries(r.best || {})) if (n > (DOC.best[c] || 0)) { DOC.best[c] = n; ch = true; }
   if ((r.t || 0) > (DOC.t || 0) && r.speed) { DOC.speed = r.speed; DOC.all = !!r.all; DOC.ev = r.ev !== false; }
   if (ch) { try { localStorage.setItem(SKEY, JSON.stringify(DOC)); } catch { /* bỏ qua */ } }
+  return ch;
 }
+bus.on('prefRemote', (id, r) => { if (id === 'scm' && pull(r)) { dirty = true; clearTimeout(saveT); saveT = setTimeout(push, 1500); } }); // bản trên mạng về: gộp rồi đẩy lại bản hợp
 export const coins = () => Object.entries(DOC.best).reduce((n, [c, s]) => n + reward(c, s), 0); // xu thưởng từ sao (Passport cộng vào số xu)
 
 // ---------- dữ liệu case ----------

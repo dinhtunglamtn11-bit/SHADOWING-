@@ -51,7 +51,16 @@ function pushP() { dirty = false; store.put('prefs', 'passport', { ...P }); }
 function catchUp(rIn) {
   if (!P.since) return;
   const r = rIn || store.get('prefs', 'passport');
-  if (!r || Object.keys(P.tt || {}).some(k => !(r.tt || {})[k]) || (P.hw || 0) > (r.hw || 0) || (P.extra || 0) > (r.extra || 0) || (P.decoT || 0) > (r.decoT || 0) || P.own.some(id => !(r.own || []).includes(id))) { if (!dirty) save(); }
+  if (!r || ['own', 'seen', 'tt', 'paid', 'stamps', 'rk', 'qz', 'wk', 'tea'].some(k => hasMore(P[k], r[k])) || (P.hw || 0) > (r.hw || 0) || (P.extra || 0) > (r.extra || 0) || (P.decoT || 0) > (r.decoT || 0) || (P.eqT || 0) > (r.eqT || 0)) { if (!dirty) save(); }
+}
+// a có phần nào mà b chưa có không (số lớn hơn, phần tử mảng chưa có, khóa chưa có)? Dùng để biết máy này có gì cần đẩy lên không
+function hasMore(a, b) {
+  if (a == null || a === '') return false;
+  if (b == null) return typeof a === 'object' ? Object.keys(a).length > 0 : a !== 0 && a !== false;
+  if (typeof a === 'number') return typeof b !== 'number' || a > b;
+  if (Array.isArray(a)) return !Array.isArray(b) || a.some(x => !b.some(y => JSON.stringify(y) === JSON.stringify(x)));
+  if (typeof a === 'object') return typeof b !== 'object' || Object.keys(a).some(k => hasMore(a[k], b[k]));
+  return false;
 }
 function pull(rIn) { // gộp với bản từ máy khác: thẻ đã mua lấy hợp, xu cao nhất lấy số lớn hơn
   if (hpull() && active && K) draw();

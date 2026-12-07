@@ -131,8 +131,8 @@ function pushNow() {
   store.put('prefs', 'pylab', { cov, stats, prog });
 }
 bus.on('flush', () => { clearTimeout(pushT); if (pdirty) pushNow(); }); // trước khi sao lưu
-function pullRemote(adoptProg) {
-  const r = store.get('prefs', 'pylab'); if (!r) return;
+function pullRemote(adoptProg, rIn) {
+  const r = rIn || store.get('prefs', 'pylab'); if (!r) return false;
   let ch = false;
   for (const [k, rc] of Object.entries(r.cov || {})) {
     const c = cov[k] ||= { d: [], t: 0 }, have = new Set(c.d);
@@ -149,7 +149,9 @@ function pullRemote(adoptProg) {
     let mine = 0; try { mine = JSON.parse(localStorage.getItem(PKEY) || 'null')?.pt || 0; } catch { /* bỏ qua */ }
     if (r.prog.pt > mine) { try { localStorage.setItem(PKEY, JSON.stringify(r.prog)); } catch { /* bỏ qua */ } }
   }
+  return ch;
 }
+bus.on('prefRemote', (id, r) => { if (id === 'pylab' && pullRemote(false, r)) pushSoon(); }); // bản trên mạng về: gộp rồi đẩy lại bản hợp
 bus.on('store', c => { if (c === 'prefs' || c === '*') { pullRemote(false); if (box) refreshHead(); } });
 const inSet = it => S.set === 0 || it.set === S.set; // Bộ 1 / Bộ 2 / cả hai
 const modeItems = () => S.mode === 'rad' ? RADS.filter(r => inRG(r, S.rg)) : ITEMS.filter(it => inSet(it) && (S.lv === 0 || it.lv === S.lv) && inGroup(it, S.grp) && (S.mode !== 'disc' || it.lv === 2 || (it.lv === 1 && split(it.sy[0]).i))); // phân biệt: bỏ chữ không có thanh mẫu, bỏ câu dài

@@ -77,8 +77,8 @@ const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } 
 const save = () => { saveLocal(); pdirty = true; clearTimeout(pushT); pushT = setTimeout(pushNow, 2500); };
 function pushNow() { pdirty = false; store.put('prefs', 'jalab', { c: D.c, s: D.s }); }
 bus.on('flush', () => { clearTimeout(pushT); if (pdirty) pushNow(); });
-function pull() {
-  const r = store.get('prefs', 'jalab'); if (!r) return false;
+function pull(rIn) {
+  const r = rIn || store.get('prefs', 'jalab'); if (!r) return false;
   let ch = false;
   for (const [k, arr] of Object.entries(r.c || {})) { const have = new Set(D.c[k] ||= []); for (const h of arr) if (!have.has(h)) { D.c[k].push(h); ch = true; } }
   for (const [k, v] of Object.entries(r.s || {})) { const s = D.s[k] ||= [0, 0]; if (v[0] > s[0]) { s[0] = v[0]; ch = true; } if (v[1] > s[1]) { s[1] = v[1]; ch = true; } }
@@ -711,6 +711,7 @@ export function render(el, opts = {}) {
   if (V.mode !== 'pron' && drills() && (!T || !M || M.key !== mainKey())) nextMain(); else draw();
 }
 export function leave() { stopRec(true); try { speechSynthesis.cancel(); } catch { /* bỏ qua */ } }
+bus.on('prefRemote', (id, r) => { if (id === 'jalab' && pull(r)) { pdirty = true; clearTimeout(pushT); pushT = setTimeout(pushNow, 2500); } }); // bản trên mạng về: gộp rồi đẩy lại bản hợp, để phần của máy kia không bị mất khi bản máy này ghi đè
 bus.on('store', c => { if ((c === 'prefs' || c === '*') && pull() && box?.isConnected && V.mode === 'pron' && V.view !== 'run') draw(); });
 bus.on('show', v => { if (v !== 'library') leave(); });
 bus.on('lang', () => { if (getLang() !== 'ja') leave(); });
