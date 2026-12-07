@@ -587,7 +587,11 @@ function applyDeco() { if (!root) return; for (const [k, kind] of [['th', 'theme
 function titleChip() { const it = decoOf('title'), d = it && TITLES[it.id]; return d ? `<span class="pp-title">🏷️ ${esc(t(d.vi, d.en))}</span>` : ''; }
 function burst(kind) { // hiệu ứng khi mua: emoji bay lên từ dưới màn hình
   const set = FXE[kind]; if (!set) return;
-  for (let i = 0; i < 18; i++) { const e = document.createElement('span'); e.className = 'ppfx'; e.textContent = set[i % set.length]; e.style.left = (8 + Math.random() * 84) + 'vw'; e.style.animationDelay = (Math.random() * 0.5) + 's'; e.style.fontSize = (18 + Math.random() * 20) + 'px'; document.body.append(e); setTimeout(() => e.remove(), 3000); }
+  /* tạo một lần bằng fragment, chờ khung hình kế để không tranh việc với lúc vẽ lại màn; mỗi chữ tự gỡ khi chạy xong */
+  const fr = document.createDocumentFragment();
+  for (let i = 0; i < 18; i++) { const e = document.createElement('span'); e.className = 'ppfx'; e.textContent = set[i % set.length]; e.style.left = (8 + Math.random() * 84) + 'vw'; e.style.animationDelay = (Math.random() * 0.3) + 's'; e.style.fontSize = (18 + Math.random() * 20) + 'px'; e.addEventListener('animationend', () => e.remove(), { once: true }); fr.append(e); }
+  requestAnimationFrame(() => document.body.append(fr));
+  setTimeout(() => document.querySelectorAll('.ppfx').forEach(e => e.remove()), 3500); /* phòng khi trình duyệt không báo animationend */
 }
 function openShop() { S.lv = 'shop'; S.quiz = null; ensure('sh').then(() => { draw(); window.scrollTo(0, 0); }); }
 function shopDraw(h) {
