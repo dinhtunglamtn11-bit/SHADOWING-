@@ -2250,6 +2250,7 @@ export default {
   "Tắt nhạc": "Music off",
   "Quay lại đúng bài đang nghe": "Resume the song you were on",
   "Mờ dần khi đổi nhạc": "Fade when music changes",
+  "Nhạc nhỏ rồi to lại khi vào mục học / ôn / bài tập": "Music dips then returns when you open a study / review / exercise screen",
   "Phát liên tục ở mọi mục (Passport, Thư viện, Ôn tập, SCM, Nhiệm vụ…), kể cả ở Thế giới khi bạn chưa bấm đọc toàn màn hình.": "Plays everywhere (Passport, Library, Review, SCM, Quests…), including World until you tap full-screen reading.",
   "Phát khi bạn bấm 📺 Đọc toàn màn hình ở Article, Flash, Focus hoặc Keyword; thoát toàn màn hình thì quay lại nhạc nền (đổi cách chuyển ở phía trên).": "Plays when you tap 📺 Full-screen reading in Article, Flash, Focus or Keyword; leave full screen and background music returns (change when it switches above).",
   "Phát khi bạn bấm 📺 đọc toàn màn hình ở Story (đọc sách); thoát ra thì quay lại nhạc nền.": "Plays when you tap 📺 full-screen reading in Story (books); leave and background music returns.",

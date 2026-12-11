@@ -48,6 +48,7 @@ function setTab(t) {
   tab = t;
   paintTabs();
   render();
+  bus.emit('duck'); // đổi tab trong Ôn tập (sau khi vẽ, để music.js biết tab có nhạc riêng như JETLAG hay không)
 }
 
 function render() {
@@ -102,6 +103,7 @@ function renderHome() {
 function start(pickCards) {
   const q = (Array.isArray(pickCards) ? pickCards : cards.dueList(getLang(), prefs.newPerDay || 10, dueFilter())).map(c => c.id);
   if (!q.length) return renderHome();
+  bus.emit('duck'); // vào phiên ôn thẻ: nhạc nền nhường chỗ một chút (music.js)
   session = { queue: q, total: q.length, done: 0, flipped: false, listen: !!prefs.cardListen };
   renderSession();
 }

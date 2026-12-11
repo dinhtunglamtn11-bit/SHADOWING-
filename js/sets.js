@@ -496,6 +496,7 @@ function run(ids, title, picked, vf = [], V = null) {
   const g = gather(ids, vf, V), { sets, rnd } = g, order = [...picked];
   let qs = g.qs.filter(q => picked.has(kindOfQ(q)));
   if ((!sets.length && !g.V.length) || !qs.length) { toast('Không có câu thuộc dạng đã chọn'); goBack(); return; }
+  bus.emit('duck'); // vào bài tập: nhạc nền nhường chỗ một chút (music.js)
   const lang = sets[0]?.lang || getLang();
   if (runOpts.order !== 'file') qs = shuffleQs(qs, rnd); // câu cùng đoạn văn / hội thoại vẫn đi liền nhau
   if (runOpts.count > 0) qs = qs.slice(0, runOpts.count);

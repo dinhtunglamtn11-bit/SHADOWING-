@@ -4,7 +4,7 @@
 //  - Điền từ (chọn): câu bị khuyết một từ/chữ, chọn đáp án.
 //  - Điền từ (gõ): câu bị khuyết, tự gõ đáp án.
 // Câu làm sai tự vào sổ thẻ ôn.
-import { $, esc, toast, vnDate, getLang, langInfo, isStudying, autoFocus } from './util.js';
+import { $, esc, toast, vnDate, getLang, langInfo, isStudying, autoFocus, bus } from './util.js';
 import * as store from './store.js';
 import * as tracker from './tracker.js';
 import * as cards from './cards.js';
@@ -176,6 +176,7 @@ export async function renderFree(el) {
   draw();
 }
 async function startFree(reset = false) {
+  if (reset) bus.emit('duck'); // bắt đầu ván mới: nhạc nền nhường chỗ một chút (music.js); sang lượt câu kế tiếp thì không
   busy = true; box.innerHTML = '<div class="empty">Đang ra đề…</div>';
   const keep = !reset && state?.free ? { n: state.n, ok: state.ok } : { n: 0, ok: 0 };
   const g = await generate(getLang(), `free:${Date.now()}:${Math.random()}`);
@@ -187,6 +188,7 @@ async function startFree(reset = false) {
 }
 
 async function start() {
+  bus.emit('duck');
   busy = true; box.innerHTML = '<div class="empty">Đang ra đề…</div>';
   key = keyOf();
   const g = await generate(getLang(), key);
