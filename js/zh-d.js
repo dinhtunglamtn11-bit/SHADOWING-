@@ -2657,6 +2657,7 @@ export default {
   "Bricks you have": "现有的砖",
   "Airport sounds": "机场音效",
   "Surrounding sounds": "环境音",
+  "Effects volume": "音效音量",
   "Day / night": "白天 / 夜晚",
   "Couldn't open the airport: check your connection and try again": "无法打开机场：请检查网络后重试",
   "Open a video, then use 🎙 Speaking or ⌨ Dictation": "打开一个视频，然后用 🎙 口语练习或 ⌨ 听写",

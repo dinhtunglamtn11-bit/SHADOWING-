@@ -16,7 +16,7 @@ import * as A6 from './art6.js';
 import * as ap from '../ap.js';
 import * as X from './extra.js';
 import * as M from './map.js';
-import { S, setOff, ambient, stop as stopSound } from './sound.js';
+import { S, setOff, setLevel, ambient, stop as stopSound } from './sound.js';
 import * as P from './plot.js';
 import { NAMES, RECAP, SAYS, CREW, CASE_TAGS, ITEMS, HELLO, BOOK_SAY, chatsFor } from './story.js';
 import { body, BODY_SIZE, portrait, icon, hasIcon } from './people.js';
@@ -150,6 +150,9 @@ function loadCss() {
   });
 }
 
+// âm lượng hiệu ứng: bấm 🎚 để đổi vòng quanh; mặc định ×1,5 vì nhạc nền hay át tiếng
+const FXV = [0.5, 1, 1.5, 2, 2.5];
+const fxLevel = d => (FXV.includes(d.fxv) ? d.fxv : 1.5);
 export async function open() {
   if (dlg) return;
   const bonus = endTrip() || settle(); // settle(): lượt đi học còn dở từ lần mở app trước
@@ -180,6 +183,7 @@ export async function open() {
       <button class="port-btn" data-a="map" title="Bản đồ cảng" aria-label="Bản đồ cảng">🗺</button>
       <button class="port-btn" data-a="bag" title="Va li kỷ vật" aria-label="Va li kỷ vật">🧳</button>
       <button class="port-btn" data-a="mute" title="Âm thanh trong cảng"></button>
+      <button class="port-btn" data-a="fxv" title="Âm lượng hiệu ứng" aria-label="Âm lượng hiệu ứng">🎚</button>
       <button class="port-btn" data-a="amb" title="Tiếng môi trường">🍃</button>
       <button class="port-btn" data-a="night" title="Ngày / đêm"></button>
     </div>
@@ -552,13 +556,13 @@ function refresh() {
   if (shiftNow?.fresh) { S.fanfare(); scene.float(240, 90, tr('Xong ca trực đêm: tháp có thêm một lá cờ'), 200); }
   $('.port-chap', dlg).textContent = ['Chương 1 · Đường băng cỏ', 'Chương 2 · Bầu trời đêm', 'Chương 3 · Phố sân bay', 'Chương 4 · Phi hành đoàn', 'Chương 5 · Kho báu', 'Chương 6 · Cảng quốc tế'][ch - 1];
   streakCache = streakDays();
-  setOff(d.mute); ambient(!!d.amb, view(), isNight());
+  setOff(d.mute); setLevel(fxLevel(d)); ambient(!!d.amb, view(), isNight());
   // nhạc nền theo chương đang xem (js/music.js đọc hai thuộc tính này)
   document.body.dataset.pch = view(); if (d.mute) document.body.dataset.pmute = '1'; else delete document.body.dataset.pmute;
   $('[data-v="bal"]', dlg).textContent = sum.balance;
   $('[data-v="today"]', dlg).textContent = sum.today + '/' + K.CAP;
   const set = (a, ic, on) => { const b = $(`[data-a="${a}"]`, dlg); b.textContent = ic; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
-  set('mute', d.mute ? '🔇' : '🔊', !d.mute); set('amb', '🍃', !!d.amb); set('night', d.night === 'day' ? '☀' : d.night === 'night' ? '🌙' : '🌓', !!d.night);
+  set('mute', d.mute ? '🔇' : '🔊', !d.mute); set('amb', '🍃', !!d.amb); set('fxv', '🎚×' + fxLevel(d), fxLevel(d) !== 1); set('night', d.night === 'day' ? '☀' : d.night === 'night' ? '🌙' : '🌓', !!d.night);
   const swap = (to, label) => (to >= 1 && to <= top(d) ? `<button class="port-tab port-swap" data-swap="${to}" title="Đổi chương">${label}</button>` : '');
   ui.tabs.innerHTML = swap(ch - 1, `‹ Chương ${ch - 1}`) + K.ALL.map((b, i) => (Math.floor(i / 4) !== ch - 1 ? '' : `<button class="port-tab ${ui.sel === b.id ? 'on' : ''} ${K.unlocked(d, i) ? '' : 'lock'}" data-b="${b.id}">${i % 4 ? '<span class="port-arrow">▸</span>' : ''}<span class="port-tn">${K.unlocked(d, i) ? '' : '🔒 '}${b.name}</span><small>${K.doneCount(d, b)}/6</small></button>`)).join('') + swap(ch + 1, `Chương ${ch + 1} ›`);
   scene.rebuild();
@@ -806,6 +810,7 @@ function onClick(e) {
   else if (a === 'shut') select(null);
   else if (a === 'mute') { save({ mute: !d.mute }); refresh(); }
   else if (a === 'amb') { save({ amb: !d.amb }); refresh(); }
+  else if (a === 'fxv') { const i = FXV.indexOf(fxLevel(d)); save({ fxv: FXV[(i + 1) % FXV.length] }); refresh(); setLevel(FXV[(i + 1) % FXV.length]); S.chime(); }
   else if (a === 'night') { save({ night: !d.night ? 'day' : d.night === 'day' ? 'night' : '' }); refresh(); }
   else if (a === 'crate') {
     const dv = delivery(); if (!dv) return;

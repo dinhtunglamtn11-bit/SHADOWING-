@@ -6,12 +6,14 @@ import { volOf } from '../prefs.js';
 let ac = null, wind = null, gain = null, off = false, bus = null, noiseBuf = null, amb = null, ambCh = 1, ambNight = false;
 const quiet = () => off || sfx.muted();
 const vol = () => volOf('fx');
+let lvl = 1; // hệ số riêng của cảng (nút 🎚): 0,5 đến 2,5 lần, chỉ nhân vào hiệu ứng
+export const setLevel = v => { lvl = Math.max(.1, Math.min(3, +v || 1)); };
 function audio() { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
 const out = () => bus || ac.destination;
 const can = () => !quiet() && !!vol();
 // đường bao: lên trong attack giây rồi tắt dần
 function env(g, s, d, v, attack) {
-  const peak = v * vol();
+  const peak = v * vol() * lvl;
   if (attack) { g.gain.setValueAtTime(.001, s); g.gain.linearRampToValueAtTime(peak, s + attack); } else g.gain.setValueAtTime(peak, s);
   g.gain.exponentialRampToValueAtTime(.001, s + d);
 }

@@ -2662,6 +2662,7 @@ export default {
   "Gạch đang có": "Bricks you have",
   "Âm thanh trong cảng": "Airport sounds",
   "Tiếng môi trường": "Surrounding sounds",
+  "Âm lượng hiệu ứng": "Effects volume",
   "Ngày / đêm": "Day / night",
   "Không mở được Cảng: kiểm tra mạng rồi thử lại": "Couldn't open the airport: check your connection and try again",
   "Mở một video rồi dùng 🎙 Luyện nói hoặc ⌨ Chép chính tả": "Open a video, then use 🎙 Speaking or ⌨ Dictation",
