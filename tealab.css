@@ -1,6 +1,6 @@
 /* TeaLab (Tiệm Trà của Lame): giao diện game. Màn dọc là chính (khung 390×844, nút ≥ 48 px); màn rộng hơn 900 px chuyển thành hai cột. */
 /* vào game: ẩn Passport / Thư viện / Ôn tập…, chọn ngôn ngữ và các nút phụ; giữ ← (back), âm thanh, cài đặt */
-body[data-view="tealab"] #nav, body[data-view="tealab"] #langs, body[data-view="tealab"] #btnTeaLab, body[data-view="tealab"] #btnTheme,
+body[data-view="tealab"] #nav, body[data-view="tealab"] #langs, body[data-view="tealab"] #btnTeaLab, body[data-view="tealab"] #btnPort, body[data-view="tealab"] #btnTheme,
 body[data-view="tealab"] #btnUser, body[data-view="tealab"] #sync, body[data-view="tealab"] #bkBar { display: none !important; }
 body[data-view="tealab"] #views { padding-bottom: 0; }
 #btnTeaLab { white-space: nowrap; background: #ff9a3c; color: #2d1f47; }

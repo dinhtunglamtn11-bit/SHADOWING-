@@ -130,6 +130,18 @@ export function mergeMap(older = {}, newer = {}) {
   return out;
 }
 
+// prefs/port (Cảng AVION): các bảng khóa theo ngày / mã. Gộp cả hai bản để máy này (ghi lúc mất mạng) không đè mất
+// công trình đã xây hay Gạch ở máy kia; các cài đặt đơn lẻ (tiếng, ngày / đêm) thì bản mới hơn thắng.
+export function mergePort(older = {}, newer = {}) {
+  const out = { ...older, ...newer };
+  for (const f of Object.keys(out)) { // mọi bảng (starts, built, seen, got, pz…) đều gộp theo khóa
+    if (!out[f] || typeof out[f] !== 'object') continue;
+    out[f] = { ...older[f], ...newer[f] };
+    if (f === 'hist') for (const [k, v] of Object.entries(older[f] || {})) if (v > out[f][k]) out[f][k] = v;
+  }
+  return out;
+}
+
 // merge = true: chỉ cập nhật các trường đã đổi. Trước khi bộ sưu tập đồng bộ xong lần đầu thì luôn gửi cả tài liệu.
 /* Gộp lần ghi: gói miễn phí của Firebase chỉ cho 20.000 lần GHI mỗi ngày (cho cả mọi máy). Trước đây mỗi lần bấm, mỗi câu trả lời, mỗi 15 giây học là một lần ghi.
    Nay các lần ghi cùng một tài liệu được gộp lại, tối đa mỗi tài liệu một lần ghi sau mỗi WINDOW giây (nhớ vị trí xem, số liệu học trong ngày, tiến độ…).
@@ -267,6 +279,13 @@ export function setUser(user, fb) {
           const rNew = (r.u || 0) > (l.u || 0), win = rNew ? r : l, map = mergeMap(rNew ? l[f] : r[f], win[f]);
           if ((r.u || 0) !== (l.u || 0) && !same(map, win[f])) {
             const m = { ...win, [f]: map, u: Math.max(r.u || 0, l.u || 0) + 1 };
+            mem[c].set(id, m); saveLocal(c, id, m); push(c, id, m); changed = true; return;
+          }
+        }
+        if (c === 'prefs' && (id === 'port' || id === 'ap') && l && (r.u || 0) !== (l.u || 0)) {
+          const rNew = (r.u || 0) > (l.u || 0), win = rNew ? r : l, m = mergePort(rNew ? l : r, win);
+          if (!same(m, win)) {
+            m.u = Math.max(r.u || 0, l.u || 0) + 1;
             mem[c].set(id, m); saveLocal(c, id, m); push(c, id, m); changed = true; return;
           }
         }

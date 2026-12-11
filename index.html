@@ -22,7 +22,7 @@
   try {
     var u = JSON.parse(localStorage.getItem('ui') || 'null');
     if (!u) u = { theme: localStorage.getItem('theme') === 'night' ? 'night' : 'day' };
-    var D = { pal: 'candy', px: '3', corner: 'notch', font: 'pixel', icons: 'pixel', bg: 'check', motion: 'on', hl: 'yellow', rd: 'default', lbl: 'on' };
+    var D = { pal: 'candy', px: '3', corner: 'notch', font: 'pixel', icons: 'pixel', bg: 'check', motion: 'on', hl: 'yellow', rd: 'default', lbl: 'on', port: 'on' };
     for (var k in D) d.dataset[k] = u[k] || D[k];
     var t = u.theme || 'day';
     if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
@@ -46,6 +46,7 @@
   <b class="logo gt">AVION</b>
   <div id="langs" class="chips"></div>
   <button id="btnTeaLab" class="btn" title="TeaLab: game quản lý tiệm trà (chỉ còn game, ẩn các mục khác)">🍵<span class="tlx"> TeaLab</span></button>
+  <button id="btnPort" class="btn" type="button" title="Cảng AVION" aria-label="Cảng AVION"><svg viewBox="0 0 16 16" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="#241f33" d="M6 0h4v5h1v1h1v1h2v1h1v1h1v4h-2v-1h-3v2h1v1h1v3h-4v-1h-2v1H3v-3h1v-1h1v-2H2v1H0V9h1V8h1V7h2V6h1V5h1z"/><path fill="#fff" d="M7 1h2v5h1v1h2v1h2v1h1v2h-1v-1h-3v-1H9v4h1v1h1v1H9v-1H7v1H5v-1h1v-1h1V9H6v1H3v1H1v-1h1V9h2V8h2V7h1z"/><path fill="#6fc3df" d="M7 3h2v2H7z"/></svg><span class="tlx"> AVION</span></button>
   <span class="grow"></span>
   <span id="sync"></span>
   <button id="btnSound" class="btn" title="Tắt / bật toàn bộ âm thanh (nhạc nền và tiếng nút bấm)">🔊</button>
@@ -513,6 +514,7 @@
     <div class="uirow"><span>Biểu tượng</span><div class="seg uiseg" data-k="icons"><button data-v="pixel">Pixel</button><button data-v="emoji">Emoji</button></div></div>
     <div class="uirow"><span>Nền trang</span><div class="seg uiseg" data-k="bg"><button data-v="check">Ca-rô</button><button data-v="plain">Trơn</button></div></div>
     <div class="uirow"><span>Hiệu ứng chuyển động</span><div class="seg uiseg" data-k="motion"><button data-v="on">Bật</button><button data-v="off">Tắt</button></div></div>
+    <div class="uirow"><span>Nút Cảng AVION</span><div class="seg uiseg" data-k="port"><button data-v="on">Bật</button><button data-v="off">Tắt</button></div></div>
     </div></details>
     <details class="uigrp"><summary>🧑 Nhân vật Lame</summary><div class="uigb">
       <div class="lamebox"><canvas id="lamePrev"></canvas><div id="lameSum" class="dim gt"></div></div>

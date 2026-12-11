@@ -7,6 +7,7 @@ import * as sfx from './sfx.js';
 import { STARTERS, CATS, LETTER_TYPES, LETTER_PROMPT, NEWS_PROMPT } from './mail-data.js';
 import { drawArt, catIcon } from './mail-art.js';
 import { ask } from './ask.js';
+import * as ap from './ap.js';
 
 const off = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 // bộ giấy của lá thư: thư tự hẹn dùng giấy riêng, loại lạ thì coi như lời nhắn
@@ -108,16 +109,22 @@ function letterView(d, id) {
   if (!x) { d.close(); return; }
   const st = styleOf(x);
   d.className = 'mail-dlg read';
+  const gday = x.kind === 'letter' && ap.mailGift(x.date) ? x.date : '', got = gday && ap.claimed('m@' + gday);
+  const gift = !gday ? '' : got ? `<div class="ml-gift">${ap.icon()} <span>Đã nhận quà kèm thư:</span> <b>+${got} AP</b></div>`
+    : gday !== vnDate() ? '' : ap.studiedToday() ? `<div class="ml-gift">${ap.icon()} <button type="button" class="btn primary" data-gift>Nhận quà AP</button></div>`
+      : `<div class="ml-gift">${ap.icon()} <span>Thư này có quà AP. Học xong hôm nay rồi mở lại để nhận.</span></div>`;
   d.innerHTML = `<article class="ml-paper">
       <div class="ml-meta"><span>${st.icon} <span>${st.name}</span></span><span class="gt">${dmy(x.date)}</span></div>
       <h3 class="gt">${esc(x.title)}</h3>
       <div class="ml-body gt">${esc(x.body)}</div>
       <div class="ml-sign gt">— ${esc(x.kind === 'self' ? 'Chính bạn, ' + dmy(vnDate(x.created)) : x.from)}</div>
+      ${gift}
       <div class="ml-acts"><button type="button" class="btn" data-fav>${x.fav ? '★ Đã thích' : '☆ Yêu thích'}</button><button type="button" class="btn" data-del>🗑 Xóa</button><button type="button" class="btn primary" data-x>Đóng</button></div>
     </article>`;
   dress(d.querySelector('.ml-paper'), st);
   d.onclick = async e => {
     if (e.target === d || e.target.closest('[data-x]')) d.close();
+    else if (e.target.closest('[data-gift]')) { if (ap.claimMail(gday)) sfx.fx('chime'); letterView(d, id); }
     else if (e.target.closest('[data-fav]')) { store.put('mail', id, { fav: !store.get('mail', id).fav }); sfx.fx('chime'); letterView(d, id); }
     else if (e.target.closest('[data-del]') && await ask('Chuyển lá thư này vào Thùng rác?')) { store.del('mail', id); d.close(); }
   };

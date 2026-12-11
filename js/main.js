@@ -75,7 +75,9 @@ function show(view) {
   refreshBack();
 }
 bus.on('nav', show);
-$('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.view); });
+$('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b?.dataset.view) show(b.dataset.view); });
+// Cảng AVION (nút máy bay): game phủ toàn màn hình, không phải một mục; chỉ nạp khi bấm vào
+$('#btnPort').onclick = () => import('./port/port.js').then(m => m.open()).catch(e => { console.error('Không nạp được Cảng', e); toast('Không mở được Cảng: kiểm tra mạng rồi thử lại', 5000); });
 
 // ---------- nút Back chung (cả nút Back của Android / trình duyệt) ----------
 // Mỗi lần bấm Back lùi MỘT bước, theo thứ tự: hộp thoại đang mở → khung tra từ → khung video bên cạnh →

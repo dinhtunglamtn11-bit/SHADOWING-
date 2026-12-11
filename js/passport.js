@@ -12,6 +12,7 @@ import * as rewards from './rewards.js';
 import * as gacha from './gacha.js';
 import * as A from './achieve.js';
 import * as bonus from './bonusq.js';
+import * as ap from './ap.js';
 import { TITLES, isTitle, studyStats } from './titles.js';
 import { prefs } from './prefs.js';
 import * as sfx from './sfx.js';
@@ -244,7 +245,7 @@ const CARD_RATE = 0.05;
 async function openChest() {
   if (!chestReady()) return;
   bus.emit('lamefx', 'chest'); P.chestD = vnDate();
-  const free = K.items.filter(i => !own(i.id) && !i.shop), c = Math.random() < CARD_RATE && free.length ? giveFree(free) : null;
+  const free = K.items.filter(i => !own(i.id) && !i.shop && isOpen(i.cc)), c = Math.random() < CARD_RATE && free.length ? giveFree(free) : null;
   let prize;
   if (c) {
     const art = sprite(c, true); art.style.width = art.width + 'px'; art.style.height = art.height + 'px';
@@ -254,6 +255,7 @@ async function openChest() {
     P.extra = (P.extra || 0) + n;
     prize = { tier: n >= 50 ? 'hard' : n >= 30 ? 'mid' : 'easy', tag: t('Rương ngày', 'Daily chest'), icon: '🪙', name: t('Rương tặng xu', 'Coins from the chest'), value: `+${n} 🪙` };
   }
+  const got = ap.chest(); if (got) prize.value += ` · +${got} AP`;
   save(); // chốt phần thưởng trước khi diễn: đóng giữa chừng cũng không bốc lại được
   await gacha.play(prize, 0);
   draw();
@@ -261,6 +263,8 @@ async function openChest() {
 function weekNow() { // nước của thử thách tuần chọn cố định theo tuần nên mọi máy đều giống nhau
   const ws = A.weekStart(vnDate()), ccs = Object.keys(CC);
   if (!P.wk || P.wk.k !== ws) P.wk = { k: ws, cc: ccs[Math.floor(Date.parse(ws) / 6048e5) % ccs.length], n: 0, claimed: false };
+  const open = ccs.filter(isOpen); // tuần rơi vào nước chưa mở (và chưa mua thẻ nào) thì đổi sang một nước đã mở
+  if (open.length && !isOpen(P.wk.cc) && !P.wk.n && !P.wk.claimed) P.wk = { ...P.wk, cc: open[Math.floor(Date.parse(ws) / 6048e5) % open.length] };
   return P.wk;
 }
 async function claimWeek() {
@@ -500,12 +504,15 @@ function draw() {
   const bal = balance(), today = todayParts(), todayTot = today.reduce((n, p) => n + p[1], 0), fresh = bal - (P.last || 0);
   const all = stat(mine()), openHow = $('#ppHowBox', root) && !$('#ppHowBox', root).hidden;
   const h = [];
-  h.push(`<div class="pp-top"><div class="pp-coins">🪙 <b>${bal}</b></div>${titleChip()}${streakPct(tracker.byDate(), vnDate()) ? `<span class="pp-new">🔥 ${t('Chuỗi', 'Streak')} +${streakPct(tracker.byDate(), vnDate())}%</span>` : ''}${fresh > 0 && P.last ? `<span class="pp-new">+${fresh} 🪙</span>` : ''}
+  ap.keep();
+  h.push(`<div class="pp-top"><div class="pp-coins">🪙 <b>${bal}</b></div><div class="pp-coins pp-ap" title="AVION Points">${ap.icon()} <b>${ap.balance()}</b> AP</div>${titleChip()}${streakPct(tracker.byDate(), vnDate()) ? `<span class="pp-new">🔥 ${t('Chuỗi', 'Streak')} +${streakPct(tracker.byDate(), vnDate())}%</span>` : ''}${fresh > 0 && P.last ? `<span class="pp-new">+${fresh} 🪙</span>` : ''}
     <span class="grow"></span><button class="btn" id="ppHow">❓ ${t('Cách kiếm xu', 'How to earn coins')}</button></div>`);
-  h.push(`<div class="pp-how" id="ppHowBox" ${openHow ? '' : 'hidden'}><b>${t(`Hôm nay đã kiếm được ${todayTot} 🪙`, `Earned today: ${todayTot} 🪙`)}</b>${today.map(([k, n]) => `<div class="ppr"><span>${esc(t(k, EARN[k] || k))}</span><b>+${n}</b></div>`).join('')}
+  const apDay = tracker.byDate().get(vnDate()), apToday = ap.dayAp(apDay);
+  const apHow = `<div class="pp-aphow">${ap.icon()} <b>${t(`AVION Points hôm nay: ${apToday}/${ap.CAP}`, `AVION Points today: ${apToday}/${ap.CAP}`)}</b>${ap.parts(apDay).map(p => `<div class="ppr"><span>${esc(t(...p.label))}</span><b>${p.got}/${p.max}</b></div>`).join('')}<div class="dim">${t('Làm đủ ba loại việc trong ngày thêm 3 AP. Rương ngày và một số lá thư có thêm AP (ngoài mức 35). AP dùng để mở nước: nước đầu miễn phí, rồi 60, 100, 150, từ nước thứ năm là 200.', 'Doing three kinds of work in a day adds 3 AP. The daily chest and some letters give extra AP (outside the 35 limit). AP opens countries: the first is free, then 60, 100, 150, and 200 from the fifth.')}</div></div>`;
+  h.push(`<div class="pp-how" id="ppHowBox" ${openHow ? '' : 'hidden'}>${apHow}<b>${t(`Hôm nay đã kiếm được ${todayTot} 🪙`, `Earned today: ${todayTot} 🪙`)}</b>${today.map(([k, n]) => `<div class="ppr"><span>${esc(t(k, EARN[k] || k))}</span><b>+${n}</b></div>`).join('')}
     <div class="dim">${t('Đạt danh hiệu (Cửa hàng trang trí › Danh hiệu) được thưởng thêm xu, mỗi danh hiệu một lần.', 'Earning a title (Decor shop › Titles) gives a one-time coin reward.')}</div>
     <div class="dim">${t('Xu tính từ việc học thật: phút học, thẻ ôn, câu trả lời đúng, nhiệm vụ ngày (+8 mỗi nhiệm vụ, +20 khi xong hết), đạt mục tiêu ngày (+15), nhiệm vụ tuần (+30), nhiệm vụ tháng (+100), nhiệm vụ thêm ở mục Nhiệm vụ (mỗi thẻ ghi rõ số xu) và thói quen do bạn tự đặt. Không có mức tối đa. Học liên tiếp nhiều ngày được thưởng thêm 10% xu mỗi ngày liên tiếp (tối đa +50%), và thẻ cuối còn lại của một mục nhỏ được giảm nửa giá. Đọc bài ở Thế giới: +15 🪙 mỗi bài đọc xong lần đầu, +10 🪙 khi làm bài đạt từ 80% lần đầu, và thời gian đọc được tính như thời gian học. Thêm xu từ rương mỗi ngày, đố vui văn hóa, thử thách tuần, tem hộ chiếu và dấu hạng của từng nước (Đồng 25% +15, Bạc 50% +30, Vàng 75% +50, Kim cương 100% +100).', 'Coins come from real study: study minutes, card reviews, correct answers, daily quests (+8 each, +20 when all are done), reaching the daily goal (+15), weekly quests (+30), monthly quests (+100), the bonus quests in Quests (each card shows its coins) and your own habits. There is no cap. Studying on consecutive days adds 10% per day in a row (up to +50%), and the last remaining card of a sub-section is half price. Reading in World: +15 🪙 per article finished for the first time, +10 when you score 80%+ for the first time, and reading time counts as study time. More coins come from the daily chest, culture quiz, weekly challenge, passport stamps and the rank stamps of each country (Bronze 25% +15, Silver 50% +30, Gold 75% +50, Diamond 100% +100).')}</div></div>`);
-  const ctryBtn = c => { const a = { n: cown(c), t: ctot(c) }; return `<button class="pp-ctry${c === S.cc ? ' on' : ''}${full(c) ? ' gf' : ''}" data-cc="${c}">${full(c) ? corners(c) : ''}<canvas class="ppFlag" data-cc="${c}" width="64" height="48"></canvas><span><b>${CC[c][uiLang === 'vi' ? 0 : 1]}</b><span class="dim">${a.n}/${a.t}${a.n === a.t ? ' ⭐' : ''}</span></span>${stampHtml(c, true)}</button>`; };
+  const ctryBtn = c => { const a = { n: cown(c), t: ctot(c) }; return `<button class="pp-ctry${c === S.cc ? ' on' : ''}${full(c) ? ' gf' : ''}" data-cc="${c}">${full(c) ? corners(c) : ''}<canvas class="ppFlag" data-cc="${c}" width="64" height="48"></canvas><span><b>${CC[c][uiLang === 'vi' ? 0 : 1]}</b><span class="dim">${isOpen(c) ? '' : '🔒 '}${a.n}/${a.t}${a.n === a.t ? ' ⭐' : ''}</span></span>${stampHtml(c, true)}</button>`; };
   const contStat = k => { let n = 0, tt = 0; for (const c of Object.keys(CC)) if (CC_CONT[c] === k) { n += cown(c); tt += ctot(c); } return { n, t: tt }; };
   const regStat = rg => { let n = 0, tt = 0; for (const e of rg.c) { const code = e.split('|')[2]; if (code) { n += cown(code); tt += ctot(code); } } return { n, t: tt }; };
   const curCont = WORLD.find(x => x.k === S.cont) || WORLD[0], curReg = curCont.regions.find(r => r.k === S.reg) || null;
@@ -534,6 +541,7 @@ function draw() {
     root.innerHTML = h.join(''); $$('.ppFlag', root).forEach(cv => drawFlag(cv, cv.dataset.cc)); $$('.ppCont', root).forEach(cv => drawCont(cv, cv.dataset.k)); return;
   }
   h.push(rankBar(S.cc));
+  if (!isOpen(S.cc)) h.push(lockHtml(S.cc));
   h.push(`<div class="pp-tabs">${Object.keys(GROUP).map(g => { const s = stat(mine().filter(i => i.gr === +g)); return `<button class="pp-tab${+g === S.group ? ' on' : ''}" data-g="${g}"><span class="ic">${GROUP[g][2]}</span><span class="tn">${esc(gName(+g))}</span><small>${s.n}/${s.t}</small></button>`; }).join('')}</div>`);
   // câu chuyện của mục không đòi thẻ quốc kỳ (người đã mở câu chuyện từ trước không bị khóa lại)
   const items = mine().filter(i => i.gr === S.group), gs = stat(items), need = stat(items.filter(i => !i.flag)), gDone = need.n === need.t;
@@ -547,6 +555,7 @@ function draw() {
   root.innerHTML = h.join('');
   $$('.ppFlag', root).forEach(cv => drawFlag(cv, cv.dataset.cc));
   $$('.pp-card', root).forEach(b => { const it = K.byId[b.dataset.id]; $('.cv', b).replaceWith(Object.assign(sprite(it, own(it.id)), { className: 'cv' })); });
+  { const cc = S.cc; import('./pass-rare.js').then(m => { if (active && S.lv === 'ctry' && S.cc === cc) m.mount(root, cc, { vi: uiLang === 'vi', open: isOpen(cc), onBought: () => { store.flushPush(); sfx.play('unlock'); burst(decoOf('fx')?.val); draw(); } }); }); } // thẻ hiếm 80 AP
   if (fresh > 0 && P.last) sfx.play('reward');
   if (!P.last || fresh > 0) { P.last = bal; save(); }
 }
@@ -646,10 +655,11 @@ function openCard(id) {
     $('#pdNote').textContent = `${it.note} ${t('Điều kiện', 'Condition')}: ${td.need[uiLang === 'vi' ? 0 : 1]}.`;
     $('#pdBal').textContent = o ? t(`✓ Đã đạt, đã thưởng ${td.pay} 🪙`, `✓ Earned, ${td.pay} 🪙 rewarded`) : t(`Tiến độ ${titleNow(id, titleStats())} · thưởng 🪙 ${td.pay}`, `Progress ${titleNow(id, titleStats())} · reward 🪙 ${td.pay}`);
   }
+  if (!o && !it.shop && !isOpen(ccOf(id))) { b.disabled = true; $("#pdBal").textContent = t("Mở nước này bằng AP rồi mới mua được thẻ.", "Open this country with AP before buying its cards."); }
   dlg.showModal();
 }
 function buy(id) {
-  const it = K.byId[id]; const price = curPrice(it); if (isTitle(id) || own(id) || balance() < price) return;
+  const it = K.byId[id]; const price = curPrice(it); if (isTitle(id) || own(id) || balance() < price || !isOpen(ccOf(id))) return;
   if (price !== priceOf(it)) (P.paid ||= {})[id] = price; P.own.push(id); { const w = weekNow(); if (!w.claimed && it.cc === w.cc) w.n++; } save(); clearTimeout(pushT); pushP(); store.flushPush(); $('#passDlg').close(); toast(t(`Đã mua: ${name(it)} ✓`, `Bought: ${name(it)} ✓`), 2200);
   if (it.deco && !P.deco?.[it.deco]) { P.deco = { ...(P.deco || {}), [it.deco]: id }; P.decoT = Date.now(); save(); clearTimeout(pushT); pushP(); store.flushPush(); if (it.deco === 'skin') bus.emit('skin'); } // món trang trí mới mua dùng luôn nếu ô đó đang trống
   burst(decoOf('fx')?.val); bus.emit('lamefx', 'buy'); checkRanks(); checkTitles();
@@ -736,6 +746,19 @@ let kitP = null, KT = null; // KT: kho thẻ dùng chung; K chỉ gán sau khi �
 const ccOf = id => { const p = id.split('-')[0]; return p === 'sh' ? 'sh' : p !== 'jp' && CC[p] ? p : 'jp'; }; // mã nước của một thẻ (thẻ Nhật không có tiền tố)
 const ctot = c => (LOADED.has(c) ? KT.items.filter(i => i.cc === c).length : COUNT[c] || 0);
 const cown = c => P.own.filter(id => ccOf(id) === c).length;
+// mở được mua thẻ: đã mở bằng AP, hoặc đã có thẻ của nước đó từ trước (cửa hàng trang trí luôn mở)
+const isOpen = c => c === 'sh' || ap.isOpened(c) || P.own.some(id => ccOf(id) === c);
+async function unlock(c) {
+  const price = ap.nextPrice(), nm = CC[c][uiLang === 'vi' ? 0 : 1];
+  if (isOpen(c) || ap.balance() < price) return;
+  if (price && !await ask(t(`Mở nước ${nm} với ${price} AP?`, `Open ${nm} for ${price} AP?`))) return;
+  if (!ap.open(c)) return;
+  store.flushPush(); sfx.play('unlock'); toast(t(`✈ Đã mở nước ${nm}`, `✈ ${nm} is open`), 2600); draw();
+}
+const lockHtml = c => {
+  const price = ap.nextPrice(), bal = ap.balance();
+  return `<div class="pp-lock">${ap.icon(22)}<span><b>${t('Nước này chưa mở', 'This country is locked')}</b><small class="dim">${t('Xem được thẻ, mở nước rồi mới mua được.', 'You can look at the cards; open the country to buy them.')} ${bal < price ? t(`Còn thiếu ${price - bal} AP.`, `${price - bal} AP to go.`) : ''}</small></span><button class="btn primary" data-unlock="${c}" ${bal < price ? 'disabled' : ''}>${price ? t(`Mở · ${price} AP`, `Open · ${price} AP`) : t('Mở miễn phí', 'Open for free')}</button></div>`;
+};
 const missing = () => P.own.some(id => !LOADED.has(ccOf(id)));
 function loadCC(cc) { // chỉ nạp thẻ + câu chuyện của nước cần xem (mỗi nước ~6 file), không nạp tất cả nước
   if (LOADED.has(cc)) return Promise.resolve();
@@ -798,6 +821,7 @@ export function init() {
   });
   bus.on('flush', () => { clearTimeout(pushT); clearTimeout(habPushT); if (dirty) pushP(); if (hdirty) hpush(); store.flushPush(); }); // trước khi sao lưu: đẩy nốt dữ liệu còn chờ vào kho
   bus.on('passRemote', r => { pull(r); catchUp(r); }); // bản trên mạng vừa về: gộp rồi đẩy lại phần máy này đang có thêm
+  bus.on('store', c => { if ((c === 'days' || c === '*') && !document.hidden) ap.keep(); });
   bus.on('store', c => { if (c === 'prefs' || c === '*') { pull(); catchUp(); }if (active && K && (c === 'days' || c === '*')) draw(); });
   // đóng app hay chuyển sang app khác: đẩy ngay phần xu còn đang chờ (trước đây đóng sớm là máy kia không nhận được)
   const flushNow = () => { clearTimeout(pushT); clearTimeout(lazyT); lazyT = 0; if (dirty) pushP(); store.flushPush(); };
@@ -818,6 +842,7 @@ export function init() {
     if (b.dataset.rg) { // chọn khu vực: nếu đang xem nước ở khu vực khác thì chuyển sang nước đầu tiên của khu vực này
       S.reg = b.dataset.rg; S.lv = 'reg'; draw(); window.scrollTo(0, 0); return;
     }
+    if (b.dataset.unlock) { unlock(b.dataset.unlock); return; }
     if (b.dataset.cc) { openCountry(b.dataset.cc); return; }
     if (b.dataset.nav) { S.lv = b.dataset.nav; draw(); window.scrollTo(0, 0); return; }
     if (b.dataset.g) { S.group = +b.dataset.g; draw(); return; }

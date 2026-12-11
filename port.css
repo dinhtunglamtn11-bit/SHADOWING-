@@ -1,0 +1,250 @@
+/* Cảng AVION. Chỉ nạp khi mở cảng; mọi lớp đều bắt đầu bằng port- để không đụng giao diện cũ. */
+dialog.port-dlg { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: #151826; color: #eef0f6; overflow: hidden; clip-path: none; box-shadow: none; }
+.port-root { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; transform-origin: 0 0; box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); font-size: 15px; user-select: none; -webkit-user-select: none; }
+.port-root.port-rot { padding: env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) env(safe-area-inset-top); }
+.port-grow { flex: 1; min-width: 0; }
+.port-top { display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: #232842; border-bottom: 3px solid #0d0f19; white-space: nowrap; flex-wrap: wrap; container-type: inline-size; }
+.port-title { font-size: 17px; }
+.port-chap { color: #aab2d0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.port-brick { display: inline-flex; align-items: center; gap: 5px; background: #151826; border: 2px solid #c2674a; padding: 1px 8px; font-size: 16px; }
+.port-brick i { width: 14px; height: 8px; background: linear-gradient(#de7a5c 0 2px, #c4604a 2px 6px, #7d3834 6px); }
+.port-today { color: #aab2d0; font-size: 13px; }
+.port-today b { color: #eef0f6; }
+.port-btn { font: inherit; font-size: 15px; color: inherit; background: #2f3556; border: 2px solid #565e8c; border-radius: 6px; padding: 3px 10px; cursor: pointer; line-height: 1.4; }
+.port-btn.on { border-color: #ffc857; }
+.port-btn.go { background: #3d6b5e; border-color: #6aaa95; }
+.port-btn:disabled { opacity: .45; cursor: default; }
+.port-btn.wide { width: 100%; margin-top: 6px; }
+.port-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.port-frame { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.port-stage canvas { image-rendering: pixelated; display: block; cursor: pointer; touch-action: manipulation; }
+.port-panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(270px, 62%); box-sizing: border-box; overflow: auto; overscroll-behavior: contain; padding: 8px 10px 12px; background: rgba(35, 40, 66, .97); border-left: 3px solid #0d0f19; }
+.port-panel[hidden] { display: none; }
+.port-stage.with-panel .port-frame { right: min(270px, 62%); }
+.port-panel h4 { margin: 10px 0 4px; font-size: 13px; color: #ffc857; text-transform: uppercase; }
+.port-ph { display: flex; align-items: center; gap: 8px; }
+.port-ph b { font-size: 17px; }
+.port-ph small { color: #aab2d0; flex: 1; }
+.port-note { color: #c3cae4; font-size: 13px; line-height: 1.45; margin: 3px 0; }
+.port-task, .port-part { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid #3b4167; }
+.port-task small { display: block; color: #aab2d0; font-size: 12px; }
+.port-task.done b, .port-part.done > span:first-child { color: #9fd8b8; }
+.port-ok { color: #9fd8b8; font-weight: 700; padding: 0 8px; }
+.port-decor { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; margin-top: 6px; }
+.port-decor span { display: flex; align-items: center; justify-content: center; height: 28px; background: #151826; border: 1px dashed #565e8c; color: #6b729a; }
+.port-decor span.has { border: 1px solid #ffc857; color: inherit; }
+.port-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.port-tags span { background: #151826; border: 1px solid #c9a45c; border-radius: 3px; padding: 1px 7px; font-size: 14px; }
+.port-learn { margin-top: 10px !important; }
+.port-tabs { display: flex; gap: 4px; padding: 4px 8px; background: #232842; border-top: 3px solid #0d0f19; }
+.port-tab { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 14px; color: inherit; background: #2f3556; border: 2px solid #565e8c; border-radius: 6px; padding: 3px 4px; cursor: pointer; position: relative; }
+.port-tab.on { border-color: #ffc857; background: #444a72; }
+.port-tab.lock { opacity: .55; }
+.port-tn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.port-tab small { color: #ffc857; }
+.port-arrow { position: absolute; left: -7px; color: #ffc857; font-size: 12px; z-index: 1; }
+
+/* nút “Về cảng” khi đi học từ cảng sang */
+body .btn.port-back { position: fixed; left: 8px; right: auto; width: auto; margin: 0; bottom: calc(74px + env(safe-area-inset-bottom)); z-index: 40; }
+
+/* Màn ngang thấp (điện thoại xoay ngang) trong lượt đi học từ cảng: gom thanh trên / thanh mục cho thấp, ẩn tranh trang trí để bài học có chỗ.
+   Chỉ áp dụng khi đi từ cảng sang (body.port-trip) nên bản dọc và cách dùng bình thường không đổi. */
+@media (orientation: landscape) and (max-height: 520px) {
+  body.port-trip .btn.port-back { left: auto; right: 8px; bottom: 8px; }
+  body.port-trip #top { padding-top: 2px; padding-bottom: 2px; }
+  body.port-trip #top .btn, body.port-trip #top .chip { padding-top: 1px; padding-bottom: 1px; min-height: 0; font-size: 16px; }
+  body.port-trip #nav { padding: 2px 6px; border-top-width: 2px; border-bottom-width: 2px; }
+  body.port-trip #nav button { flex-direction: row; justify-content: center; gap: 5px; padding: 1px 3px; font-size: 16px; line-height: 1.1; white-space: nowrap; }
+  body.port-trip .scn-ban, body.port-trip .pp-cont, body.port-trip #lameEdge { display: none; }
+}
+
+/* ---------- truyện (đợt 2) ---------- */
+.port-news { border-color: #ffc857; background: #6a5320; }
+.port-news[hidden] { display: none; }
+.port-news b { margin-left: 3px; color: #ffc857; }
+.port-bubble { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); width: max-content; max-width: 86%; box-sizing: border-box; padding: 5px 10px; background: #f4efdc; color: #241f33; border: 2px solid #241f33; border-radius: 8px; font-size: 14px; line-height: 1.4; pointer-events: none; z-index: 2; }
+.port-bubble[hidden] { display: none; }
+.port-bubble b { color: #8a3b2e; margin-right: 4px; }
+.port-story { position: absolute; inset: 0; z-index: 5; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; font-size: 15px; line-height: 1.5; }
+.port-story[hidden] { display: none; }
+.port-story.talk { display: flex; flex-direction: column; justify-content: flex-end; background: rgba(13, 15, 25, .55); padding: 40px 10px 8px; cursor: pointer; }
+.port-story.sheet { background: rgba(21, 24, 38, .97); padding: 10px 14px 16px; }
+.port-story.cine { background: #0d0f19; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+.port-story.cine canvas { width: 100%; flex: 1; min-height: 0; object-fit: contain; image-rendering: pixelated; }
+.port-cap { position: absolute; top: 14%; left: 0; right: 0; text-align: center; font-size: 28px; font-weight: 700; color: #fbf3d9; text-shadow: 2px 2px 0 #241f33; }
+.port-cutbar { display: flex; align-items: center; gap: 12px; padding: 4px 8px; color: #aab2d0; }
+.port-x { position: absolute; top: 6px; right: 8px; z-index: 2; }
+.port-skip { position: absolute; top: 6px; right: 52px; z-index: 2; }
+.port-dialog { display: flex; gap: 10px; align-items: flex-end; margin: auto auto 0; width: 100%; max-width: 760px; }
+.port-face canvas { display: block; width: 100px; height: 116px; image-rendering: pixelated; border: 3px solid #241f33; border-radius: 6px; }
+.port-face[hidden] { display: none; }
+.port-say { flex: 1; min-width: 0; background: #f4efdc; color: #241f33; border: 3px solid #241f33; border-radius: 8px; padding: 6px 12px 8px; }
+.port-who { color: #8a3b2e; }
+.port-who:empty { display: none; }
+.port-line { min-height: 3em; }
+.port-line.narr { font-style: italic; color: #4a4560; }
+.port-code, .port-big { font-family: monospace; letter-spacing: 2px; }
+.port-choices, .port-opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.port-opt { text-align: left; }
+.port-title2 { font-size: 17px; font-weight: 700; color: #ffc857; margin: 0 44px 8px 0; }
+.port-paper { background: #f4ecd4; color: #241f33; border: 3px solid #241f33; border-radius: 6px; padding: 8px 14px; max-width: 620px; margin: 0 auto 8px; }
+.port-paper p { margin: 4px 0; }
+.port-big { font-size: 24px; text-align: center; }
+.port-zig { display: flex; flex-direction: column; width: max-content; margin: 6px auto !important; white-space: pre; }
+.port-zig span + span { margin-left: 1ch; }
+.port-alpha { display: flex; overflow-x: auto; gap: 2px; padding-bottom: 4px; }
+.port-alpha span { flex: none; width: 26px; text-align: center; background: #e5d9b6; }
+.port-alpha small { display: block; font-size: 11px; }
+.port-three { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.port-three span { border: 2px dashed #a89a78; padding: 4px 10px; text-align: center; }
+.port-three small { display: block; }
+.port-opts { justify-content: center; }
+.port-opts .right { border-color: #ffc857; background: #3d6b5e; opacity: 1; }
+.port-opts .wrong { animation: port-shake .4s; }
+@keyframes port-shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+.port-story .port-note { text-align: center; }
+.port-story > .port-note + .port-btn, .port-story > [data-hint] { display: block; margin: 4px auto; }
+.port-hint { display: flex; gap: 10px; align-items: flex-start; max-width: 620px; margin: 8px auto; }
+.port-hint canvas { width: 50px; height: 58px; image-rendering: pixelated; border: 2px solid #241f33; }
+.port-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin: 8px 0; }
+.port-blur { background: #c9b99a; padding: 0 4px; }
+.port-next { display: block; margin: 10px auto 0; }
+.port-swatch { width: 46px; height: 32px; }
+.port-bagtabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.port-body h4 { margin: 10px 0 4px; font-size: 13px; color: #ffc857; text-transform: uppercase; }
+.port-body .port-note { text-align: left; }
+.port-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.port-grid.got { max-width: 420px; margin: 0 auto; }
+.port-item { display: flex; flex-direction: column; align-items: center; gap: 2px; font: inherit; color: inherit; background: #2f3556; border: 2px solid #565e8c; border-radius: 6px; padding: 6px 4px; cursor: pointer; }
+.port-item canvas { width: 51px; height: 51px; image-rendering: pixelated; }
+.port-item small { font-size: 12px; line-height: 1.3; text-align: center; }
+.port-item.port-none { cursor: default; border-style: dashed; }
+.port-item.port-none canvas { filter: brightness(0) invert(1); opacity: .16; }
+.port-detail { display: flex; gap: 14px; align-items: flex-start; margin: 10px 0; }
+.port-bigicon canvas { width: 136px; height: 136px; image-rendering: pixelated; }
+.port-top .port-btn { padding: 2px 8px; }
+@container (max-width: 880px) { .port-chap { display: none; } }
+@container (max-width: 620px) { .port-title, .port-today { display: none; } }
+
+/* ---------- chương 2 ---------- */
+.port-swap { flex: 0 0 auto; border-color: #6f8fbf; white-space: nowrap; }
+.port-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; align-items: end; text-align: center; }
+.port-week span { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; font-size: 12px; }
+.port-week i { width: 70%; background: #7fe0a8; }
+.port-week small { color: #aab2d0; }
+.port-center { text-align: center; }
+.port-mirror, .port-graph { max-width: 100%; }
+.port-frag { border: 1px dashed currentColor; padding: 2px 8px; display: inline-block; margin: 3px; }
+.port-task > [data-face] canvas { display: block; width: 40px; height: 46px; image-rendering: pixelated; border: 2px solid #241f33; border-radius: 4px; }
+.port-lamps { display: inline-flex; gap: 4px; }
+.port-lamps i { width: 12px; height: 12px; border-radius: 50%; background: #151826; border: 2px solid #565e8c; }
+.port-lamps i.on { background: #ffd25e; border-color: #fff2b8; box-shadow: 0 0 8px #ffc857; }
+.port-name { flex: 1; min-width: 0; font: inherit; padding: 6px 8px; border-radius: 6px; border: 2px solid #565e8c; background: #151826; color: #fff; }
+.port-flowers { max-width: 100%; }
+.port-alpha .port-btn { padding: 4px 8px; }
+.port-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.port-legend span { display: flex; flex-direction: column; align-items: center; padding: 4px 10px; border: 2px solid #c9b99a; border-radius: 6px; }
+
+/* ---------- chương 4 ---------- */
+.port-crew { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.port-crew span { flex: 0 0 84px; font-size: 13px; }
+.port-crew select { flex: 1; min-width: 0; font: inherit; padding: 4px 6px; border-radius: 6px; border: 2px solid #565e8c; background: #151826; color: #fff; }
+
+/* ---------- chương 5 ---------- */
+.port-case { display: flex; flex-direction: column; gap: 3px; margin: 4px 0; padding: 4px; border: 2px solid #565e8c; border-radius: 6px; }
+.port-case select { width: 100%; min-width: 0; font: inherit; font-size: 13px; padding: 3px 5px; border-radius: 4px; border: 1px solid #565e8c; background: #151826; color: #fff; }
+
+/* ---------- phần bổ sung ---------- */
+.port-lesson { margin: 4px 0; padding: 4px 6px; border: 2px solid #565e8c; border-radius: 6px; font-size: 13px; }
+.port-lesson summary { cursor: pointer; font-weight: 700; }
+.port-lesson p { margin: 4px 0 2px; }
+.port-lamp { width: 24px; height: 27px; image-rendering: pixelated; flex: none; margin-right: 6px; }
+.port-gift { max-width: 100%; font: inherit; font-size: 13px; padding: 2px 4px; margin-top: 3px; border-radius: 4px; border: 1px solid #565e8c; background: #151826; color: #fff; }
+
+/* ---------- bản đồ cảng ---------- */
+.port-map { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; background: #151826; }
+.port-mapbox { flex: 1; position: relative; overflow: hidden; touch-action: none; cursor: grab; }
+.port-mapbox:active { cursor: grabbing; }
+.port-mapbox canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; image-rendering: pixelated; user-select: none; }
+
+/* nền cảnh sau lời thoại, hình đề câu đố, ký hiệu mật ngữ */
+.port-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 12%; image-rendering: pixelated; background: #0d0f19; }
+.port-story.talk .port-dialog { position: relative; z-index: 1; }
+.port-story.talk .port-x, .port-story.talk .port-skip { z-index: 2; }
+.port-prop { width: 100%; max-width: 620px; image-rendering: pixelated; border: 3px solid #241f33; border-radius: 6px; }
+.port-sym { width: 1.1em; height: 1.1em; vertical-align: -.18em; fill: none; stroke: currentColor; stroke-width: 1.4; }
+.port-sym .fill { fill: currentColor; }
+.port-thumb { display: block; width: 100%; image-rendering: pixelated; border-radius: 4px; }
+.port-lock { display: block; font-size: 26px; text-align: center; opacity: .6; }
+
+/* hình trò hằng ngày, chân dung nhỏ, hiệu ứng giao diện HU-07…HU-10 */
+.port-gauge { max-width: 100%; image-rendering: pixelated; }
+.port-mini canvas { width: 28px; height: 32px; image-rendering: pixelated; vertical-align: middle; margin-right: 4px; }
+.port-mini:empty { display: none; }
+.port-paper.unfold { animation: port-unfold .8s ease-out; transform-origin: 50% 0; }
+@keyframes port-unfold { 0% { transform: scaleY(.04); } 45% { transform: scaleY(.55); } 60% { transform: scaleY(.5); } 100% { transform: scaleY(1); } }
+.port-grid.got .port-item { animation: port-drop .8s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes port-drop { from { transform: translateY(-90px) scale(1.5); opacity: 0; } to { transform: none; opacity: 1; } }
+.port-key { position: absolute; left: 50%; top: 40%; z-index: 3; padding: 4px 12px; border-radius: 8px; background: #ffc857; color: #241f33; font-weight: 700; box-shadow: 0 0 18px 6px rgba(255, 200, 87, .8); pointer-events: none; animation: port-fly 1.2s ease-in forwards; }
+@keyframes port-fly { 0% { transform: translate(-50%, 0) scale(.6); opacity: 0; } 25% { transform: translate(-50%, -8px) scale(1.15); opacity: 1; } 100% { transform: translate(120%, -42vh) scale(.3); opacity: 0; } }
+.port-static { position: relative; display: block; width: 14px; height: 14px; margin: 18px auto; border-radius: 50%; background: #ffc857; animation: port-shake .4s 3; }
+.port-static::before, .port-static::after { content: ''; position: absolute; inset: 0; border: 2px solid #ffc857; border-radius: 50%; animation: port-ring 1.5s ease-out infinite; }
+.port-static::after { animation-delay: .5s; }
+@keyframes port-ring { from { transform: scale(1); opacity: 1; } to { transform: scale(4.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .port-paper.unfold, .port-grid.got .port-item, .port-static { animation: port-fade .2s; }
+  .port-static::before, .port-static::after, .port-key { display: none; }
+}
+@keyframes port-fade { from { opacity: 0; } }
+
+/* bàn nháp câu đố, kéo thả */
+.port-play { max-width: 620px; margin: 0 auto 8px; text-align: center; }
+.port-play > small { display: block; opacity: .8; margin-bottom: 4px; }
+.port-piece { display: block; margin: 4px auto; padding: 6px 10px; background: #f4ecd4; color: #241f33; border: 2px solid #241f33; border-radius: 6px; cursor: grab; touch-action: none; width: fit-content; max-width: 100%; }
+.port-piece.off { opacity: .5; }
+.port-wrap { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.port-wrap .port-piece { margin: 0; }
+.port-cut { margin: 6px auto; padding: 4px; border-top: 2px dashed #ffc857; color: #ffc857; max-width: 320px; font-size: 13px; }
+.port-pool { min-height: 38px; }
+.port-seats { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+.port-seat { width: 108px; min-height: 66px; border: 2px dashed #8d97a8; border-radius: 6px; padding: 2px; }
+.port-seat small { display: block; opacity: .7; }
+.port-seat .port-piece { margin: 2px auto; }
+.picked { outline: 3px solid #ffc857; outline-offset: 1px; }
+.port-ghost { position: fixed; z-index: 99; transform: translate(-50%, -60%); pointer-events: none; opacity: .9; margin: 0; }
+.port-btn.struck { text-decoration: line-through; opacity: .45; }
+.port-weave { display: grid; grid-template-columns: repeat(4, 52px); gap: 4px; justify-content: center; align-items: center; }
+.port-weave span { height: 44px; display: grid; place-items: center; background: #c9a8a0; color: #241f33; border-radius: 4px; font-size: 24px; }
+.port-photo { max-width: 340px; margin: 0 auto 6px; padding: 14px; background: #d9c3a0; color: #241f33; border: 6px solid #f4efdc; font-size: 40px; }
+.port-photo small { font-size: 13px; }
+.port-photo.back { background: #f4ecd4; font-size: 15px; font-style: italic; }
+.port-tape { display: flex; flex-wrap: wrap; justify-content: center; margin-bottom: 6px; }
+.port-tape span { padding: 0 1px; opacity: .55; }
+.port-tape span.lit { opacity: 1; color: #ffc857; font-weight: 700; }
+canvas.port-prop { cursor: zoom-in; transition: transform .2s; transform-origin: 50% 0; }
+canvas.port-prop.zoom { transform: scale(1.7); position: relative; z-index: 3; cursor: zoom-out; }
+.port-palette { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.port-chip { width: 54px; padding: 2px; text-align: center; border: 2px solid #565e7c; border-radius: 6px; cursor: grab; touch-action: none; }
+.port-chip i canvas { width: 36px; height: 40px; object-fit: contain; image-rendering: pixelated; }
+.port-chip small { display: block; font-size: 10px; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.port-dlg .port-ghost.port-chip { position: fixed; background: #2f3552; }
+.port-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+.port-person { text-align: center; }
+.port-person canvas { width: 49px; height: 57px; border-radius: 4px; }
+.port-person.none canvas { background: #2f3556; border: 1px dashed #565e8c; }
+.port-person small { display: block; font-size: 11px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.port-face canvas, .port-task > [data-face] canvas, .port-mini canvas, .port-chip i canvas, .port-person canvas { image-rendering: auto; }
+
+/* chuyển màn mượt */
+.port-story:not([hidden]) { animation: port-fade .28s ease-out; }
+.port-story.cine canvas { animation: port-fade .5s ease-out; }
+.port-panel:not([hidden]) { animation: port-slide .22s ease-out; }
+.port-bubble:not([hidden]) { animation: port-fade .2s ease-out; }
+.port-say, .port-face:not([hidden]) { animation: port-fade .22s ease-out; }
+.port-choices .port-btn { animation: port-slide .25s ease-out both; }
+.port-btn { transition: filter .15s, transform .1s, background-color .15s; }
+.port-btn:active:not(:disabled) { transform: translateY(1px) scale(.97); }
+.port-tab { transition: filter .15s, background-color .2s, border-color .2s; }
+@keyframes port-slide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .port-story, .port-story.cine canvas, .port-panel, .port-bubble, .port-say, .port-face, .port-choices .port-btn { animation: none !important; } .port-btn:active { transform: none; } }
+.port-cap.long { top: 4%; left: 4%; right: 4%; margin: 0 auto; width: fit-content; max-width: 92%; padding: 6px 12px; font-size: 18px; line-height: 1.35; background: rgba(13,15,25,.72); border: 2px solid #3d4468; }
