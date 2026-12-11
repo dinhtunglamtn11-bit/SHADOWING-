@@ -2591,3 +2591,10 @@ dialog.am-dlg[open] { display: block; }
 .pp-rare .tx { flex: 1; min-width: 170px; display: flex; flex-direction: column; gap: 2px; }
 .pp-rare small { color: #d9a845; font-weight: 700; }
 .ml-gift { display: flex; align-items: center; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+
+/* v402: chữ sáng trên nền sáng thì đổi sang màu đậm hơn */
+:root:not([data-theme=night]) .pp-coins, :root:not([data-theme=night]) .pp-coins.pp-ap { color: #8a5a00; }
+:root:not([data-theme=night]) .pp-new { color: #17692c; }
+:root:not([data-theme=night]) .jl-count.bad { color: #b3261e; }
+.wk-head .qg-n { color: inherit; opacity: .8; }
+:root[data-theme=night] .row > .btn.on { color: #1b1430; text-shadow: none; }

@@ -51,7 +51,8 @@ export const S = {
   sweep: () => many(3, i => noise(.17, { f: 2200, to: 900, v: .09, when: i * .2, attack: .05 })),
   hop: () => tone(420, .12, 'square', .04, 0, 820),
   soft: () => tone(500, .07, 'triangle', .05),
-  engine: () => motor(1.8, 70, 48, .04),
+  // kiểu D (người dùng chọn): gió ù phản lực, tăng dần rồi tắt
+  engine: () => { noise(1.8, { f: 420, to: 1050, q: .8, v: .07, attack: .8 }); noise(1.8, { type: 'lowpass', f: 180, to: 450, q: .7, v: .085, attack: .8 }); tone(42, 1.8, 'sine', .065, 0, 105, .8); },
   creak: () => [0, .24].forEach((w, i) => { tone(170 + i * 40, .24, 'sawtooth', .03, w, 340 + i * 30); noise(.24, { f: 900 + i * 300, q: 8, v: .12, when: w }); }),
 
   // giao diện
