@@ -3,7 +3,7 @@
 // Văn bản giao diện ở đây chọn theo ngôn ngữ app bằng t(việt, anh); tiếng Trung hiện bản tiếng Anh. Thẻ chỉ có tiếng Việt / tiếng Anh, không kèm tiếng của nước đó.
 import * as freeze from './freeze.js';
 import * as combo from './combo.js';
-import { $, $$, esc, toast, bus, vnDate, addDays } from './util.js';
+import { $, $$, esc, toast, bus, vnDate, addDays, whenNotTyping } from './util.js';
 import { flipCard } from './celebrate.js';
 import { corners, motifName } from './pass-motif.js';
 import * as store from './store.js';
@@ -498,6 +498,8 @@ function drawFlag(cv, cc) { // cờ pixel nhỏ cho ô chọn nước
   tri(4, 4, [0, 0, 0]); tri(50, 32, [1, 1, 1]); tri(50, 4, [1, 0, 1]); tri(4, 32, [0, 1, 0]);
 }
 
+// vẽ lại do dữ liệu đổi ngầm (mỗi 15 giây học, đồng bộ): đang gõ tên thói quen… thì đợi
+const drawLive = () => { if (active && K) draw(); };
 function draw() {
   if (!K || !root) return;
   applyDeco();
@@ -822,7 +824,7 @@ export function init() {
   bus.on('flush', () => { clearTimeout(pushT); clearTimeout(habPushT); if (dirty) pushP(); if (hdirty) hpush(); store.flushPush(); }); // trước khi sao lưu: đẩy nốt dữ liệu còn chờ vào kho
   bus.on('passRemote', r => { pull(r); catchUp(r); }); // bản trên mạng vừa về: gộp rồi đẩy lại phần máy này đang có thêm
   bus.on('store', c => { if ((c === 'days' || c === '*') && !document.hidden) ap.keep(); });
-  bus.on('store', c => { if (c === 'prefs' || c === '*') { pull(); catchUp(); }if (active && K && (c === 'days' || c === '*')) draw(); });
+  bus.on('store', c => { if (c === 'prefs' || c === '*') { pull(); catchUp(); } if (c === 'days' || c === '*') whenNotTyping(drawLive); });
   // đóng app hay chuyển sang app khác: đẩy ngay phần xu còn đang chờ (trước đây đóng sớm là máy kia không nhận được)
   const flushNow = () => { clearTimeout(pushT); clearTimeout(lazyT); lazyT = 0; if (dirty) pushP(); store.flushPush(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) flushNow(); });

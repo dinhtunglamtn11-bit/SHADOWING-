@@ -582,3 +582,5 @@ body.tapread #nPreview, body.tapread #docBody .txt { cursor: pointer; }
 @media (max-width: 700px) { #top .logo { display: none; } }
 @media (min-width: 520.02px) and (max-width: 600px) { #top { gap: 4px; padding-left: 6px; padding-right: 6px; } }
 @media (min-width: 520.02px) { #btnUser { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+/* v399: hai nút chỉ còn biểu tượng thì khung bằng nhau */
+@media (max-width: 800px) { #btnTeaLab, #btnPort { box-sizing: border-box; width: 38px; flex: none; padding-left: 0; padding-right: 0; display: inline-flex; align-items: center; justify-content: center; gap: 0; } }

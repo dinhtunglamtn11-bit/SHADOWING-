@@ -1,7 +1,7 @@
 // Màn “Ôn tập”: ôn thẻ theo lịch lặp lại ngắt quãng, sổ thẻ, và bài tập hằng ngày.
 import * as combo from './combo.js';
 import * as sfx from './sfx.js';
-import { $, $$, esc, toast, bus, getLang, langInfo, keepScroll } from './util.js';
+import { $, $$, esc, toast, bus, getLang, langInfo, keepScroll, whenNotTyping } from './util.js';
 import * as store from './store.js';
 import * as cards from './cards.js';
 import * as am from './altmean.js';
@@ -246,6 +246,9 @@ function renderDeck() {
   $$('[data-del]', body()).forEach(b => b.onclick = () => { undoable('Đã xóa 1 thẻ (vào Thùng rác)', () => cards.remove(b.dataset.del), () => { renderDeck(); updateBadge(); }); renderDeck(); updateBadge(); });
 }
 
+// vẽ lại do dữ liệu đổi ngầm: đang gõ thẻ mới hay câu trả lời thì đợi, kẻo tắt bàn phím
+const drawLive = () => { if (document.body.dataset.view === 'review' && (tab === 'deck' || tab === 'study' || tab === 'mine')) render(); };
+const deckLive = () => { if (document.body.dataset.view === 'review' && tab === 'deck') renderDeck(); };
 export function init() {
   writing.init();
   $('#rvTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.t); });
@@ -258,10 +261,10 @@ export function init() {
   document.addEventListener('review-tab', e => setTab(e.detail));
   $('#ttsRate').value = String(prefs.ttsRate || 0.9);
   $('#ttsRate').onchange = e => { prefs.ttsRate = parseFloat(e.target.value) || 0.9; savePrefs(); };
-  bus.on('prefs', () => { $('#ttsRate').value = String(prefs.ttsRate || 0.9); if (document.body.dataset.view === 'review' && (tab === 'deck' || tab === 'study' || tab === 'mine')) render(); });
+  bus.on('prefs', () => { $('#ttsRate').value = String(prefs.ttsRate || 0.9); whenNotTyping(drawLive); });
   bus.on('show', v => { deckN = 60; if (v === 'review') { render(); quiz.warm(); } else updateBadge(); });
   bus.on('lang', () => { session = null; mistakeui.reset(); vocab.reset(); if (document.body.dataset.view === 'review') render(); updateBadge(); });
-  bus.on('store', c => { if (c === 'cards' || c === 'items' || c === 'prefs' || c === '*') { updateBadge(); if (document.body.dataset.view === 'review' && tab === 'deck') renderDeck(); } });
+  bus.on('store', c => { if (c === 'cards' || c === 'items' || c === 'prefs' || c === '*') { updateBadge(); whenNotTyping(deckLive); } });
   updateBadge();
 }
 // mở thẳng một tab của Ôn tập (dùng ở màn Khóa học)

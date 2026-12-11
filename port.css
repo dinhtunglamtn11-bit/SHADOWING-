@@ -40,7 +40,7 @@ dialog.port-dlg { position: fixed; inset: 0; width: 100%; height: 100%; max-widt
 .port-tab { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 14px; color: inherit; background: #2f3556; border: 2px solid #565e8c; border-radius: 6px; padding: 3px 4px; cursor: pointer; position: relative; }
 .port-tab.on { border-color: #ffc857; background: #444a72; }
 .port-tab.lock { opacity: .55; }
-.port-tn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.port-tn { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-width: 0; line-height: 1.15; text-align: center; }
 .port-tab small { color: #ffc857; }
 .port-arrow { position: absolute; left: -7px; color: #ffc857; font-size: 12px; z-index: 1; }
 
@@ -64,6 +64,19 @@ body .btn.port-back { position: fixed; left: 8px; right: auto; width: auto; marg
 .port-news b { margin-left: 3px; color: #ffc857; }
 .port-bubble { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); width: max-content; max-width: 86%; box-sizing: border-box; padding: 5px 10px; background: #f4efdc; color: #241f33; border: 2px solid #241f33; border-radius: 8px; font-size: 14px; line-height: 1.4; pointer-events: none; z-index: 2; }
 .port-bubble[hidden] { display: none; }
+/* dòng “chuyện kế”: viên giấy nhỏ ở góc trên bên trái cảnh */
+.port-next { position: absolute; left: 6px; top: 6px; z-index: 3; display: flex; align-items: center; max-width: calc(100% - 12px); box-sizing: border-box; padding: 3px 8px; font: inherit; font-size: 13px; line-height: 1.35; text-align: left; color: #f4efdc; background: rgba(26, 29, 48, .82); border: 1px solid #6b729a; border-radius: 14px; cursor: pointer; animation: port-fade .8s ease-out .5s backwards; }
+.port-next[hidden] { display: none; }
+.port-next i { font-style: normal; flex: none; }
+.port-next i:not([data-n=""])::after { content: attr(data-n); margin-left: 3px; color: #ffc857; font-weight: 700; }
+.port-next span { display: inline-block; overflow: hidden; max-width: 0; max-height: 1.35em; white-space: nowrap; opacity: 0; transition: max-width .45s ease, opacity .25s ease, margin .45s ease; }
+.port-next.open span { max-width: 60em; max-height: 4em; margin-left: 6px; white-space: normal; opacity: 1; transition: max-width .45s ease, opacity .35s ease .15s, margin .45s ease; }
+.port-next.open i::after { display: none; }
+.port-stage.with-panel .port-next { display: none; }
+@media (prefers-reduced-motion: reduce) { .port-next, .port-next span { animation: none; transition: none; } }
+/* nhóm nhạc cảng trong Cài đặt */
+.mu-port > summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.mu-port > .mu-sec { margin-left: 8px; }
 .port-bubble b { color: #8a3b2e; margin-right: 4px; }
 .port-story { position: absolute; inset: 0; z-index: 5; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; font-size: 15px; line-height: 1.5; }
 .port-story[hidden] { display: none; }
@@ -232,7 +245,7 @@ canvas.port-prop.zoom { transform: scale(1.7); position: relative; z-index: 3; c
 .port-person { text-align: center; }
 .port-person canvas { width: 49px; height: 57px; border-radius: 4px; }
 .port-person.none canvas { background: #2f3556; border: 1px dashed #565e8c; }
-.port-person small { display: block; font-size: 11px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.port-person small { display: block; font-size: 11px; line-height: 1.2; overflow-wrap: break-word; }
 .port-face canvas, .port-task > [data-face] canvas, .port-mini canvas, .port-chip i canvas, .port-person canvas { image-rendering: auto; }
 
 /* chuyển màn mượt */

@@ -63,7 +63,18 @@ export const looksViet = text => { const t = String(text || ''); return !CJK_ANY
 const VN = 7 * 3600e3;
 export const vnDate = (ms = Date.now()) => new Date(ms + VN).toISOString().slice(0, 10);
 export const vnHour = (ms = Date.now()) => new Date(ms + VN).getUTCHours();
-export const addDays = (dateStr, n) => { const d = new Date(dateStr + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+// cộng trừ ngày được gọi hàng chục nghìn lần khi tính xu, chuỗi, thành tựu: nhớ kết quả (tạo Date + toISOString mỗi lần chậm gấp chục lần)
+const DAYS = new Map();
+export const addDays = (dateStr, n) => {
+  const k = dateStr + n;
+  let v = DAYS.get(k);
+  if (v === undefined) {
+    const d = new Date(dateStr + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); v = d.toISOString().slice(0, 10);
+    if (DAYS.size > 50000) DAYS.clear();
+    DAYS.set(k, v);
+  }
+  return v;
+};
 
 export function deviceId() {
   try {
@@ -206,3 +217,14 @@ export function onScreen(el) {
   if (!el.__visW) { el.__visW = true; el.__vis = true; visIO.observe(el); }
   return el.__vis;
 }
+
+// Đang gõ chữ trong một ô (trên điện thoại là bàn phím ảo đang mở)
+const TEXT_BOX = 'textarea, input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color])';
+const typingNow = () => { const a = document.activeElement; return !!a && (a.isContentEditable || a.matches(TEXT_BOX)); };
+// Việc vẽ lại chạy ngầm (đồng bộ, đếm giờ học): đang gõ thì hoãn đến khi rời ô, vẽ lại giữa chừng sẽ làm tắt bàn phím và mất chữ đang gõ
+const later = new Set();
+export function whenNotTyping(fn) { if (typingNow()) later.add(fn); else fn(); }
+document.addEventListener('focusout', () => setTimeout(() => {
+  if (typingNow()) return; // chuyển sang ô khác thì chờ tiếp
+  const run = [...later]; later.clear(); run.forEach(f => f());
+}, 300), true);

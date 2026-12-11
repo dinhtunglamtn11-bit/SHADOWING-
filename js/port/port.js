@@ -27,7 +27,10 @@ import { createStory } from './ui-story.js';
 
 const TRIP = 'portTrip';
 const doc = () => store.get('prefs', 'port') || {};
-const days = () => tracker.byDate();
+// một lượt vẽ cảng hỏi hai bảng này cả chục lần: tính một lần rồi dùng lại tới hết lượt (máy học lâu thì mỗi lần tính vài ms)
+const perTurn = make => { let v = null; return () => { if (v === null) { v = make(); queueMicrotask(() => { v = null; }); } return v; }; };
+const days = perTurn(() => tracker.byDate());
+const allCards = perTurn(() => store.list('cards'));
 const todayRaw = (m = days()) => K.raw(m.get(vnDate()));
 const top = (d = doc()) => (d.seen?.g12 ? 6 : d.seen?.f12 ? 5 : d.seen?.r12 ? 4 : d.seen?.d11 ? 3 : d.seen?.c11 ? 2 : 1); // chương mới nhất đã mở
 const view = () => Math.min(top(), ui?.chap || top());
@@ -180,7 +183,7 @@ export async function open() {
       <button class="port-btn" data-a="amb" title="Tiếng môi trường">🍃</button>
       <button class="port-btn" data-a="night" title="Ngày / đêm"></button>
     </div>
-    <div class="port-stage"><div class="port-frame"><canvas width="${A.W}" height="${A.H}"></canvas></div><aside class="port-panel" hidden></aside></div>
+    <div class="port-stage"><div class="port-frame"><canvas width="${A.W}" height="${A.H}"></canvas></div><aside class="port-panel" hidden></aside><button class="port-next" data-a="next" hidden><i aria-hidden="true">🕊</i><span></span></button></div>
     <div class="port-tabs"></div>
   </div>`;
   document.body.appendChild(dlg);
@@ -204,8 +207,8 @@ export async function open() {
   scene.init();
   layout(); refresh(); loop();
   // chữ báo trong cảng vẽ ngay trên cảnh (thanh thông báo của app nằm dưới hộp thoại)
-  if (bonus) scene.float(240, 36, tr('Thưởng lượt học đầu từ cảng') + ' +' + bonus + ' ' + tr('Gạch'), 220);
-  else if (!m.size && !doc().starts) scene.float(240, 36, tr('Học bài đầu tiên để có Gạch xây cảng'), 300);
+  if (bonus) scene.float(240, 96, tr('Thưởng lượt học đầu từ cảng') + ' +' + bonus + ' ' + tr('Gạch'), 220);
+  else if (!m.size && !doc().starts) scene.float(240, 96, tr('Học bài đầu tiên để có Gạch xây cảng'), 300);
   else greet();
   hello(m);
 }
@@ -215,6 +218,7 @@ function cleanup() {
   const d = dlg; if (!d) return;
   const story = ui?.story;
   dlg = null; ui = null;
+  delete document.body.dataset.pch; delete document.body.dataset.pmute;
   cancelAnimationFrame(raf);
   removeEventListener('resize', layout);
   stopSound();
@@ -243,7 +247,7 @@ const streakDays = () => { try { return freeze.calc(days(), (prefs.goalMin || 15
 let greeted = '';
 function greet() {
   const sum = K.summary(doc(), days(), vnDate());
-  if (sum.start === vnDate() && sum.gift && !Object.keys(doc().built || {}).length && greeted !== sum.start) { greeted = sum.start; scene.float(240, 36, tr('Quà khai trương') + ' +' + sum.gift + ' ' + tr('Gạch'), 200); S.chime(); }
+  if (sum.start === vnDate() && sum.gift && !Object.keys(doc().built || {}).length && greeted !== sum.start) { greeted = sum.start; scene.float(240, 96, tr('Quà khai trương') + ' +' + sum.gift + ' ' + tr('Gạch'), 200); S.chime(); }
 }
 
 // ---------- truyện: bóng thoại ngắn, chào theo tình huống, mở cảnh ----------
@@ -510,8 +514,8 @@ function loop(now = 0) {
 const delivery = () => K.delivery(doc(), days(), vnDate(), addDays(vnDate(), -1), P.decor(doc()));
 const studyN = () => P.studyDays(doc(), days(), vnDate());
 const snipNow = () => P.snipNext(doc(), studyN(), vnDate(), todayRaw() > 0);
-const hardCards = () => store.list('cards').filter(c => (c.lang || 'zh') === getLang() && K.isLost(c));
-const myCards = () => store.list('cards').filter(c => (c.lang || 'zh') === getLang() && c.last);
+const hardCards = () => allCards().filter(c => (c.lang || 'zh') === getLang() && K.isLost(c));
+const myCards = () => allCards().filter(c => (c.lang || 'zh') === getLang() && c.last);
 const dueCards = () => { const now = Date.now(); return myCards().filter(c => c.due <= now).length; };
 // chuyến bay đang lượn = thẻ đến hạn; trễ quá 3 ngày thì mờ hơn (không báo động)
 let flights = { n: 0, late: 0, done: 0 };
@@ -545,10 +549,12 @@ function refresh() {
   const d = doc(), sum = K.summary(d, days(), vnDate()), ch = view();
   const due = myCards().filter(c => c.due <= Date.now()), shiftNow = shiftState();
   flights = { n: due.length, late: due.filter(c => Date.now() - c.due > 3 * 864e5).length, done: myCards().filter(c => c.last >= Date.parse(vnDate() + 'T00:00:00+07:00')).length };
-  if (shiftNow?.fresh) { S.fanfare(); scene.float(240, 30, tr('Xong ca trực đêm: tháp có thêm một lá cờ'), 200); }
+  if (shiftNow?.fresh) { S.fanfare(); scene.float(240, 90, tr('Xong ca trực đêm: tháp có thêm một lá cờ'), 200); }
   $('.port-chap', dlg).textContent = ['Chương 1 · Đường băng cỏ', 'Chương 2 · Bầu trời đêm', 'Chương 3 · Phố sân bay', 'Chương 4 · Phi hành đoàn', 'Chương 5 · Kho báu', 'Chương 6 · Cảng quốc tế'][ch - 1];
   streakCache = streakDays();
   setOff(d.mute); ambient(!!d.amb, view(), isNight());
+  // nhạc nền theo chương đang xem (js/music.js đọc hai thuộc tính này)
+  document.body.dataset.pch = view(); if (d.mute) document.body.dataset.pmute = '1'; else delete document.body.dataset.pmute;
   $('[data-v="bal"]', dlg).textContent = sum.balance;
   $('[data-v="today"]', dlg).textContent = sum.today + '/' + K.CAP;
   const set = (a, ic, on) => { const b = $(`[data-a="${a}"]`, dlg); b.textContent = ic; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
@@ -560,6 +566,33 @@ function refresh() {
   const news = $('[data-a="news"]', dlg), count = wait.length + (snip ? 1 : 0) + side;
   news.hidden = !count; $('b', news).textContent = count;
   drawPanel(sum);
+  drawNext(wait.length);
+}
+
+// dòng nhỏ trên cảnh: còn gì nữa thì tới chuyện kế. Mở đầy đủ vài giây rồi thu lại thành viên nhỏ, chạm thì mở ra.
+let nextT = 0;
+function nextText(x) {
+  const days = x.days ? tr(`còn ${x.days} ngày học`) : '';
+  if (x.need) {
+    const name = (K.ALL.find(b => b.id === x.need) || K.PARTS[x.need]).name;
+    return `${tr('Chuyện kế: cần xây xong')} ${tr(name)}${days ? ' · ' + days : ''}`;
+  }
+  if (x.ask) return tr('Chuyện kế: chờ người quen quay lại hỏi bạn');
+  if (x.quiz) return `${tr('Chuyện kế: giải câu đố để đi tiếp ngay, hoặc')} ${days}`;
+  return `${tr('Chuyện kế:')} ${days || tr('sắp tới rồi')}`;
+}
+function drawNext(ready) {
+  const el = $('.port-next', dlg), x = ready || !doc().seen?.c1 ? null : P.nextStory(doc(), studyN());
+  if (!x) { el.hidden = true; el.dataset.k = ''; return; }
+  const text = nextText(x);
+  $('i', el).dataset.n = x.days || '';
+  el.setAttribute('aria-label', text); el.title = text;
+  el.hidden = false;
+  if (el.dataset.k !== text) { el.dataset.k = text; $('span', el).textContent = text; openNext(el); } // chỉ tự mở khi nội dung đổi
+}
+function openNext(el) {
+  el.classList.add('open');
+  clearTimeout(nextT); nextT = setTimeout(() => el.classList.remove('open'), 7000);
 }
 
 // vẽ cảnh của chương ch (không có người) vào bg; màn cảng và bản đồ dùng chung
@@ -767,6 +800,7 @@ function onClick(e) {
   if (a === 'plane') { const next = X.PLANE.find(x => !ap.bought(x.key)); if (next && ap.spend(next.key, next.cost)) { S.fanfare(); refresh(); } return; }
   if (a === 'level') { const b = K.ALL.find(x => x.id === ui.sel); if (b && K.canLevel(d, b, days(), vnDate())) { save({ lv: { ...(d.lv || {}), [b.id]: K.levelOf(d, b) + 1 } }); S.fanfare(); refresh(); } return; }
   if (a === 'snip') { ui.story.snip(); return; }
+  if (a === 'next') { const el = $('.port-next', dlg); if (el.classList.contains('open')) { clearTimeout(nextT); el.classList.remove('open'); } else openNext(el); return; }
   if (a === 'news') { if (!playNext()) ui.story.bag('story'); return; }
   if (a === 'exit') close();
   else if (a === 'shut') select(null);

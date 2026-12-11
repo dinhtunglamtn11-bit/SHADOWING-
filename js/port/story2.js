@@ -250,6 +250,8 @@ export const SNIPS = [
   [8, 'tom', 'Đêm nay tôi không ngủ. Đừng ghi lại, nhỡ ngủ.'],
   [8, 'hazel', 'Cãi nhau khi kéo dây mà sương vẫn mỏng đi bảy phần trăm. Cãi nhau cũng là có đáp.'],
   [8, 'stella', 'Em để dành chỗ nằm đẹp nhất trên nóc. Hay là cho người nào khó ngủ?'],
+  [8, 'pip', '*đậu lên micro, mở mỏ, rồi lại thôi.*'],
+  [8, 'nora', 'Tay tôi cứ muốn vặn nhỏ. Tôi dán băng keo quanh núm rồi. Hết.'],
 ];
 
 // chuyện riêng mở ở 2 đèn (tuong-tac.md mục 3). “Câu đêm gọi” (3 đèn) để dành cho chương 6.

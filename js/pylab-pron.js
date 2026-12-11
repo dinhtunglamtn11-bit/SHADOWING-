@@ -313,7 +313,7 @@ function onClick(e) {
   if (t.closest('#pnMine')) { playMine(); return; }
   if (t.closest('#pnCmp')) { compare(q.it); return; }
   const sf = t.closest('[data-self]');
-  if (sf) { if (twice()) return; const ok = sf.dataset.self === '1'; if (ok) R.ok++; record(q.it, ok); toast(ok ? 'Tốt lắm! 👍' : 'Sẽ gặp lại từ này nhiều hơn', 1200); nextQ(); }
+  if (sf) { if (twice()) return; const ok = sf.dataset.self === '1'; if (ok) R.ok++; record(q.it, ok); tracker.speak(); toast(ok ? 'Tốt lắm! 👍' : 'Sẽ gặp lại từ này nhiều hơn', 1200); nextQ(); }
 }
 // phím tắt: Enter sang câu tiếp khi đã trả lời; 1–4 chọn đáp án nghe-chọn
 document.addEventListener('keydown', e => {

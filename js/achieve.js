@@ -71,7 +71,12 @@ function pick(pool, n, seed) {
   return [...fixed, ...rest].slice(0, n);
 }
 export const dailyFor = date => pick(dailyPool(), 7, 'd' + date);
-export const weekStart = date => { const dow = (new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7; return addDays(date, -dow); }; // thứ Hai
+const WEEKS = new Map();
+export const weekStart = date => { // thứ Hai
+  let v = WEEKS.get(date);
+  if (v === undefined) { v = addDays(date, -((new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7)); WEEKS.set(date, v); }
+  return v;
+};
 export const monthStart = date => date.slice(0, 7) + '-01';
 export const weeklyFor = start => pick(weeklyPool(), 6, 'w' + start);
 export const monthlyFor = start => pick(monthlyPool(), 5, 'm' + start);

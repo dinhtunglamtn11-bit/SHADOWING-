@@ -281,6 +281,7 @@ function record(ok) {
   } else {
     M.n++; if (ok) { M.ok++; addCov(M.key, q.it.id, poolFor(), 'phần này'); }
   }
+  if (q.kind === 'speak') tracker.speak(); // đọc theo: tính như một câu nói (Gạch, AP)
   tracker.quiz(ok); save();
 }
 

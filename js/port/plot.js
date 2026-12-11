@@ -138,3 +138,23 @@ export const boardKey = ch => (ch === 1 ? 'ok' : 'ok' + ch);
 export const boardTried = (ch, today) => (ch === 1 ? 't@' : `t${ch}@`) + today;
 // ai được đứng cạnh bạn trong đêm gọi: đủ ba đèn
 export const nightReady = doc => Object.entries(bonds(doc)).filter(([, p]) => lamps(p) >= 3).map(([w]) => w);
+
+// ---------- còn gì nữa thì tới cảnh chính kế tiếp ----------
+// n: số ngày đã học. Trả null nếu đang có cảnh chờ sẵn hoặc đã hết truyện.
+// {days: ngày học còn thiếu, need: công trình phải xây, quiz: giải câu đố thì khỏi chờ, ask: chờ người cũ quay lại hỏi}
+export function nextStory(doc, n) {
+  const out = [];
+  for (const s of SCENES) {
+    if (doc?.seen?.[s.id] || !(AFTER[s.id] || []).every(a => doc?.seen?.[a])) continue;
+    if (canPlay(doc, n, s)) return null;
+    const k = dayOf(doc, n, s.ch);
+    let days = Math.max(0, s.day - k), quiz = false, ask = false;
+    const need = built(doc, s.need) ? null : s.need;
+    if (s.wait && !doc?.pz?.[s.wait] && k >= s.day && k < s.day + 2 && puzzleOpen(doc, n, s.wait)) { quiz = true; days = Math.max(days, s.day + 2 - k); }
+    if ((s.needGot && !has(doc?.got, s.needGot)) || (s.after10 && !has(doc?.got, 'c10')) || (s.after9 && !has(doc?.got, 'c9'))) ask = true;
+    else if (s.after9 && !doc?.pz?.p6 && n < doc.got.c9 + 2) days = Math.max(days, doc.got.c9 + 2 - n);
+    out.push({ days, need, quiz, ask });
+  }
+  const cost = x => (x.ask ? 1000 : 0) + (x.need ? 100 : 0) + x.days;
+  return out.sort((a, b) => cost(a) - cost(b))[0] || null;
+}

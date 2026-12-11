@@ -509,7 +509,7 @@ function bindCard() {
     $('#plRec', box)?.addEventListener('click', toggleRec);
     $('#plMine', box)?.addEventListener('click', playMine);
     $('#plCmp', box)?.addEventListener('click', compare);
-    $$('[data-self]', box).forEach(b => b.addEventListener('click', () => { if (twice()) return; const ok = b.dataset.self === '1'; record(ok); toast(ok ? 'Tốt lắm! 👍' : 'Sẽ gặp lại câu này nhiều hơn', 1400); next(); }));
+    $$('[data-self]', box).forEach(b => b.addEventListener('click', () => { if (twice()) return; const ok = b.dataset.self === '1'; record(ok); tracker.speak(); toast(ok ? 'Tốt lắm! 👍' : 'Sẽ gặp lại câu này nhiều hơn', 1400); next(); }));
     drawRecBar();
   }
 }

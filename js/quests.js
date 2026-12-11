@@ -1,5 +1,5 @@
 // Nhiệm vụ: hôm nay / tuần / tháng, bảng thành tựu (huy hiệu) và thống kê thói quen học (giờ Việt Nam).
-import { $, esc, bus, toast, vnDate, addDays } from './util.js';
+import { $, esc, bus, toast, vnDate, addDays, whenNotTyping } from './util.js';
 import * as freeze from './freeze.js';
 import * as stamp from './stamp.js';
 import * as stampbook from './stampbook.js';
@@ -443,6 +443,7 @@ export function init() {
     if (e.target.id === 'goalQ') { prefs.goalQ = Math.max(0, Math.min(999, Math.round(+e.target.value || 0))); savePrefs(); render(); return; }
     if (e.target.id === 'goalMin') { prefs.goalMin = Math.max(1, Math.min(600, +e.target.value || 15)); savePrefs(); render(); }
   });
+  const drawLive = () => { if (active) render(); }; // vẽ lại ngầm: đang gõ mục tiêu, câu hỏi nhật ký… thì đợi, kẻo tắt bàn phím
   bus.on('show', v => { active = v === 'quest'; if (active) render(); });
   $('#nav').addEventListener('click', e => { if (menu && e.target.closest('[data-view="quest"]')) closeMenu(); }); // bấm mục Nhiệm vụ: về trang chính
   bus.on('calendar', () => { if (active && tab === 'cal') render(); });
@@ -452,7 +453,7 @@ export function init() {
   const claimSoon = () => { clearTimeout(claimT); claimT = setTimeout(() => claimBonus(tracker.byDate()), 1200); };
   bus.on('store', c => { if (['topiclogs', 'cards', 'hwwords', 'posts', 'items', 'events', 'days', 'prefs', '*'].includes(c)) claimSoon(); });
   bus.on('habits', claimSoon);
-  bus.on('store', c => { if (c === 'days' || c === 'prefs' || c === 'events' || c === 'mail' || c === '*') { updateBadge(); if (active && !typing()) render(); } });
+  bus.on('store', c => { if (c === 'days' || c === 'prefs' || c === 'events' || c === 'mail' || c === '*') { updateBadge(); if (active && !typing()) whenNotTyping(drawLive); } });
   let seen = ''; // chỉ vẽ lại khi số liệu hoặc phút hiện tại thật sự đổi: vẽ lại vô ích làm giật khi đang cuộn / bấm
   setInterval(() => {
     if (document.hidden) return;
