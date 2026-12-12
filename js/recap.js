@@ -11,6 +11,7 @@ import * as freeze from './freeze.js';
 import { prefs } from './prefs.js';
 import * as passport from './passport.js';
 import * as sfx from './sfx.js';
+import { loadArt, drawLayer, paintGrid, hasRare } from './rare/stage.js';
 
 export const TOTAL = 30, POMO_N = 20;
 const KEY = 'recap:v1';
@@ -74,13 +75,21 @@ function scene(i, st) { // 0–19: cảnh Pomodoro (không hiện đồng hồ),
 }
 function lameCanvas(eq) {
   const g = L.lameGrid(eq, items), c = document.createElement('canvas'); c.width = g[0].length; c.height = g.length;
-  const x = c.getContext('2d'); g.forEach((row, y) => row.forEach((col, X) => { if (col) { x.fillStyle = col; x.fillRect(X, y, 1, 1); } })); return c;
+  const x = c.getContext('2d'); g.forEach((row, y) => row.forEach((col, X) => { if (col) { x.fillStyle = col; x.fillRect(X, y, 1, 1); } }));
+  if (hasRare(eq)) c.rare = { eq, grid: g, padL: eq.pet ? 10 : 0 }; // đồ Hiếm không có trong lưới pixel: vẽ thêm bằng nét mượt
+  return c;
 }
 const px = (ctx, img, x, y, s) => { ctx.imageSmoothingEnabled = false; ctx.drawImage(img, x, y, img.width * s, img.height * s); };
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
 function shadowLame(ctx, lame, cx, footY, s) {
   ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(cx, footY, lame.width * s * 0.42, s * 2.2, 0, 0, 7); ctx.fill();
-  px(ctx, lame, Math.round(cx - lame.width * s / 2), Math.round(footY - lame.height * s), s);
+  const lift = lame.rare?.eq.ride ? 6 * s : 0; // phương tiện nằm dưới chân: nhấc Lame lên, bóng ở nguyên mặt đất
+  const x = Math.round(cx - lame.width * s / 2), y = Math.round(footY - lame.height * s - lift);
+  if (!lame.rare) { px(ctx, lame, x, y, s); return; }
+  const { eq, grid, padL } = lame.rare, k = { t: 1.6, fx: true }; // vé là ảnh tĩnh: một khoảnh khắc cố định
+  ctx.save(); ctx.translate(x + padL * s, y); ctx.scale(s, s);
+  drawLayer(ctx, eq, k, false); paintGrid(ctx, grid, -padL, 0); drawLayer(ctx, eq, k, true);
+  ctx.restore();
 }
 const lines = D => [['🗣', 'sentences', D.sent + D.speak], ['🃏', 'cards', D.cards], ['✏️', 'exercises', D.quiz], ['🖌', 'characters', D.chars], ['📖', 'readings', D.read], ['📝', 'tests', D.tests]].filter(r => r[2] > 0);
 const DEST = { zh: ['CHN', 'China'], ja: ['JPN', 'Japan'], ko: ['KOR', 'Korea'], en: ['GBR', 'United Kingdom'] }; // điểm đến là nước của ngôn ngữ
@@ -159,8 +168,10 @@ function ticket(ctx, D, sc, lame, f) {
 export async function render(from = thisWeek(), o = {}) {
   await load();
   const D = { ...weekData(from), ...(o.data || {}) }, r = o.th != null ? { th: o.th, st: 3 } : record(from);
+  const eq = o.eq || r.eq || passport.getEq();
+  if (hasRare(eq)) await loadArt().catch(() => {}); // không nạp được thì vé vẫn in, chỉ thiếu đồ Hiếm
   const c = document.createElement('canvas'); c.width = VW; c.height = VH;
-  ticket(c.getContext('2d'), D, scene(r.th, r.st), lameCanvas(o.eq || r.eq || passport.getEq()), pf());
+  ticket(c.getContext('2d'), D, scene(r.th, r.st), lameCanvas(eq), pf());
   return c;
 }
 export function save(c, from) {

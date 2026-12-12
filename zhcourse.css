@@ -1,0 +1,7 @@
+/* Khóa tiếng Trung từ số 0 (js/zhcourse/ui.js). Dùng cùng kocourse.css và jacourse.css; ở đây chỉ có phần thêm. */
+.zhc-zh { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", sans-serif; }
+.zhc-hv { font-size: 13px; }
+.zhc-coach:empty { display: none; }
+.zhc-coach { margin: 8px 0; text-align: center; }
+.zhc-pad { display: flex; justify-content: center; }
+.zhc-pad canvas { background: #14171d; border: 2px solid var(--line); touch-action: none; }

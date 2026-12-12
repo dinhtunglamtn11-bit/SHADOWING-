@@ -17,8 +17,24 @@ const mine = when => { try { const h = vnHour(); return sayList().filter(x => x.
 const mix = (when, builtin, often) => { const own = mine(when); return own.length ? { lines: Math.random() < 0.5 || !builtin.length ? own : builtin, often: Math.max(often, 0.6) } : { lines: builtin, often }; };
 const iconOr = (when, icons) => { const own = mine(when); return own.length && Math.random() < 0.6 ? pick(own) : pick(icons); };
 import { getUi } from './settings.js';
+import { fx as sound } from './sfx.js';
+import { BY_ID } from './rare/data.js';
+import * as live from './rare/live.js';
 
-let o = null; // { edge, repaint, eq, items }
+let o = null; // { edge, repaint, eq, items, rect, owned }
+let acting = false, lastActKey = ''; // hành động Huyền thoại đang diễn / vừa diễn
+// chạm Lame mà có hành động đã mua: diễn ngẫu nhiên một món, không lặp món vừa rồi
+function playOwned() {
+  const keys = (o.owned?.() || []).map(id => BY_ID[id]?.act).filter(Boolean);
+  if (!keys.length || !motionOk() || !live.rfxOn()) return false;
+  const pool = keys.length > 1 ? keys.filter(k => k !== lastActKey) : keys, key = pick(pool);
+  lastActKey = key; acting = true; expr = 'normal'; clearTimeout(exprT);
+  o.edge.classList.remove('fx-hop', 'fx-shake', 'fx-wave', 'fx-pop', 'fx-spin', 'fx-cheer', 'fx-sleep');
+  document.querySelectorAll('.lameBubble').forEach(b => b.remove());
+  sound('act_' + key);
+  o.play(key, () => { acting = false; o.repaint(); }).then(ok => { if (!ok) acting = false; }, () => { acting = false; });
+  return true;
+}
 const gone = { pet: false, hold: false }; // món đang tách ra diễn riêng thì không vẽ trên khung
 let expr = 'normal', pose = { pet: 0, hold: 0 }, animT = 0, exprT = 0, lastOk = 0, sleeping = false, lastAct = Date.now(), tick = 0;
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -60,7 +76,7 @@ function greeting() {
 function bubble(text) {
   if (!text || !o.edge || o.edge.hidden) return;
   document.querySelectorAll('.lameBubble').forEach(b => b.remove());
-  const r = o.edge.getBoundingClientRect(), b = document.createElement('div');
+  const r = o.rect(), b = document.createElement('div');
   b.className = 'lameBubble'; b.textContent = text; document.body.append(b);
   // câu dài thì xuống dòng và không được tràn ra ngoài màn hình; đuôi bong bóng vẫn chỉ vào Lame
   const w = b.offsetWidth, h = b.offsetHeight, vw = document.documentElement.clientWidth, cx = r.left + r.width / 2;
@@ -115,7 +131,7 @@ function jump() { // thú và vật cầm nhảy lên rồi rơi xuống
   seq.forEach(([p, h], i) => setTimeout(() => { pose = { pet: p, hold: h }; o.repaint(); }, i * 150));
 }
 export function play(kind, arg) {
-  if (!o || !o.edge || o.edge.hidden) return;
+  if (!o || !o.edge || o.edge.hidden || acting) return;
   const f = FX[kind]; if (!f) return;
   if (kind === 'ok' || kind === 'bad') { const now = Date.now(); if (now - lastOk < 600) return; lastOk = now; } // câu liên tiếp thì không nhảy dồn dập
   wake(true); setExpr(f.expr, f.ms); anim(f.anim, f.ms); if (f.jump) jump(); const b = f.bub(arg); if (b) bubble(b);
@@ -129,19 +145,20 @@ const TAPS = [
 let lastTap = -1;
 // e: sự kiện bấm. Chạm đúng thú đi cùng / vật cầm thì chỉ món đó diễn; chạm vào Lame thì chào như trước, thỉnh thoảng nhào lộn
 export function tap(e) {
-  if (!o || !o.edge || o.edge.hidden) return;
+  if (!o || !o.edge || o.edge.hidden || acting) return;
   const Lm = o.lib?.(), eq = o.eq(), items = o.items();
   if (e && e.clientX != null && Lm && items) {
-    const r = o.edge.getBoundingClientRect(), grid = Lm.lameGrid(eq, items);
+    const r = o.rect(), grid = Lm.lameGrid(eq, items);
     const part = lametap.partAt((e.clientX - r.left) / r.width * grid[0].length, (e.clientY - r.top) / r.height * grid.length, grid.length, eq);
     if (part !== 'lame') {
       const hide = p => { gone[p] = true; o.repaint(); }, show = p => { gone[p] = false; o.repaint(); };
-      if (lametap.partMove(part, { edge: o.edge, Lm, eq, items, hide, show, moving: motionOk() })) { wake(true); setExpr(pick(['happy', 'love', 'wow']), 1300); return; }
+      if (lametap.partMove(part, { edge: o.edge, rect: o.rect(), Lm, eq, items, hide, show, moving: motionOk() })) { wake(true); setExpr(pick(['happy', 'love', 'wow']), 1300); return; }
     }
   }
+  wake(true); if (playOwned()) return;
   let i = Math.floor(Math.random() * TAPS.length); if (i === lastTap) i = (i + 1) % TAPS.length; lastTap = i;
   const f = TAPS[i]; wake(true); setExpr(f.expr, f.ms); if (f.jump) jump();
-  if (motionOk() && Math.random() < 0.55) lametap.bodyMove(o.edge); else anim(f.anim, f.ms);
+  if (motionOk() && Math.random() < 0.55) lametap.bodyMove(o.edge, o.rect()); else anim(f.anim, f.ms);
   bubble(tapSay());
 }
 

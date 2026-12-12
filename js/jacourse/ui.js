@@ -78,7 +78,7 @@ function drawHome() {
     <div class="koc-list">${LESSONS.map((l, i) => {
       const s = d[l.id] || {}, open = L.unlocked(i, d), ps = L.partsOf(i), done = ps.filter(([k]) => s[k]).length;
       return `<button class="koc-les ${s.pass ? 'done' : ''}" data-les="${l.id}" ${open ? '' : 'disabled'}>
-        <b>${s.pass ? '✅' : open ? '▶' : '🔒'} <span>Bài ${i + 1}</span></b><span class="koc-vi grow">${esc(l.title)}</span>
+        <b>${s.pass ? '✅' : open ? '▶' : '🔒'} <span>Bài ${l.no}</span></b><span class="koc-vi grow">${esc(l.title)}</span>
         <small class="dim">${open ? `${s.best != null ? `Điểm cao nhất ${s.best}% · ` : ''}${done}/${ps.length} phần` : 'Cần đạt bài trước'}</small></button>`;
     }).join('')}</div>
     ${n >= LESSONS.length ? '<div class="allDone">🏆 Bạn đã hoàn thành chương 1!</div>' : ''}`;
@@ -87,22 +87,25 @@ function drawHome() {
 // ---------- một bài ----------
 const head = (title, back = 'lesson') => `<div class="row plbar"><button class="btn" data-a="${back}">← ${back === 'home' ? 'Danh sách bài' : 'Về bài'}</button><b class="grow">${title}</b></div>`;
 const card = (id, title, body) => (body ? `<div class="qcard" data-sec="${id}"><div class="qlabel">${title}</div>${body}</div>` : '');
-const wordRow = w => `<div class="koc-word">${ja(w.w, 'koc-big')}${spk(w.w, BCP)}${rom(w.rom)}<span class="koc-vi grow">${esc(w.vi)}</span></div>`;
+const wordRow = w => `<div class="koc-word">${ja(w.w, 'koc-big')}${spk(w.w, BCP)}${w.kana ? ja(w.kana, 'dim') : ''}${rom(w.rom)}<span class="koc-vi grow">${esc(w.vi)}</span></div>`;
 const lettersHtml = l => (l.letters ? `<div class="dim">Bấm vào chữ để nghe. Đọc câu cách nhớ, rồi viết mỗi chữ 5 lần.</div>
   <div class="jac-letters">${l.letters.map(x => `<button class="jac-let" data-hear="${esc(x.ch)}"><b class="koc-ja" lang="ja">${x.ch}</b><span class="koc-vi"><i>${esc(x.rom)}</i> ${esc(x.tip)}</span></button>`).join('')}</div>` : '');
+const kanjiHtml = l => (l.kanji ? `<div class="dim">Bấm vào chữ để nghe một cách đọc. Học theo từ ví dụ, mỗi ngày 5 chữ.</div>
+  <div class="jac-letters">${l.kanji.map(k => `<button class="jac-let" data-hear="${esc(k.say)}"><b class="koc-ja" lang="ja">${k.ch}</b><span class="koc-vi"><i>${esc(k.hv)}</i> ${esc(k.vi)}<br>${esc(k.read)}<br>${esc(k.ex)}</span></button>`).join('')}</div>` : '');
 const exRow = e => `<div class="koc-ex">${ja(e.ja, 'koc-mid')} ${spk(spoken(e.ja), BCP)} ${rom(e.rom)} ${vi(e.vi, 'dim')}</div>`;
 
 function drawLesson() {
   const l = cur(), i = idx(), s = L.state(l.id), ps = L.partsOf(i);
   const done = ps.filter(([k]) => s[k]).length + (s.pass ? 1 : 0);
-  const toc = [['intro', 'Bài giảng'], ...(l.letters ? [['letters', 'Chữ']] : []), ['words', 'Từ mới'], ['dialog', 'Hội thoại'], ['grammar', 'Ngữ pháp'], ['mistakes', 'Lỗi hay mắc'], ['practice', 'Luyện tập'], ['home', 'Tự luyện'], ['test', 'Kiểm tra']];
-  return `${head(`Chương ${CHAPTER.n} · Bài ${i + 1}/${LESSONS.length} · ${CHAPTER.minutes} phút`, 'home')}
+  const toc = [['intro', 'Bài giảng'], ...(l.letters ? [['letters', 'Chữ']] : []), ...(l.kanji ? [['kanji', 'Kanji']] : []), ['words', 'Từ mới'], ['dialog', 'Hội thoại'], ['grammar', 'Ngữ pháp'], ['mistakes', 'Lỗi hay mắc'], ['practice', 'Luyện tập'], ['home', 'Tự luyện'], ['test', 'Kiểm tra']];
+  return `${head(`Chương ${CHAPTER.n} · Bài ${l.no} (${i + 1}/${LESSONS.length}) · ${CHAPTER.minutes} phút`, 'home')}
     ${bar(done, ps.length + 1)}
     <div class="qcard"><div class="rvbig">${vi(l.title)}</div><div class="qlabel">Học xong bạn sẽ</div>${list(l.goals)}
       ${l.lab && opts.openLab ? '<button class="btn" data-a="lab">🔤 Luyện thêm ở Luyện âm</button>' : ''}</div>
     <div class="jac-toc">${toc.map(([k, t]) => `<button class="btn" data-jump="${k}">${t}</button>`).join('')}<button class="btn ${showRom ? 'on' : ''}" data-a="rom">${showRom ? 'Ẩn phiên âm' : 'Hiện phiên âm'}</button></div>
     ${card('intro', 'Bài giảng', l.intro.map(x => `<b class="koc-vi">${esc(x.h)}</b><div class="koc-vi jac-text">${rich(x.t)}</div>`).join(''))}
     ${card('letters', 'Chữ trong bài', lettersHtml(l))}
+    ${card('kanji', 'Kanji trong bài', kanjiHtml(l))}
     ${card('words', `Từ mới (${l.words.length})`, `${l.words.map(wordRow).join('')}${s.pass ? '<button class="btn" data-a="cards">📒 Thêm từ vào Sổ thẻ</button>' : ''}`)}
     ${card('dialog', 'Hội thoại', `${l.dialog.map(d => `<div class="koc-line"><b class="koc-vi dim">${esc(d.who)}</b><div>${ja(d.ja, 'koc-mid')} ${spk(spoken(d.ja), BCP)}<div>${rom(d.rom)}</div><div class="koc-vi dim">${esc(d.vi)}</div></div></div>`).join('')}<button class="btn" data-a="playall">▶ Nghe cả đoạn</button>`)}
     ${card('grammar', 'Ngữ pháp', l.grammar.map((g, k) => `<div class="jac-gram"><b class="koc-vi">${k + 1}. ${esc(g.h)}</b><div class="koc-vi jac-text">${rich(g.t)}</div>${g.ex.map(exRow).join('')}</div>`).join(''))}
@@ -136,13 +139,13 @@ function qHtml(q) {
       return `<button class="qopt ${cls}" data-pick="${k}" ${done ? 'disabled' : ''}><i>${k + 1}</i><span class="koc-vi">${esc(o)}</span></button>`;
     }).join('')}</div>`;
   }
-  return `<div class="qlabel koc-vi">${esc(q.prompt)}</div>${passage}${listen}${body}
+  return `<div class="qlabel koc-vi">${esc(q.prompt)}</div>${q.big ? `<div class="rvbig">${ja(q.big, 'koc-big')}</div>` : ''}${passage}${listen}${body}
     ${done ? `<div class="qfb ${S.last ? 'ok' : 'bad'}">${S.last ? '✅ Đúng!' : '❌ Chưa đúng'}</div>${q.note ? `<div class="koc-vi dim">${esc(q.note)}</div>` : ''}${q.after ? `<div class="koc-vi dim">${esc(q.after)}</div>` : ''}<div class="row"><button class="btn primary" data-a="next">Tiếp ▶</button></div>` : ''}`;
 }
 
 // ---------- các phần ----------
-const TITLES = { review: '🔁 Ôn bài trước', drill: '🧩 Bài tập', listen: '🎧 Nghe', speak: '🎙 Nói', read: '📖 Đọc', write: '✍ Viết', test: '🧾 Kiểm tra cuối bài' };
-const PART_OF = { review: 'pv', drill: 'pe', listen: 'pn', read: 'pr', write: 'pw' };
+const TITLES = { review: '🔁 Ôn bài trước', drill: '🧩 Bài tập', listen: '🎧 Nghe', speak: '🎙 Nói', read: '📖 Đọc', write: '✍ Viết', speed: '⚡ Đọc nhanh', test: '🧾 Kiểm tra cuối bài' };
+const PART_OF = { review: 'pv', drill: 'pe', listen: 'pn', read: 'pr', write: 'pw', speed: 'pf' };
 function startRounds(view, qs, extra = {}) { S = { qs, i: 0, ok: 0, n: qs.length, done: false, pick: null, input: '', ...extra }; V.view = view; setKb(); draw(); scrollTo(0, 0); }
 // bàn phím đổi sẵn sang katakana khi đáp án là katakana
 const setKb = () => { const q = S?.qs?.[S.i]; if (q?.kind === 'type') kbKata = K.isKata(q.ans) && !L.mixedKana(q.ans); };
@@ -161,7 +164,7 @@ function drawResult() {
   const l = cur(), i = idx(), pct = S.n ? Math.round(100 * S.ok / S.n) : 0;
   if (V.view !== 'test') {
     return `${head(TITLES[V.view])}<div class="qcard"><div class="rvbig">${S.ok}/${S.n} câu đúng (${pct}%)</div>
-      ${V.view === 'read' ? readingHtml(l) : ''}
+      ${V.view === 'read' ? readingHtml(l) : ''}${V.view === 'speed' ? `<div class="dim">Trung bình ${(S.secs / Math.max(1, S.n)).toFixed(1)} giây mỗi từ.</div>` : ''}
       <div class="row"><button class="btn primary" data-a="lesson">← Về bài</button><button class="btn" data-part="${PART_OF[V.view]}">↻ Làm lại</button></div></div>`;
   }
   const r = S.result;
@@ -238,6 +241,7 @@ function next() {
       if (S.result.first) addCardsNow();
       return;
     }
+    if (V.view === 'speed') S.secs = (Date.now() - S.t0) / 1000;
     L.save(V.id, { [PART_OF[V.view]]: true });
   }
   hush(); draw(); scrollTo(0, 0);
@@ -278,6 +282,7 @@ function startPart(k) {
   if (k === 'pn') startRounds('listen', L.listenRounds(l));
   if (k === 'pr') startRounds('read', L.readRounds(l));
   if (k === 'pw') startRounds('write', L.writeRounds(l));
+  if (k === 'pf') startRounds('speed', L.speedRounds(l), { t0: Date.now() });
 }
 
 function onClick(e) {

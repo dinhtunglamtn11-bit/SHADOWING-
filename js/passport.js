@@ -18,6 +18,7 @@ import { prefs } from './prefs.js';
 import * as sfx from './sfx.js';
 import { uiLang } from './i18n.js';
 import { WORLD } from './pass-world.js';
+import { BY_ID as RARE_ITEM, isRare } from './rare/data.js';
 import { CC2ISO } from './pass-iso.js';
 let COUNT = {}; // số thẻ từng nước (nạp riêng để thiếu file này không làm hỏng cả app)
 import('./pass-count.js').then(m => { COUNT = m.COUNT; if (active && K) draw(); }).catch(() => { /* bỏ qua: số thẻ sẽ được đếm khi nạp nước đó */ });
@@ -43,7 +44,7 @@ const EARN = { 'Thời gian học': 'Study time', 'Ôn thẻ': 'Card reviews', '
 // ---------- lưu / đồng bộ ----------
 function load() {
   // hwv 2: lần đổi xu thử nghiệm 3000 → 300, đặt lại mức xu cao nhất một lần (xu thử cũ bị thu hồi)
-  try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o) { const mig = !(o.hwv >= HWV); return { td: o.td, tt: o.tt || {}, own: o.own || [], since: o.since || '', hw: mig ? 0 : o.hw || 0, hwv: HWV, seen: o.seen || [], last: mig ? 0 : o.last || 0, eq: o.eq || {}, eqT: o.eqT || 0, paid: o.paid || {}, extra: o.extra || 0, chestD: o.chestD || '', qz: o.qz || { d: '', n: 0 }, wk: o.wk || null, stamps: o.stamps || [], forgive: o.forgive || 0, fv: o.fv || 0, deco: o.deco || {}, decoT: o.decoT || 0, rk: o.rk || {}, tea: o.tea }; } } catch { /* bỏ qua */ }
+  try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o) { const mig = !(o.hwv >= HWV); return { td: o.td, tt: o.tt || {}, own: o.own || [], since: o.since || '', hw: mig ? 0 : o.hw || 0, hwv: HWV, seen: o.seen || [], last: mig ? 0 : o.last || 0, eq: o.eq || {}, eqT: o.eqT || 0, paid: o.paid || {}, extra: o.extra || 0, chestD: o.chestD || '', qz: o.qz || { d: '', n: 0 }, wk: o.wk || null, stamps: o.stamps || [], forgive: o.forgive || 0, fv: o.fv || 0, deco: o.deco || {}, decoT: o.decoT || 0, rk: o.rk || {}, rs: o.rs || {}, tea: o.tea }; } } catch { /* bỏ qua */ }
   return { tt: {}, own: [], since: '', hw: 0, hwv: HWV, seen: [], last: 0, eq: {}, eqT: 0, paid: {}, extra: 0, chestD: '', qz: { d: '', n: 0 }, wk: null, stamps: [], forgive: 0, fv: 1, deco: {}, decoT: 0, rk: {} };
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch { /* bỏ qua */ } dirty = true; clearTimeout(pushT); pushT = setTimeout(pushP, 2000); }
@@ -52,7 +53,7 @@ function pushP() { dirty = false; store.put('prefs', 'passport', { ...P }); }
 function catchUp(rIn) {
   if (!P.since) return;
   const r = rIn || store.get('prefs', 'passport');
-  if (!r || ['own', 'seen', 'tt', 'paid', 'stamps', 'rk', 'qz', 'wk', 'tea'].some(k => hasMore(P[k], r[k])) || (P.hw || 0) > (r.hw || 0) || (P.extra || 0) > (r.extra || 0) || (P.decoT || 0) > (r.decoT || 0) || (P.eqT || 0) > (r.eqT || 0)) { if (!dirty) save(); }
+  if (!r || ['own', 'seen', 'tt', 'paid', 'stamps', 'rk', 'rs', 'qz', 'wk', 'tea'].some(k => hasMore(P[k], r[k])) || (P.hw || 0) > (r.hw || 0) || (P.extra || 0) > (r.extra || 0) || (P.decoT || 0) > (r.decoT || 0) || (P.eqT || 0) > (r.eqT || 0)) { if (!dirty) save(); }
 }
 // a có phần nào mà b chưa có không (số lớn hơn, phần tử mảng chưa có, khóa chưa có)? Dùng để biết máy này có gì cần đẩy lên không
 function hasMore(a, b) {
@@ -77,14 +78,15 @@ function pull(rIn) { // gộp với bản từ máy khác: thẻ đã mua lấy 
   const decoNew = (r.decoT || 0) > (P.decoT || 0), deco = decoNew ? (r.deco || {}) : (P.deco || {}), decoT = Math.max(P.decoT || 0, r.decoT || 0);
   const forgive = Math.max(P.forgive || 0, r.forgive || 0), fv = Math.max(P.fv || 0, r.fv || 0);
   const rk = { ...(P.rk || {}) }; for (const [c, v] of Object.entries(r.rk || {})) rk[c] = Math.max(rk[c] || 0, v); // dấu hạng: mỗi nước lấy hạng cao hơn
-  const more = decoNew || forgive !== (P.forgive || 0) || fv !== (P.fv || 0) || extra !== (P.extra || 0) || chestD !== (P.chestD || '') || stamps.length !== (P.stamps || []).length || JSON.stringify(qz) !== JSON.stringify(P.qz) || JSON.stringify(wk) !== JSON.stringify(P.wk) || JSON.stringify(rk) !== JSON.stringify(P.rk || {});
+  const rs = maxKeys(P.rs || {}, r.rs || {}); // mức cao nhất của các số đo dùng cho điều kiện vật phẩm Hiếm
+  const more = JSON.stringify(rs) !== JSON.stringify(P.rs || {}) || decoNew || forgive !== (P.forgive || 0) || fv !== (P.fv || 0) || extra !== (P.extra || 0) || chestD !== (P.chestD || '') || stamps.length !== (P.stamps || []).length || JSON.stringify(qz) !== JSON.stringify(P.qz) || JSON.stringify(wk) !== JSON.stringify(P.wk) || JSON.stringify(rk) !== JSON.stringify(P.rk || {});
   const tt = { ...(r.tt || {}), ...(P.tt || {}) }; // danh hiệu đã đạt: lấy hợp
   const ch = more || Object.keys(tt).length !== Object.keys(P.tt || {}).length || own.size !== P.own.length || seen.size !== P.seen.length || since !== P.since || hw !== P.hw || hwv !== (P.hwv || 0) || Object.keys(paid).length !== Object.keys(P.paid || {}).length || (r.eqT || 0) > (P.eqT || 0);
   const eqNew = (r.eqT || 0) > (P.eqT || 0);
   const teaM = mergeTea(P.tea, r.tea), teaNew = JSON.stringify(teaM) !== JSON.stringify(P.tea);
   // phần xu đã cộng bù: bản ngày / tuần mới hơn thắng, cùng ngày thì lấy số lớn
   const a = P.td, b = r.td, td = !a ? b : !b ? a : { d: a.d > b.d ? a.d : b.d, v: a.d === b.d ? Math.max(a.v, b.v) : a.d > b.d ? a.v : b.v, w: a.w > b.w ? a.w : b.w, wv: a.w === b.w ? Math.max(a.wv, b.wv) : a.w > b.w ? a.wv : b.wv, s: typeof a.s === 'object' && typeof b.s === 'object' ? maxKeys(a.s, b.s) : typeof a.s === 'object' ? a.s : b.s };
-  P = { td, tt, tea: teaM, own: [...own], seen: [...seen], since, hw, hwv, paid, forgive, fv, deco, decoT, rk, extra, chestD, qz, wk, stamps, last: Math.max(P.last, r.last || 0), eq: eqNew ? (r.eq || {}) : (P.eq || {}), eqT: Math.max(P.eqT || 0, r.eqT || 0) };
+  P = { td, tt, tea: teaM, own: [...own], seen: [...seen], since, hw, hwv, paid, forgive, fv, deco, decoT, rk, rs, extra, chestD, qz, wk, stamps, last: Math.max(P.last, r.last || 0), eq: eqNew ? (r.eq || {}) : (P.eq || {}), eqT: Math.max(P.eqT || 0, r.eqT || 0) };
   if (K && missing()) ensure(S.cc).then(() => { bus.emit('lame'); if (active) draw(); }); // thẻ mới mua ở máy khác thuộc nước chưa nạp
   if (decoNew) bus.emit('skin');
   if (eqNew) bus.emit('lame');
@@ -335,6 +337,7 @@ function pomoSprite(i) { // nền Pomodoro: chính cảnh ở chặng 5, vẽ ng
   return cv;
 }
 function sprite(it, colored) { // canvas mới mỗi lần; lưới được nhớ lại
+  if (it.rare) return RS ? RS.art(it.id, 80, { locked: !colored, anim: false }) : document.createElement('canvas'); // hàng Hiếm không có hình pixel
   if (it.pomo != null) return pomoSprite(it.pomo);
   if (it.flag) return flagSprite(it.cc, colored);
   let g = cache.get(it.id); if (!g) { g = K.render(it); cache.set(it.id, g); }
@@ -597,15 +600,27 @@ function checkTitles() {
 const titleNow = (id, s) => { const d = TITLES[id], v = s[d.key]; return v == null ? '…' : `${Math.min(v, d.goal)}/${d.goal}`; };
 
 // ---------- cửa hàng trang trí ----------
-const SHOP_SUBS = ['Giao diện app', 'Nền Pomodoro','Mũ và tóc', 'Mặt', 'Eo và đuôi', 'Giày dép', 'Trang phục vui', 'Cầm tay', 'Thú cưng', 'Nền Passport', 'Khung thẻ', 'Danh hiệu', 'Hiệu ứng mua'];
-const SHOP_EN = { 'Giao diện app': 'App themes', 'Nền Pomodoro': 'Pomodoro scenes','Mũ và tóc': 'Hats and hair', 'Mặt': 'Face', 'Eo và đuôi': 'Waist and tails', 'Giày dép': 'Footwear', 'Trang phục vui': 'Fun outfits', 'Cầm tay': 'Held items', 'Thú cưng': 'Pets', 'Nền Passport': 'Passport themes', 'Khung thẻ': 'Card frames', 'Danh hiệu': 'Titles', 'Hiệu ứng mua': 'Purchase effects' };
-const SHOP_ICON = { 'Giao diện app': '🖥️', 'Nền Pomodoro': '🍅','Mũ và tóc': '🎩', 'Mặt': '🕶️', 'Eo và đuôi': '🎀', 'Giày dép': '👟', 'Trang phục vui': '🦸', 'Cầm tay': '🎈', 'Thú cưng': '🐾', 'Nền Passport': '🎨', 'Khung thẻ': '🖼️', 'Danh hiệu': '🏷️', 'Hiệu ứng mua': '🎆' };
+let RS = null; // phần cửa hàng Hiếm / Huyền thoại (rare/shop.js), nạp khi mở cửa hàng
+let rsMemo = null, rsAt = 0;
+const rareState = () => { // đo điều kiện; nhớ trong 2 giây để vẽ cả lưới không phải đo lại từng ô
+  if (rsMemo && performance.now() - rsAt < 2000 && rsMemo.n === P.own.length) return rsMemo.st;
+  const { st, grew } = RS.state({ items: K.items, own, countries: new Set(P.own.map(ccOf).filter(c => c !== 'sh')).size, P });
+  if (grew) save();
+  rsMemo = { st, n: P.own.length }; rsAt = performance.now();
+  return st;
+};
+const loadRare = () => import('./rare/shop.js').then(async m => { await m.ready(); RS = m; });
+const SHOP_SUBS = ['Phương tiện', 'Hành động', 'Giao diện app', 'Nền Pomodoro','Mũ và tóc', 'Mặt', 'Eo và đuôi', 'Giày dép', 'Trang phục vui', 'Cầm tay', 'Thú cưng', 'Nền Passport', 'Khung thẻ', 'Danh hiệu', 'Hiệu ứng mua'];
+const SHOP_EN = { 'Phương tiện': 'Rides', 'Hành động': 'Tap actions', 'Giao diện app': 'App themes', 'Nền Pomodoro': 'Pomodoro scenes','Mũ và tóc': 'Hats and hair', 'Mặt': 'Face', 'Eo và đuôi': 'Waist and tails', 'Giày dép': 'Footwear', 'Trang phục vui': 'Fun outfits', 'Cầm tay': 'Held items', 'Thú cưng': 'Pets', 'Nền Passport': 'Passport themes', 'Khung thẻ': 'Card frames', 'Danh hiệu': 'Titles', 'Hiệu ứng mua': 'Purchase effects' };
+const SHOP_ICON = { 'Phương tiện': '🛹', 'Hành động': '🎬', 'Giao diện app': '🖥️', 'Nền Pomodoro': '🍅','Mũ và tóc': '🎩', 'Mặt': '🕶️', 'Eo và đuôi': '🎀', 'Giày dép': '👟', 'Trang phục vui': '🦸', 'Cầm tay': '🎈', 'Thú cưng': '🐾', 'Nền Passport': '🎨', 'Khung thẻ': '🖼️', 'Danh hiệu': '🏷️', 'Hiệu ứng mua': '🎆' };
 const FXE = { confetti: ['🎉', '🎊', '✨'], stars: ['⭐', '🌟', '✨'], hearts: ['💖', '💗', '💕'], coins: ['🪙', '💰'], fireworks: ['🎆', '🎇', '✨'], petals: ['🌸', '💮', '🌺'], snow: ['❄️', '⛄', '✨'], bubbles: ['🫧', '💧', '✨'], rocket: ['🚀', '🌟', '💫'], leaves: ['🍁', '🍂', '🌿'], music: ['🎵', '🎶', '🎼'], food: ['🍜', '🍣', '🍰'], balloons: ['🎈', '🎈', '🎊'], lightning: ['⚡', '⚡', '✨'], flowers: ['🌻', '🌼', '🌷'], ocean: ['🐠', '🐟', '🐬'], lanterns: ['🏮', '🏮', '✨'], rainbow: ['🌈', '☀️', '✨'] };
 const decoOf = kind => { const id = P.deco?.[kind]; return id && K?.byId[id] && own(id) ? K.byId[id] : null; };
 const isUsed = it => (it.deco ? P.deco?.[it.deco] === it.id : Object.values(P.eq || {}).includes(it.id));
-function applyDeco() { if (!root) return; for (const [k, kind] of [['th', 'theme'], ['fr', 'frame']]) { const v = decoOf(kind)?.val; if (v) root.dataset[k] = v; else delete root.dataset[k]; } } // bỏ hẳn thuộc tính khi không dùng (thuộc tính rỗng vẫn khớp [data-th])
-function titleChip() { const it = decoOf('title'), d = it && TITLES[it.id]; return d ? `<span class="pp-title">🏷️ ${esc(t(d.vi, d.en))}</span>` : ''; }
+function applyDeco() { if (!root) return; for (const [k, kind] of [['th', 'theme'], ['fr', 'frame']]) { const v = decoOf(kind)?.val; if (v) root.dataset[k] = v; else delete root.dataset[k]; } // bỏ hẳn thuộc tính khi không dùng (thuộc tính rỗng vẫn khớp [data-th])
+  if (/^r/.test(root.dataset.th || '') || /^r/.test(root.dataset.fr || '') || root.querySelector(':scope > .rr-bg')) import('./rare/deco.js').then(m => m.apply(root)); }
+function titleChip() { const it = decoOf('title'), d = it && TITLES[it.id]; if (it && isRare(it.id)) return `<span class="pp-title rr-ttl" data-k="${RARE_ITEM[it.id].key}">✦ ${esc(name(it))}</span>`; return d ? `<span class="pp-title">🏷️ ${esc(t(d.vi, d.en))}</span>` : ''; }
 function burst(kind) { // hiệu ứng khi mua: emoji bay lên từ dưới màn hình
+  if (/^rfx/.test(kind || '')) { import('./rare/deco.js').then(m => m.burst(kind)); return; } // hiệu ứng Hiếm / Huyền thoại: vẽ toàn màn hình
   const set = FXE[kind]; if (!set) return;
   /* tạo một lần bằng fragment, chờ khung hình kế để không tranh việc với lúc vẽ lại màn; mỗi chữ tự gỡ khi chạy xong */
   const fr = document.createDocumentFragment();
@@ -613,21 +628,28 @@ function burst(kind) { // hiệu ứng khi mua: emoji bay lên từ dưới màn
   requestAnimationFrame(() => document.body.append(fr));
   setTimeout(() => document.querySelectorAll('.ppfx').forEach(e => e.remove()), 3500); /* phòng khi trình duyệt không báo animationend */
 }
-function openShop() { S.lv = 'shop'; S.quiz = null; ensure('sh').then(() => { draw(); window.scrollTo(0, 0); }); }
+function openShop() { S.lv = 'shop'; S.quiz = null; rsMemo = null; ensure('sh').then(() => loadRare().catch(() => {})).then(() => { draw(); window.scrollTo(0, 0); }); }
 function shopDraw(h) {
   if (!SHOP_SUBS.includes(S.shopSub)) S.shopSub = SHOP_SUBS[0];
   const all = K.items.filter(i => i.shop), items = all.filter(i => i.sub === S.shopSub);
   h.push(`<div class="pp-shopbar">${SHOP_SUBS.map(s => { const l = all.filter(i => i.sub === s); return `<button class="pp-sc${s === S.shopSub ? ' on' : ''}" data-ssub="${esc(s)}">${SHOP_ICON[s]} ${esc(t(s, SHOP_EN[s]))}<small>${l.filter(i => own(i.id)).length}/${l.length}</small></button>`; }).join('')}</div>`);
   const titles = S.shopSub === 'Danh hiệu', ts = titles ? titleStats() : null;
-  if (titles) h.push(`<div class="dim pp-shopnote">${t('Danh hiệu không bán. Đạt điều kiện là được trao ngay, kèm xu thưởng. Bấm vào từng danh hiệu để xem điều kiện.', 'Titles are not for sale. Meet the condition to earn one, with a coin reward. Tap a title to see what it takes.')}</div>`);
+  if (titles) h.push(`<div class="dim pp-shopnote">${t('Danh hiệu thường không bán: đạt điều kiện là được trao ngay, kèm xu thưởng. Danh hiệu Hiếm / Huyền thoại ở cuối trang: đạt điều kiện rồi mới mua được bằng xu.', 'Regular titles are not for sale: meet the condition to earn one, with a coin reward. Rare and Legendary titles at the bottom can be bought once you meet their conditions.')}</div>`);
   else h.push(`<div class="dim pp-shopnote">${t('Đồ cửa hàng chỉ để trang trí và ghép lên Lame, không có câu chuyện. Mua xong bấm vào món để mặc hoặc dùng.', 'Shop items are for decoration and dressing Lame. After buying, tap an item to wear or use it.')}</div>`);
-  h.push(`<div class="pp-grid">${items.map(i => `<button class="pp-card${own(i.id) ? ' own' : ''}${isUsed(i) ? ' used' : ''}" data-id="${i.id}"><span class="cv"></span><span class="nm gt">${esc(name(i))}</span><span class="pr${titles && !own(i.id) ? ' tt' : ''}">${own(i.id) ? (isUsed(i) ? '★ ' + t('Đang dùng', 'In use') : '✓') : titles && TITLES[i.id] ? `${titleNow(i.id, ts)}<br>+${TITLES[i.id].pay} 🪙` : '🪙 ' + curPrice(i)}</span></button>`).join('')}</div>`);
+  const common = items.filter(i => !i.rare);
+  if (common.length) h.push(`<div class="pp-grid">${common.map(i => `<button class="pp-card${own(i.id) ? ' own' : ''}${isUsed(i) ? ' used' : ''}" data-id="${i.id}"><span class="cv"></span><span class="nm gt">${esc(name(i))}</span><span class="pr${titles && !own(i.id) ? ' tt' : ''}">${own(i.id) ? (isUsed(i) ? '★ ' + t('Đang dùng', 'In use') : '✓') : titles && TITLES[i.id] ? `${titleNow(i.id, ts)}<br>+${TITLES[i.id].pay} 🪙` : '🪙 ' + curPrice(i)}</span></button>`).join('')}</div>`);
+  if (RS && items.some(i => i.rare)) {
+    const st = rareState();
+    if (S.shopSub === 'Hành động') h.push(`<div class="dim pp-shopnote">${t('Mua xong, chạm vào Lame ở góc màn hình: mỗi lần một hành động khác nhau trong số đã có.', 'Once bought, tap Lame in the corner: each tap plays a different action you own.')}</div>`);
+    for (const tier of ['h', 't']) { const l = items.filter(i => i.rare === tier); if (l.length) h.push(RS.section(tier, l.map(i => RS.card(i, st, { own: own(i.id), used: isUsed(i), price: curPrice(i), name: name(i), esc })).join(''), l.filter(i => own(i.id)).length, l.length)); }
+  }
   root.innerHTML = h.join('');
-  $$('.pp-card', root).forEach(b => { const it = K.byId[b.dataset.id]; $('.cv', b).replaceWith(Object.assign(sprite(it, true), { className: 'cv' })); }); // trong cửa hàng hiện đủ màu để xem trước
+  $$('.pp-card:not(.rr)', root).forEach(b => { const it = K.byId[b.dataset.id]; $('.cv', b).replaceWith(Object.assign(sprite(it, true), { className: 'cv' })); }); // trong cửa hàng hiện đủ màu để xem trước
+  if (RS) RS.mount(root);
 }
 async function toggleUse(id) {
-  const it = K.byId[id]; if (!it || !own(id)) return;
-  if (it.deco) { P.deco = { ...(P.deco || {}), [it.deco]: P.deco?.[it.deco] === id ? '' : id }; P.decoT = Date.now(); save(); clearTimeout(pushT); pushP(); store.flushPush(); applyDeco(); sfx.play('unlock'); if (it.deco === 'skin') bus.emit('skin'); }
+  const it = K.byId[id]; if (!it || !own(id) || it.sub === 'Hành động') return;
+  if (it.deco) { P.deco = { ...(P.deco || {}), [it.deco]: P.deco?.[it.deco] === id ? '' : id }; P.decoT = Date.now(); save(); clearTimeout(pushT); pushP(); store.flushPush(); applyDeco(); if (id === 'sh-sk-r8' && P.deco.skin === id) sfx.fx('skin_chime'); else sfx.play('unlock'); if (it.deco === 'skin') bus.emit('skin'); }
   else {
     const lame = await import('./pass-lame.js'), slot = lame.slotOf(it); if (!slot) return;
     const eq = getEq(); if (eq[slot] === id) delete eq[slot]; else eq[slot] = id; setEq(eq); sfx.play('unlock');
@@ -640,7 +662,10 @@ async function toggleUse(id) {
 function openCard(id) {
   const it = K.byId[id], o = own(id), bal = balance(), dlg = $('#passDlg'), price = curPrice(it);
   $('#pdTitle').textContent = name(it); $('#pdSub').textContent = it.shop ? `${t('Cửa hàng trang trí', 'Decor shop')} · ${t(it.sub, SHOP_EN[it.sub] || it.sub)}` : `${gName(it.gr)} · ${subName(it.sub)}`;
-  const holder = $('#pdArt'); holder.innerHTML = ''; const cv = sprite(it, o || !!it.shop); cv.style.width = cv.width * 2 + 'px'; cv.style.height = cv.height * 2 + 'px'; holder.append(cv);
+  const holder = $('#pdArt'); holder.innerHTML = '';
+  $('#pdCond')?.remove();
+  if (it.rare && RS) holder.append(RS.art(id, 236, { locked: !o && !RS.eligible(id, rareState()) }));
+  else { const cv = sprite(it, o || !!it.shop); cv.style.width = cv.width * 2 + 'px'; cv.style.height = cv.height * 2 + 'px'; holder.append(cv); }
   $('#pdNote').className = 'gt' + (o || it.shop ? '' : ' lock') + (it.flag ? ' flag' : ''); $('#pdNote').textContent = o || it.shop ? it.note : it.flag ? t('🔒 Mua thẻ này để đọc giải thích và ý nghĩa lá cờ.', '🔒 Buy this card to read what the flag means.') : t('🔒 Mua thẻ này để đọc nguồn gốc của nó.', '🔒 Buy this card to read its origin.');
   $('#pdEn').textContent = o && uiLang !== 'vi' ? 'English text: coming soon' : '';
   $('#pdTag').textContent = it.deco ? { theme: t('🎨 Nền Passport', '🎨 Passport theme'), frame: t('🖼️ Khung thẻ', '🖼️ Card frame'), title: t('🏷️ Danh hiệu', '🏷️ Title'), fx: t('✨ Hiệu ứng mua', '✨ Purchase effect'), skin: t('🖥️ Giao diện cả app', '🖥️ Whole-app theme') }[it.deco] : it.use ? { wear: t('👕 Mặc được', '👕 Wearable'), hold: t('✋ Cầm được', '✋ Holdable'), pet: t('🐾 Đi cùng', '🐾 Companion') }[it.use] : '';
@@ -658,10 +683,21 @@ function openCard(id) {
     $('#pdBal').textContent = o ? t(`✓ Đã đạt, đã thưởng ${td.pay} 🪙`, `✓ Earned, ${td.pay} 🪙 rewarded`) : t(`Tiến độ ${titleNow(id, titleStats())} · thưởng 🪙 ${td.pay}`, `Progress ${titleNow(id, titleStats())} · reward 🪙 ${td.pay}`);
   }
   if (!o && !it.shop && !isOpen(ccOf(id))) { b.disabled = true; $("#pdBal").textContent = t("Mở nước này bằng AP rồi mới mua được thẻ.", "Open this country with AP before buying its cards."); }
+  if (it.rare && RS) {
+    const st = rareState(), ok = RS.eligible(id, st);
+    $('#pdTag').textContent = `✦ ${RS.tierName(id)}`;
+    if (it.sub === 'Hành động' && o) b.hidden = true;
+    if (!o) {
+      b.disabled = !ok || bal < price;
+      if (!ok) b.textContent = t(`🔒 Chưa đủ điều kiện · 🪙 ${price}`, `🔒 Conditions not met · 🪙 ${price}`);
+      const box = document.createElement('div'); box.id = 'pdCond'; box.innerHTML = RS.condHtml(id, st, esc); $('#pdNote').after(box);
+    }
+  }
   dlg.showModal();
 }
 function buy(id) {
   const it = K.byId[id]; const price = curPrice(it); if (isTitle(id) || own(id) || balance() < price || !isOpen(ccOf(id))) return;
+  if (isRare(id) && !(RS && RS.eligible(id, rareState()))) return; // hàng Hiếm: phải đủ điều kiện mới mua được
   if (price !== priceOf(it)) (P.paid ||= {})[id] = price; P.own.push(id); { const w = weekNow(); if (!w.claimed && it.cc === w.cc) w.n++; } save(); clearTimeout(pushT); pushP(); store.flushPush(); $('#passDlg').close(); toast(t(`Đã mua: ${name(it)} ✓`, `Bought: ${name(it)} ✓`), 2200);
   if (it.deco && !P.deco?.[it.deco]) { P.deco = { ...(P.deco || {}), [it.deco]: id }; P.decoT = Date.now(); save(); clearTimeout(pushT); pushP(); store.flushPush(); if (it.deco === 'skin') bus.emit('skin'); } // món trang trí mới mua dùng luôn nếu ô đó đang trống
   burst(decoOf('fx')?.val); bus.emit('lamefx', 'buy'); checkRanks(); checkTitles();
@@ -765,7 +801,7 @@ const missing = () => P.own.some(id => !LOADED.has(ccOf(id)));
 function loadCC(cc) { // chỉ nạp thẻ + câu chuyện của nước cần xem (mỗi nước ~6 file), không nạp tất cả nước
   if (LOADED.has(cc)) return Promise.resolve();
   if (!LOADING.has(cc)) LOADING.set(cc, (async () => {
-    if (cc === 'sh') await Promise.all([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map(i => import(`./pass-sh${i}.js`))); // cửa hàng trang trí: không có câu chuyện
+    if (cc === 'sh') await Promise.all([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map(i => import(`./pass-sh${i}.js`))); // cửa hàng trang trí: không có câu chuyện
     else {
       await Promise.all([1, 2, 3, 4, 5].map(i => import(`./pass-${cc}${i}.js`)));
       if (cc !== 'jp' && cc !== 'kr') await import(`./pass-${cc}6.js`); // chỉnh lại / bỏ nền thẻ, phải nạp sau khi 1–5 đã đăng ký

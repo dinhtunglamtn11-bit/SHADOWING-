@@ -422,11 +422,20 @@ function drawRad() {
     <div class="dim">Gõ pinyin của bộ thủ kèm số thanh điệu (ví dụ: ren2, shan1). Có thể gõ v thay cho ü.</div>${fb}`;
 }
 // mục “Phát âm” (lộ trình bài học) nằm trong module riêng, nạp khi bấm vào lần đầu
-let pronP = null, pronMod = null;
+let pronP = null, pronMod = null, wantUnit = null, wantGo = null;
+// khóa học gọi sang: { mode: 'pron', unit } mở đúng bài phát âm, { mode: 'rad' } mở Bộ thủ (áp dụng ở lần render kế tiếp)
+export function goto(p) { wantGo = p; }
+function applyGoto() {
+  const p = wantGo; wantGo = null; if (!p) return;
+  stopRec(true); pronMod?.leave(); S.fopen = null; S.ended = null;
+  wantUnit = p.unit || null;
+  if (S.mode !== p.mode) { S.mode = p.mode; if (p.mode !== 'pron') { S.bag = []; S.n = S.ok = 0; next(); return; } }
+  draw();
+}
 function drawPron() {
   box.innerHTML = `${head()}<div id="pnBox"></div>`; bindHead();
   (pronP ||= import('./pylab-pron.js').then(m => (pronMod = m)).catch(e => { pronP = null; toast('Không tải được mục Phát âm: kiểm tra mạng rồi thử lại', 4000); console.error(e); return null; }))
-    .then(m => { if (m && S.mode === 'pron' && box?.isConnected) { const t = $('#pnBox', box); if (t) m.render(t); } });
+    .then(m => { if (m && S.mode === 'pron' && box?.isConnected) { const t = $('#pnBox', box); if (t) { if (wantUnit) { m.goto(wantUnit); wantUnit = null; } m.render(t); } } });
 }
 // Kết thúc phiên bất kỳ lúc nào: chưa trả lời câu nào thì về Thư viện luôn, có rồi thì hiện kết quả trước
 function endSession() {
@@ -532,6 +541,7 @@ export function render(el, opts = {}) {
     const r = loadProg();
     if (r === 'next') next(); else if (r) { draw(); toast('Tiếp tục phần đang học dở'); } else next();
   } else draw();
+  applyGoto();
 }
 export function leave() { stopRec(true); pronMod?.leave(); try { speechSynthesis.cancel(); } catch { /* bỏ qua */ } }
 export function init() {

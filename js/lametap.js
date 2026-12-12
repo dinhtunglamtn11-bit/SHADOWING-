@@ -60,20 +60,20 @@ function particles(x, y, icons, count = 7) {
 }
 
 // nhào lộn cả người (khung Lame ở mép màn hình)
-export function bodyMove(edge) {
+export function bodyMove(edge, rect) {
   sfx.fx('boing');
-  const m = choose('lame', BODY_MOVES), r = edge.getBoundingClientRect(), u = r.height / 26, d = r.left + r.width / 2 > innerWidth / 2 ? -1 : 1;
+  const m = choose('lame', BODY_MOVES), r = rect || edge.getBoundingClientRect(), u = r.height / 26, d = r.left + r.width / 2 > innerWidth / 2 ? -1 : 1;
   edge.animate(m.k(u, d), { duration: m.ms, easing: 'ease-in-out' });
   particles(r.left + r.width / 2, r.top + 8, m.icons, 5);
 }
 
 const busy = new Set();
 // diễn riêng thú / vật cầm: ẩn món đó trên khung Lame (hide), cho bản chép bay nhảy, xong thì trả lại (show)
-export function partMove(part, { edge, Lm, eq, items, hide, show, moving }) {
+export function partMove(part, { edge, rect, Lm, eq, items, hide, show, moving }) {
   if (busy.has(part)) return false;
   const sp = sprite(Lm, eq, items, part);
   if (!sp) return false;
-  const r = edge.getBoundingClientRect(), s = r.width / Lm.lameGrid(eq, items)[0].length; // cỡ một ô lưới trên màn hình
+  const r = rect || edge.getBoundingClientRect(), s = r.width / Lm.lameGrid(eq, items)[0].length; // cỡ một ô lưới trên màn hình
   const x = r.left + sp.x0 * s, y = r.top + sp.y0 * s, d = r.left + r.width / 2 > innerWidth / 2 ? -1 : 1;
   const m = choose(part, part === 'pet' ? PET_MOVES : HOLD_MOVES);
   sfx.fx(part === 'pet' ? 'boing' : 'toss');

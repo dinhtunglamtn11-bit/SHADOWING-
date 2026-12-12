@@ -1,6 +1,7 @@
-// Khóa tiếng Hàn từ số 0, chương 1 (10 bài). Chỉ có dữ liệu, không đụng màn hình.
+// Khóa tiếng Hàn từ số 0, chương 1 (15 bài; bài bổ sung ở data2.js). Chỉ có dữ liệu, không đụng màn hình.
 // Nội dung CHƯA được người bản xứ rà. Sửa nội dung thì chạy lại tests/index.html (t-kocourse.js kiểm tra cấu trúc).
 //
+import { EXTRA } from './data2.js';
 // words:   'Hàn|phiên âm Latinh|nghĩa Việt' (mỗi dòng một từ, 8–10 từ mỗi bài, không trùng giữa các bài)
 // dialog:  'người nói|câu Hàn|nghĩa Việt'
 // grammar: { h: tên điểm, t: giải thích (**đậm**, xuống dòng), ex: 'Hàn|Việt' }
@@ -9,7 +10,7 @@
 // write:   'Hàn|nghĩa Việt' (gõ Hangul theo nghĩa)
 // quiz:    [câu hỏi, [đáp án ĐÚNG đứng đầu, sai, sai, sai]] (khi hiện thì xáo lại)
 
-export const CHAPTER = { id: 'ko1', n: 1, title: 'Chương 1 · Làm quen', minutes: 25, deck: 'Tiếng Hàn từ số 0' };
+export const CHAPTER = { id: 'ko1', n: 1, title: 'Chương 1 · Làm quen', minutes: '25–40', deck: 'Tiếng Hàn từ số 0' };
 export const PASS = 0.8;
 
 const rows = s => s.trim().split('\n').map(r => r.split('|').map(x => x.trim()));
@@ -17,7 +18,7 @@ const words = s => rows(s).map(([w, rom, vi]) => ({ w, rom, vi }));
 const dialog = s => rows(s).map(([who, ko, vi]) => ({ who, ko, vi }));
 const pairs = s => rows(s).map(([ko, vi]) => ({ ko, vi }));
 
-export const LESSONS = [
+const BASE = [
 {
   id: 'l1', title: 'Nguyên âm cơ bản', lab: { mode: 'abc', abc: 'table' },
   goals: ['Đọc và viết được 10 nguyên âm cơ bản ㅏ ㅑ ㅓ ㅕ ㅗ ㅛ ㅜ ㅠ ㅡ ㅣ', 'Hiểu vai trò chữ ㅇ câm khi ghép âm tiết', 'Đọc được vài từ đầu tiên chỉ gồm nguyên âm'],
@@ -398,7 +399,7 @@ export const LESSONS = [
 },
 {
   id: 'l10', title: 'Ôn tập và thi thử nhỏ', test: true,
-  goals: ['Ôn lại cả 9 bài', 'Làm đề mini 20 câu: nghe và đọc (kiểu TOPIK I)', 'Đúng từ 80% là hoàn thành chương 1'],
+  goals: ['Ôn lại cả chương', 'Làm đề mini 30 câu: nghe và đọc (kiểu TOPIK I)', 'Đúng từ 80% là hoàn thành chương 1'],
   words: words(`
 시험|siheom|kỳ thi
 문제|munje|câu hỏi, đề bài
@@ -413,7 +414,7 @@ export const LESSONS = [
 민수|연습 문제가 있어요?|Có bài luyện tập không?
 란|네, 듣기하고 읽기가 있어요.|Có, có phần nghe và phần đọc.
 민수|화이팅!|Cố lên!`),
-  grammar: { h: 'Ôn lại bốn mẫu câu', t: '**N예요 / 이에요**: là… (bài 5)\n**N은 / 는**: còn… thì (bài 6)\n**N이 / 가 아니에요**: không phải là… (bài 7)\n**N이 / 가 있어요 / 없어요**: có / không có (bài 9)', ex: pairs(`
+  grammar: { h: 'Ôn lại các mẫu câu', t: '**N예요 / 이에요**: là… (bài 5)\n**N은 / 는**: còn… thì (bài 6)\n**N이 / 가 아니에요**: không phải là… (bài 7)\n**N이 / 가 있어요 / 없어요**: có / không có (bài 9)\n**V-아요 / 어요 · -았 / 었어요 · 안 V**: động từ, quá khứ, phủ định (bài 9A)', ex: pairs(`
 저는 학생이에요.|Tôi là học sinh.
 저는 의사가 아니에요.|Tôi không phải bác sĩ.
 시간이 없어요.|Không có thời gian.
@@ -432,5 +433,10 @@ export const LESSONS = [
   quiz: [],
 },
 ];
+
+// thứ tự học. Bài bổ sung mang số phụ (2A, 3A…) để số bài cũ và thư mục thẻ “Bài N” không đổi
+const ORDER = ['l1', 'l2', 'l2a', 'l2b', 'l3', 'l3a', 'l4', 'l5', 'l6', 'l7', 'l8', 'l9', 'l9a', 'l9b', 'l10'];
+const ALL = [...BASE, ...EXTRA];
+export const LESSONS = ORDER.map(id => ({ no: id.slice(1).toUpperCase(), ...ALL.find(l => l.id === id) }));
 
 export const lessonById = id => LESSONS.find(l => l.id === id) || null;

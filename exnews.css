@@ -850,6 +850,9 @@ body.vx-on #cueList { display: none; }
 .pdart canvas { image-rendering: pixelated; display: block; }
 #pdNote { margin: 0; line-height: 1.6; } #pdNote.lock { color: var(--dim); font-style: italic; } #pdNote.flag { white-space: pre-line; text-align: left; }
 .pdtag { color: #7be08a; }
+/* chế độ sáng: vàng/xanh nhạt chìm trên nền kem, pha thêm màu chữ của giao diện */
+:root[data-theme=day] .pp-sub, :root[data-theme=day] .pp-card .pr:not(.tt) { color: color-mix(in srgb, var(--hl, #ffd84d) 38%, var(--text)); }
+:root[data-theme=day] .pdtag, :root[data-theme=day] .pp-card.own .pr:not(.tt) { color: color-mix(in srgb, #2f9e48 55%, var(--text)); }
 #psBody p { margin: 0 0 12px; line-height: 1.75; }
 .pp-how[hidden] { display: none; }
 .pp-how .ppr { display: flex; justify-content: space-between; gap: 10px; padding: 1px 0; font-size: 15px; }

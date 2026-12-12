@@ -1,0 +1,68 @@
+/* Vật phẩm Hiếm / Huyền thoại: Lame nới rộng, thẻ cửa hàng, điều kiện mở khóa, danh hiệu, hiệu ứng mua, 9 giao diện app. */
+#lameEdge.rare { image-rendering: auto; pointer-events: none; filter: none; }
+#lameHit { position: fixed; z-index: 41; cursor: pointer; }
+#lameHit[hidden], :root[data-lame=off] #lameHit, body.focus-mode #lameHit, body.sp-reading #lameHit, body.cueedit #lameHit { display: none; }
+body[data-view="review"]:has(.jl-root) #lameHit { display: none; }
+.rr-burst { position: fixed; left: 0; top: 0; width: calc(100vw / var(--zf, 1)); height: calc(100dvh / var(--zf, 1)); z-index: 200; pointer-events: none; }
+
+h4.rr-h { display: flex; align-items: baseline; gap: 8px; margin: 14px 0 6px; font-family: var(--pf); font-size: 21px; border-bottom: 3px solid; background: #1f1850; padding: 3px 10px; }
+h4.rr-h { color: #8ad8ff; }
+h4.rr-t { color: #ffd84d; }
+.pp-card.rr { border-width: 3px; border-style: solid; }
+.pp-card.rr-h { border-color: #4a9ad8; }
+.pp-card.rr-t { border-color: #e8b42a; box-shadow: 0 0 0 1px #fff3b0 inset, 0 0 10px rgba(255, 200, 60, .35); }
+.pp-card .cv.rr-art, .pdart canvas.rr-art { image-rendering: auto; display: block; }
+.pp-card .cv.rr-art.locked, .pdart canvas.rr-art.locked { background: #9a92c4; }
+#passRoot[data-th^="rtheme"] .pp-card, #passRoot[data-th^="rtheme"] .ppr { color: var(--text); }
+.pdart:has(.rr-art.locked) { background: #9a92c4; }
+.pp-card.rr.locked .pr { color: var(--dim, #b8b0d8); }
+.pp-card.rr .pr { width: 100%; }
+.rr-bar { display: block; height: 5px; margin: 2px 8px 0; background: rgba(127, 127, 160, .35); }
+.rr-bar b { display: block; height: 100%; background: linear-gradient(90deg, #5ab8ff, #7be08a); }
+.rr-cond { list-style: none; margin: 0 0 6px; padding: 0; width: 100%; display: grid; gap: 6px; }
+.rr-cond li { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; font-size: 14px; line-height: 1.3; }
+.rr-cond li.ok > span { color: #4fb86a; }
+.rr-cond li b { font-family: var(--pf); white-space: nowrap; }
+.rr-cond li .rr-bar { grid-column: 1 / -1; margin: 2px 0 0; }
+
+#passRoot[data-th^="rtheme"] { background: #17103a; color: var(--text); isolation: isolate; position: relative; }
+#passRoot[data-th^="rtheme"] .pp-coins { color: #ffd84d; }
+.rr-bg { position: sticky; top: 0; left: 0; display: block; z-index: -1; pointer-events: none; margin-left: -10px; margin-top: -10px; }
+
+.pp-title.rr-ttl { position: relative; overflow: hidden; border-width: 3px; isolation: isolate; }
+.rr-ttl[data-k=ttl1] { background: #7a4a24; color: #ffe9c8; border-color: #e8b878; }
+.rr-ttl[data-k=ttl2] { background: #2a5a4a; color: #d8fff0; border-color: #6ae0b0; }
+.rr-ttl[data-k=ttl3] { background: #3a4a8a; color: #dfe8ff; border-color: #9ab4ff; }
+.rr-ttl[data-k=ttl4] { background: #8a1a30; color: #ffe0e6; border-color: #ff8a9a; }
+.rr-ttl[data-k=ttl5] { background: #4a2a8a; color: #eee0ff; border-color: #c49aff; }
+.rr-ttl[data-k=ttl6] { background: #0e5a6a; color: #d0faff; border-color: #5be0f0; }
+.rr-ttl[data-k=ttl7] { background: #14101e; color: #fff; border-color: #b8a8e8; }
+.rr-ttl[data-k=ttl7]::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 1px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #fff, #b8a8e8); transform-origin: left; animation: rrInk 2.8s ease-in-out infinite; }
+.rr-ttl[data-k=ttl8] { background: linear-gradient(110deg, #6a4400 30%, #ffe27a 45%, #6a4400 60%) 0 0 / 250% 100%; color: #fff6c0; border-color: #ffd84d; text-shadow: 0 1px 2px #3a2400; animation: rrShine 2.6s linear infinite; }
+.rr-ttl[data-k=ttl9] { background: #0a2a6a; color: #e8fbff; border-color: #8ae8ff; text-shadow: 0 0 6px #8ae8ff, 0 0 12px #5ac8ff; animation: rrGlow 2.2s ease-in-out infinite; }
+@keyframes rrInk { 0% { transform: scaleX(0); } 60%, 85% { transform: scaleX(1); } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes rrShine { to { background-position: -250% 0; } }
+@keyframes rrGlow { 50% { box-shadow: 0 0 14px #5ac8ff; } }
+:root[data-rfx=off] .rr-ttl, :root[data-rfx=off] .rr-ttl::after, :root[data-motion=off] .rr-ttl, :root[data-motion=off] .rr-ttl::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .rr-ttl, .rr-ttl::after { animation: none !important; } }
+
+/* 9 giao diện app Hiếm / Huyền thoại: 6 màu gốc như các giao diện thường, thêm nền riêng */
+:root[data-skin=rr1] { --s-bg: #0a2418; --s-panel: #143a28; --s-text: #eaffe8; --s-acc: #d4ff6a; --s-wood: #5a4a24; --s-steel: #2a6a48; --s-ink: #041008; color-scheme: dark; }
+:root[data-skin=rr2] { --s-bg: #1c2a44; --s-panel: #2a3c5c; --s-text: #eef4ff; --s-acc: #6ad8ff; --s-wood: #2a4660; --s-steel: #4a6aa0; --s-ink: #0a1222; color-scheme: dark; }
+:root[data-skin=rr3] { --s-bg: #ffe0e8; --s-panel: #fff4f6; --s-text: #4a1a34; --s-acc: #c4243a; --s-wood: #b8485a; --s-steel: #a86ab8; --s-ink: #4a1430; color-scheme: light; }
+:root[data-skin=rr4] { --s-bg: #0e1a40; --s-panel: #1a2c58; --s-text: #eef6ff; --s-acc: #9ad8ff; --s-wood: #34508a; --s-steel: #4a78b8; --s-ink: #050a20; color-scheme: dark; }
+:root[data-skin=rr5] { --s-bg: #ffe0b8; --s-panel: #fff2dc; --s-text: #4a2010; --s-acc: #e0521a; --s-wood: #a8442a; --s-steel: #c97a3a; --s-ink: #3a1408; color-scheme: light; }
+:root[data-skin=rr6] { --s-bg: #042038; --s-panel: #0a3452; --s-text: #e4fbff; --s-acc: #4affd8; --s-wood: #0e5a6a; --s-steel: #1a7a9a; --s-ink: #010a18; color-scheme: dark; }
+:root[data-skin=rr7] { --s-bg: #0c0826; --s-panel: #1c1444; --s-text: #f0eaff; --s-acc: #ffc8f0; --s-wood: #3a2070; --s-steel: #4a4ab0; --s-ink: #040214; color-scheme: dark; }
+:root[data-skin=rr8] { --s-bg: #dcecff; --s-panel: #fffdf6; --s-text: #1f2a5a; --s-acc: #d89a1a; --s-wood: #7a9ad8; --s-steel: #9a8ad8; --s-ink: #2a3060; color-scheme: light; }
+:root[data-skin=rr9] { --s-bg: #101438; --s-panel: #1e2450; --s-text: #f2f6ff; --s-acc: #8affd8; --s-wood: #4a2a7a; --s-steel: #1a6a7a; --s-ink: #06081c; color-scheme: dark; }
+:root[data-skin=rr1][data-bg] body { background-image: radial-gradient(circle at 30% 30%, rgba(212, 255, 106, .14) 0 8px, transparent 14px), radial-gradient(circle at 75% 70%, rgba(212, 255, 106, .1) 0 12px, transparent 20px), linear-gradient(#10331f, #04120a); background-size: 130px 150px, 190px 170px, auto; }
+:root[data-skin=rr2][data-bg] body { background-image: radial-gradient(ellipse at 20% 100%, rgba(255, 90, 154, .22), transparent 45%), radial-gradient(ellipse at 80% 100%, rgba(91, 224, 255, .22), transparent 45%), linear-gradient(#16223a, #34486a); background-size: auto; }
+:root[data-skin=rr3][data-bg] body { background-image: radial-gradient(circle at 20% 25%, rgba(255, 140, 180, .4) 0 4px, transparent 6px), radial-gradient(circle at 70% 70%, rgba(255, 180, 205, .5) 0 3px, transparent 5px), linear-gradient(#e8d0f0, #ffd0dc); background-size: 90px 90px, 130px 130px, auto; }
+:root[data-skin=rr4][data-bg] body { background-image: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, .7) 0 1.5px, transparent 2.5px), radial-gradient(circle at 70% 70%, rgba(255, 255, 255, .5) 0 1px, transparent 2px), linear-gradient(#0a1438, #2a4274); background-size: 80px 80px, 120px 120px, auto; }
+:root[data-skin=rr5][data-bg] body { background-image: repeating-linear-gradient(172deg, rgba(200, 90, 40, .14) 0 14px, transparent 14px 32px), linear-gradient(#ffd09a, #ffb478 55%, #ffdcb4); background-size: auto; }
+:root[data-skin=rr6][data-bg] body { background-image: radial-gradient(ellipse at 25% 85%, rgba(74, 255, 216, .2), transparent 40%), radial-gradient(ellipse at 80% 25%, rgba(138, 180, 255, .18), transparent 40%), linear-gradient(#08405e, #010f22); background-size: auto; }
+:root[data-skin=rr7][data-bg] body { background-image: radial-gradient(circle at 20% 30%, #fff 0 1px, transparent 2px), radial-gradient(circle at 70% 70%, rgba(190, 170, 255, .8) 0 1px, transparent 2px), radial-gradient(ellipse at 85% 12%, rgba(255, 120, 220, .28), transparent 50%), radial-gradient(ellipse at 10% 90%, rgba(80, 130, 255, .25), transparent 50%), linear-gradient(#140c3a, #05031a); background-size: 100px 100px, 150px 150px, auto, auto, auto; }
+:root[data-skin=rr8][data-bg] body { background-image: radial-gradient(ellipse at 25% 20%, rgba(255, 255, 255, .95) 0 6%, transparent 14%), radial-gradient(ellipse at 75% 45%, rgba(255, 255, 255, .9) 0 7%, transparent 16%), radial-gradient(ellipse at 40% 80%, rgba(255, 255, 255, .9) 0 8%, transparent 18%), linear-gradient(#a8ccff, #fff0e0); background-size: auto; }
+:root[data-skin=rr9][data-bg] body { background-image: radial-gradient(ellipse at 30% 0%, rgba(122, 255, 192, .34), transparent 50%), radial-gradient(ellipse at 75% 10%, rgba(201, 168, 255, .34), transparent 50%), radial-gradient(ellipse at 50% 100%, rgba(91, 200, 255, .22), transparent 50%), linear-gradient(#0c1438, #1a0c3a); background-size: auto; animation: rrSky 18s ease-in-out infinite alternate; }
+@keyframes rrSky { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(55deg); } }

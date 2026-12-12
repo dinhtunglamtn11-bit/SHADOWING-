@@ -1,8 +1,9 @@
 // Nhân vật Lame: ghép trang phục, đồ đội đầu, mặt nạ, đai, guốc, vật cầm và thú đi cùng thành một hình pixel.
 // Mỗi thẻ trong Passport có tối đa một ô trang bị (slot). Thẻ không có ô thì chỉ để sưu tầm.
 import { OUTM, M_HEAD, M_TOP, MP, MW, MH, MOY, mStamp, render } from './pass-kit.js';
+import { isRare, BY_ID } from './rare/data.js';
 
-export const SLOTS = ['outfit', 'head', 'face', 'waist', 'feet', 'hold', 'pet'];
+export const SLOTS = ['outfit', 'head', 'face', 'waist', 'feet', 'hold', 'pet', 'ride']; // ride: phương tiện (chỉ có hàng Hiếm / Huyền thoại)
 export const SLOT_OF = {
   kimono: 'outfit', yukata: 'outfit', furisode: 'outfit', shiromuku: 'outfit', hakama: 'outfit', happi: 'outfit', uniform: 'outfit',
   obi: 'waist', geta: 'feet', kanzashi: 'head', samurai: 'head', ninja: 'head', tezuka: 'head', harajuku: 'head', geisha: 'head',
@@ -10,7 +11,7 @@ export const SLOT_OF = {
 };
 const NOHOLD = new Set(['ofuro', 'kotatsu', 'futon', 'toilet', 'hupmi', 'emoji']); // đồ cố định hoặc không cầm được
 export const OUT_KEY = { kimono: 'kimono', yukata: 'yukata', furisode: 'furisode', shiromuku: 'shiromuku', hakama: 'hakama', happi: 'happi', uniform: 'sailor' };
-export const slotOf = it => SLOT_OF[it.id] || (it.use === 'pet' ? 'pet' : it.use === 'hold' && !NOHOLD.has(it.id) ? 'hold' : null);
+export const slotOf = it => isRare(it.id) ? BY_ID[it.id].slot || null : SLOT_OF[it.id] || (it.use === 'pet' ? 'pet' : it.use === 'hold' && !NOHOLD.has(it.id) ? 'hold' : null);
 
 // áo phông mặc định
 const TEE = { map: M_TOP, pal: { o: '#2b1d3a', t: '#ff6b6b', T: '#d94a4a', u: '#ff6b6b', b: '#3a2c6e', S: '#eab08f', s: '#ffd5b5', p: '#3f5fdc', l: '#ffd5b5', x: '#f5f5f5' } };
@@ -65,7 +66,9 @@ function half(g) {
 // eq: { outfit, head, face, waist, feet, hold, pet } là mã thẻ; items: bảng mã → thẻ. Trả về lưới màu.
 // pose (tùy chọn): { pet, hold } là độ lệch dọc (hàng) của thú đi cùng / vật cầm, để làm động tác nhún nhảy
 export function lameGrid(eq, items, pose) {
-  const b = body(eq), pet = eq.pet && items[eq.pet] ? half(render(items[eq.pet])) : null, hold = eq.hold && items[eq.hold] ? half(render(items[eq.hold])) : null;
+  // đồ Hiếm / Huyền thoại cầm tay và đi cùng được vẽ bằng nét mượt ở lớp riêng: trên lưới chỉ chừa chỗ trống
+  const part = id => (!id ? null : isRare(id) ? blank(10, 10) : items[id] ? half(render(items[id])) : null);
+  const b = body(eq), pet = part(eq.pet), hold = part(eq.hold);
   const padL = pet ? 10 : 0, padR = hold ? 10 : 0, W = padL + MW + padR, g = blank(W, ROWS);
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < MW; x++) g[y][padL + x] = b[y][x];
   const pdy = pose?.pet || 0, hdy = pose?.hold || 0;

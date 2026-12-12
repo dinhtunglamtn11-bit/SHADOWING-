@@ -128,6 +128,7 @@ function recBar() {
 }
 
 // ---------- vẽ ----------
+export function goto(unit) { if (UNIT[unit]) { P.view = 'unit'; P.unit = unit; R = null; } }
 export function render(el) {
   box = el; pull();
   if (!box._pn) { box._pn = true; box.addEventListener('click', onClick); }

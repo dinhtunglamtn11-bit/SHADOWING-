@@ -4,8 +4,10 @@ import { $, bus } from './util.js';
 import { getUi } from './settings.js';
 import * as passport from './passport.js';
 import { SKINS } from './pass-skins.js';
+import { RARE_SKINS } from './rare/skins.js';
 
-const byId = id => SKINS.find(s => s.id === id);
+const byId = id => SKINS.find(s => s.id === id) || RARE_SKINS.find(s => s.id === id);
+let DECO = null; // lớp chuyển động của giao diện Hiếm (rare/deco.js), nạp khi dùng
 let cv = null, ctx = null, raf = 0, parts = [], kind = '', W = 0, H = 0, last = 0, shoot = null, shootT = 0;
 const R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 
@@ -30,6 +32,7 @@ function frame(now) {
   raf = requestAnimationFrame(frame);
   if (now - last < 31) return; // vẽ cả màn hình 60 lần / giây là phí, máy yếu sẽ trễ tay
   const dt = Math.min(0.07, (now - last) / 1000 || 0); last = now; const t = now / 1000, f = FX[kind];
+  if (kind.startsWith('rr')) { if (DECO) { ctx.clearRect(0, 0, W, H); DECO.skinDraw(ctx, W, H, t, +kind.slice(2)); } return; }
   if (!f) return;
   ctx.clearRect(0, 0, W, H);
   parts = parts.filter(p => f.upd(p, dt, t));
@@ -44,7 +47,8 @@ function frame(now) {
 function stop() { cancelAnimationFrame(raf); raf = 0; parts = []; shoot = null; if (cv) { cv.remove(); cv = null; ctx = null; } kind = ''; }
 function start(k) {
   if (kind === k && raf) return;
-  stop(); if (!FX[k]) return;
+  stop(); if (k.startsWith('rr')) { kind = k; cv = document.createElement('canvas'); cv.id = 'skinFx'; cv.style.imageRendering = 'auto'; document.body.append(cv); ctx = cv.getContext('2d'); size(); last = performance.now(); import('./rare/deco.js').then(m => { DECO = m; }); raf = requestAnimationFrame(frame); return; }
+  if (!FX[k]) return;
   kind = k; cv = document.createElement('canvas'); cv.id = 'skinFx'; document.body.append(cv); ctx = cv.getContext('2d'); size();
   parts = Array.from({ length: FX[k].n }, () => FX[k].make(true)); shootT = 3; last = performance.now(); raf = requestAnimationFrame(frame);
 }
@@ -55,7 +59,7 @@ export function apply() {
   const u = getUi(), id = passport.skinCur(), s = byId(id), on = !!s && u.skinOn === 'on' && passport.skinOwned().includes(id);
   const d = document.documentElement;
   if (on) d.dataset.skin = s.val; else delete d.dataset.skin;
-  if (on && s.fx && u.skinFx === 'on' && u.motion !== 'off' && !reduced() && !document.hidden) start(s.fx); else stop();
+  if (on && s.fx && u.skinFx === 'on' && !(s.rare && u.rfx === 'off') && u.motion !== 'off' && !reduced() && !document.hidden) start(s.fx); else stop();
   fillSelect();
 }
 function fillSelect() {

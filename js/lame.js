@@ -5,10 +5,12 @@ import { uiLang } from './i18n.js';
 import { getUi } from './settings.js';
 import * as passport from './passport.js';
 import * as fx from './lamefx.js';
+import * as live from './rare/live.js';
+import { isRare } from './rare/data.js';
 
 const t = (vi, en) => (uiLang === 'vi' ? vi : en);
-const LABEL = { outfit: ['Trang phục', 'Outfit'], head: ['Đồ đội đầu / kiểu tóc', 'Headwear / hairstyle'], face: ['Mặt nạ', 'Mask'], waist: ['Đai', 'Belt'], feet: ['Giày dép', 'Footwear'], hold: ['Cầm trên tay', 'Held item'], pet: ['Đi cùng', 'Companion'] };
-let L = null, items = null, edge = null, busy = false;
+const LABEL = { outfit: ['Trang phục', 'Outfit'], head: ['Đồ đội đầu / kiểu tóc', 'Headwear / hairstyle'], face: ['Mặt nạ', 'Mask'], waist: ['Đai', 'Belt'], feet: ['Giày dép', 'Footwear'], hold: ['Cầm trên tay', 'Held item'], pet: ['Đi cùng', 'Companion'], ride: ['Phương tiện dưới chân', 'Ride'] };
+let L = null, items = null, edge = null, hit = null, busy = false;
 
 async function load() {
   if (L && items) return true;
@@ -18,18 +20,35 @@ async function load() {
 const paintGrid = (cv, g, s) => { const w = g[0].length * s, h = g.length * s; if (cv.width !== w) cv.width = w; if (cv.height !== h) cv.height = h; /* đặt lại cỡ canvas = cấp lại bộ nhớ ảnh + dàn trang: chỉ làm khi đổi cỡ */ const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); g.forEach((row, y) => row.forEach((col, x) => { if (col) { c.fillStyle = col; c.fillRect(x * s, y * s, s, s); } })); };
 const name = it => (uiLang === 'vi' ? it.vi : it.en);
 
+// ---------- vật phẩm Hiếm / Huyền thoại: canvas nới rộng, chạm qua một vùng riêng đúng bằng thân Lame ----------
+const size = () => +(getUi().lameSz) || 3;
+function rect() { // chỗ hình pixel Lame đang đứng trên màn hình
+  const r = edge.getBoundingClientRect(), l = edge._lame;
+  return l ? { left: r.left + l.x, top: r.top + l.y, width: l.w, height: l.h } : r;
+}
+function placeHit() {
+  if (!hit) return;
+  const l = edge._lame; hit.hidden = !l || edge.hidden;
+  if (hit.hidden) return;
+  const st = hit.style; st.left = edge.offsetLeft + l.x + 'px'; st.top = edge.offsetTop + l.y + 'px'; st.width = l.w + 'px'; st.height = l.h + 'px';
+}
+const opts = () => ({ ready: paintNow, onPaint: placeHit, onStop: placeHit });
+function paintEdge(g, eq) { if (!live.paint(edge, g, eq, size(), opts())) paintGrid(edge, g, size()); }
+const playAct = (key, done) => live.play(edge, key, fx.compose(L, passport.getEq(), items), passport.getEq(), size(), done, opts());
+
 function visible() { const v = document.body.dataset.view; return getUi().lame !== 'off' && v !== 'player' && v !== 'doc'; }
 async function refresh() {
   if (!edge) return;
   edge.hidden = !visible();
-  if (edge.hidden) return;
+  if (edge.hidden) { placeHit(); return; }
   if (busy) return; busy = true;
-  try { await load(); const eq = passport.getEq(), g = fx.compose(L, eq, items), s = +(getUi().lameSz) || 3; paintGrid(edge, g, s); edge.title = 'Lame'; } finally { busy = false; }
+  try { await load(); const eq = passport.getEq(); paintEdge(fx.compose(L, eq, items), eq); edge.title = 'Lame'; placeHit(); } finally { busy = false; }
 }
-function paintNow() { if (!L || !items || !edge || edge.hidden) return; paintGrid(edge, fx.compose(L, passport.getEq(), items), +(getUi().lameSz) || 3); } // vẽ lại ngay (nét mặt, dáng nhún), không cần nạp lại
+function paintNow() { if (!L || !items || !edge || edge.hidden) return; const eq = passport.getEq(); paintEdge(fx.compose(L, eq, items), eq); } // vẽ lại ngay (nét mặt, dáng nhún), không cần nạp lại
 async function drawPreview() {
   const cv = $('#lamePrev'); if (!cv) return;
-  await load(); const eq = passport.getEq(); paintGrid(cv, L.lameGrid(eq, items), 5);
+  await load(); const eq = passport.getEq(), g = L.lameGrid(eq, items);
+  if (!live.paint(cv, g, eq, 5, { ready: () => drawPreview() })) paintGrid(cv, g, 5);
   const worn = L.SLOTS.map(s => eq[s] && items[eq[s]] && name(items[eq[s]])).filter(Boolean);
   $('#lameSum').textContent = worn.length ? worn.join(' · ') : t('Lame chưa mặc hay cầm gì đặc biệt.', 'Lame has nothing special equipped yet.');
 }
@@ -87,7 +106,10 @@ export function init() {
   edge = document.createElement('canvas'); edge.id = 'lameEdge'; edge.hidden = true; edge.setAttribute('role', 'button'); edge.setAttribute('aria-label', 'Lame');
   edge.addEventListener('click', e => fx.tap(e)); // chạm vào chỉ có biểu cảm, động tác và câu thoại (vào Passport bằng thanh điều hướng)
   document.body.append(edge);
-  fx.init({ edge, repaint: paintNow, eq: () => passport.getEq(), items: () => items, lib: () => L });
+  hit = document.createElement('div'); hit.id = 'lameHit'; hit.hidden = true; hit.setAttribute('role', 'button'); hit.setAttribute('aria-label', 'Lame'); hit.title = 'Lame';
+  hit.addEventListener('click', e => fx.tap(e)); document.body.append(hit);
+  addEventListener('resize', placeHit);
+  fx.init({ edge, repaint: paintNow, eq: () => passport.getEq(), items: () => items, lib: () => L, rect, play: playAct, owned: () => passport.ownedIds().filter(isRare) });
   bus.on('show', () => refresh());
   bus.on('lame', () => redrawAll());
   bus.on('settingsOpen', () => { drawPreview().catch(() => {}); drawSlots().catch(() => {}); drawSay(); });

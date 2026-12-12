@@ -118,7 +118,7 @@ export const onStatus = cb => { statusCb = cb; };
 
 // Tài liệu cài đặt dạng “bảng nhiều mục” (prefs/decks: d, prefs/cmeta: m): khi đồng bộ thì gộp theo từng mục thay vì cả gói.
 // Mục chỉ có ở một bên thì giữ; mục có ở cả hai thì gộp trường, bên mới hơn thắng ở trường trùng.
-const MERGE_MAP = { decks: 'd', cmeta: 'm', kocourse: 'd', jacourse: 'd' };
+const MERGE_MAP = { decks: 'd', cmeta: 'm', kocourse: 'd', jacourse: 'd', zhcourse: 'd' };
 const same = (a, b) => { if (a === b) return true; if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false; const ka = Object.keys(a), kb = Object.keys(b); return ka.length === kb.length && ka.every(k => same(a[k], b[k])); }; // so sánh không phụ thuộc thứ tự khóa
 export function mergeMap(older = {}, newer = {}) {
   const out = { ...older };

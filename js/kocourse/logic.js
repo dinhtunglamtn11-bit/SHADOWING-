@@ -19,7 +19,9 @@ export function save(id, patch) {
   store.put('prefs', 'kocourse', { d: { ...d, [id]: next } });
   return next;
 }
-export const unlocked = (i, d = all()) => i === 0 || !!d[LESSONS[i - 1]?.id]?.pass;
+// Mở khi: bài trước đã đạt, HOẶC đã từng học bài này, HOẶC đã đạt một bài phía sau.
+// (Chèn thêm bài mới vào giữa chương thì không khóa lại những gì người dùng đã mở.)
+export const unlocked = (i, d = all()) => i === 0 || !!d[LESSONS[i - 1]?.id]?.pass || !!d[LESSONS[i]?.id] || LESSONS.slice(i + 1).some(l => d[l.id]?.pass);
 export const passedCount = (d = all()) => LESSONS.filter(l => d[l.id]?.pass).length;
 export const PARTS = [['pn', '🎧 Nghe'], ['ps', '🎙 Nói'], ['pr', '📖 Đọc'], ['pw', '✍ Viết']];
 
@@ -42,29 +44,46 @@ const meanQ = (w, pool) => choice(`“${w.vi}” tiếng Hàn là gì?`, w.w, po
 const listenQ = (w, pool) => ({ ...choice('Nghe và chọn đúng', w.w, pool.map(koOf), { ko: true }), kind: 'listen', say: w.w });
 const typeQ = w => ({ kind: 'type', prompt: `Gõ tiếng Hàn: “${w.vi}”`, ans: w.w, say: w.w });
 const authored = ([prompt, opts]) => ({ kind: 'choice', prompt, ans: opts[0], opts: shuffle(opts) });
+// nghe phân biệt: chỉ chọn trong đúng nhóm âm dễ nhầm
+export const contrastRounds = (l, n) => pick(l.contrast, n).map(g => { const say = pick(g, 1)[0]; return { kind: 'listen', prompt: 'Nghe và chọn đúng', say, ans: say, opts: g.slice(), after: g.join(' / ') }; });
+export function listenRounds(l) {
+  const uniq = [...new Map([...l.words.map(w => ({ ko: w.w, vi: w.vi })), ...l.listen].map(x => [x.ko, x])).values()];
+  const plain = pick(uniq, l.contrast ? 4 : 6).map(x => ({ kind: 'listen', prompt: 'Nghe và chọn đúng', say: x.ko, ans: x.ko, opts: shuffle([x.ko, ...pick(uniq.filter(y => y.ko !== x.ko), 3).map(y => y.ko)]), after: x.vi }));
+  return shuffle(l.contrast ? [...plain, ...contrastRounds(l, 6)] : plain);
+}
 
 export function buildQuiz(lesson) {
   if (lesson.test) return buildMock();
-  const ws = lesson.words, order = shuffle(ws), take = (from, n) => order.slice(from, from + n);
+  const l = lesson, ws = lesson.words, order = shuffle(ws), take = (from, n) => order.slice(from, from + n);
   const extra = pick(lesson.quiz, 3);
   const qs = [
     ...take(0, 3).map(w => (Math.random() < 0.5 ? wordQ(w, ws) : meanQ(w, ws))),
-    ...take(3, 2).map(w => listenQ(w, ws)),
+    ...(l.contrast ? contrastRounds(l, 2) : take(3, 2).map(w => listenQ(w, ws))),
     ...extra.map(authored),
   ];
   const typed = take(5, 10 - qs.length).map(typeQ);
   return shuffle([...qs, ...typed]);
 }
-// đề mini bài 10: 10 câu nghe + 10 câu đọc, lấy từ cả chương
+// đề mini bài 10: 15 câu nghe + 15 câu đọc, lấy từ cả chương; bài bổ sung nào cũng có ít nhất 1 câu mỗi phần
+const isExtra = l => /[a-z]$/.test(l.id.slice(1));
 export function buildMock() {
-  const before = LESSONS.filter(l => !l.test), ws = before.flatMap(l => l.words);
-  const sents = before.slice(3).flatMap(l => [...l.listen, ...l.dialog.map(d => ({ ko: d.ko, vi: d.vi }))]);
-  const uniq = [...new Map(sents.map(s => [s.ko, s])).values()];
-  const hear = pick(ws, 5).map(w => ({ ...listenQ(w, ws), part: 'Nghe' }));
-  const hearS = pick(uniq, 5).map(s => ({ ...choice('Nghe câu rồi chọn nghĩa', s.vi, uniq.map(x => x.vi)), kind: 'listen', say: s.ko, part: 'Nghe' }));
-  const gram = pick(before.slice(3).flatMap(l => l.quiz), 6).map(a => ({ ...authored(a), part: 'Đọc' }));
-  const reads = pick(before.slice(3), 4).map(l => { const [prompt, opts] = pick(l.read.q, 1)[0]; return { ...authored([prompt, opts]), passage: l.read.text, part: 'Đọc' }; });
-  return [...shuffle([...hear, ...hearS]), ...shuffle([...gram, ...reads])];
+  const before = LESSONS.filter(l => !l.test), extra = before.filter(isExtra), ws = before.flatMap(l => l.words);
+  const sentsOf = l => [...l.listen, ...l.dialog.map(d => ({ ko: d.ko, vi: d.vi }))];
+  const later = before.slice(before.findIndex(l => l.id === 'l3a'));
+  const uniq = [...new Map(later.flatMap(sentsOf).map(s => [s.ko, s])).values()];
+  const meanings = [...new Set(uniq.map(x => x.vi))];
+  const sentQ = s => ({ ...choice('Nghe câu rồi chọn nghĩa', s.vi, meanings), kind: 'listen', say: s.ko, part: 'Nghe' });
+  // mỗi bài bổ sung một câu nghe: bài có cặp dễ nhầm thì nghe phân biệt, bài khác thì nghe từ mới
+  const must = extra.map(l => ({ ...(l.contrast ? contrastRounds(l, 1)[0] : listenQ(pick(l.words, 1)[0], l.words)), part: 'Nghe' }));
+  const used = new Set(must.map(q => q.say));
+  const hear = pick(ws.filter(w => !used.has(w.w)), 5).map(w => ({ ...listenQ(w, ws), part: 'Nghe' }));
+  const hearS = pick(uniq.filter(s => !used.has(s.ko)), 10 - must.length).map(sentQ);
+  const mustRead = extra.map(l => ({ ...authored(pick(l.quiz, 1)[0]), part: 'Đọc' }));
+  const taken = new Set(mustRead.map(q => q.prompt));
+  const old = before.filter(l => !isExtra(l)).slice(2);
+  const reads = pick(old, 4).map(l => { const [prompt, opts] = pick(l.read.q, 1)[0]; return { ...authored([prompt, opts]), passage: l.read.text, part: 'Đọc' }; });
+  const gram = pick(old.flatMap(l => l.quiz).filter(a => !taken.has(a[0])), 11 - mustRead.length).map(a => ({ ...authored(a), part: 'Đọc' }));
+  return [...shuffle([...must, ...hear, ...hearS]), ...shuffle([...mustRead, ...gram, ...reads])];
 }
 export const typedOk = (q, text) => norm(text) === norm(q.ans);
 
@@ -72,7 +91,7 @@ export const typedOk = (q, text) => norm(text) === norm(q.ans);
 export const cardList = (lesson, deck = '') => lesson.words.map(w => ({ front: w.w, back: [w.rom, w.vi], title: 'Từ vựng', type: 'word', deck }));
 export async function addLessonCards(lesson) {
   const top = decks.add('ko', CHAPTER.deck);
-  const deck = decks.add('ko', `Bài ${LESSONS.indexOf(lesson) + 1}`, top) || top;
+  const deck = decks.add('ko', `Bài ${lesson.no}`, top) || top;
   const r = await addCards('ko', cardList(lesson, deck));
   if (!r.cancel) save(lesson.id, { cards: true });
   return r;

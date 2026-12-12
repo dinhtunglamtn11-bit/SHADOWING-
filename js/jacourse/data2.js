@@ -343,7 +343,7 @@ Mai|りょこうです。どうぞ よろしく おねがいします。|ryokoo 
   goals: ['Chỉ đồ vật theo khoảng cách: này, đó, kia', 'Hỏi “đây là gì”, “của ai”, “bao nhiêu tiền”', 'Làm đề mini 30 câu kiểu JLPT N5 (từ vựng, ngữ pháp, đọc, nghe)'],
   intro: [
     { h: 'Ba khoảng cách', t: '**こ** = gần người nói. **そ** = gần người nghe. **あ** = xa cả hai. **ど** = hỏi.\nこれ / それ / あれ / どれ đứng một mình. この / その / あの / どの **phải** đi trước danh từ.' },
-    { h: 'Ôn tập trước khi thi', t: 'Đề mini lấy câu từ cả 10 bài. Nên làm ô Ôn bài trước ở vài bài, đọc lại bảng kana, rồi mới thi. Đề không có phần nói và viết, giống JLPT.' },
+    { h: 'Ôn tập trước khi thi', t: 'Đề mini lấy câu từ cả chương. Nên làm ô Ôn bài trước ở vài bài, đọc lại bảng kana, rồi mới thi. Đề không có phần nói và viết, giống JLPT.' },
   ],
   words: words(`
 これ|kore|cái này

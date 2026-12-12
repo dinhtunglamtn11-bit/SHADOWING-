@@ -71,7 +71,7 @@ function drawHome() {
     <div class="koc-list">${LESSONS.map((l, i) => {
       const s = d[l.id] || {}, open = L.unlocked(i, d), parts = L.PARTS.filter(([k]) => s[k]).length;
       return `<button class="koc-les ${s.pass ? 'done' : ''}" data-les="${l.id}" ${open ? '' : 'disabled'}>
-        <b>${s.pass ? '✅' : open ? '▶' : '🔒'} <span>Bài ${i + 1}</span></b><span class="koc-vi grow">${esc(l.title)}</span>
+        <b>${s.pass ? '✅' : open ? '▶' : '🔒'} <span>Bài ${l.no}</span></b><span class="koc-vi grow">${esc(l.title)}</span>
         <small class="dim">${open ? `${s.best != null ? `Điểm cao nhất ${s.best}% · ` : ''}${parts}/4 kỹ năng` : 'Cần đạt bài trước'}</small></button>`;
     }).join('')}</div>
     ${n >= LESSONS.length ? '<div class="allDone">🏆 Bạn đã hoàn thành chương 1!</div>' : ''}`;
@@ -87,19 +87,20 @@ function lettersHtml(l) {
 }
 function drawLesson() {
   const l = cur(), i = idx(), s = L.state(l.id), done = L.PARTS.filter(([k]) => s[k]).length + (s.pass ? 1 : 0);
-  return `${head(`Chương ${CHAPTER.n} · Bài ${i + 1}/${LESSONS.length} · ~${CHAPTER.minutes} phút`, 'home')}
+  return `${head(`Chương ${CHAPTER.n} · Bài ${l.no} (${i + 1}/${LESSONS.length}) · ~${CHAPTER.minutes} phút`, 'home')}
     ${bar(done, 5)}
     <div class="qcard"><div class="rvbig">${vi(l.title)}</div><div class="qlabel">Học xong bạn sẽ</div><ul class="koc-goals">${l.goals.map(g => `<li class="koc-vi">${esc(g)}</li>`).join('')}</ul>
       ${l.lab && opts.openLab ? '<button class="btn" data-a="lab">🔤 Luyện thêm ở Luyện âm</button>' : ''}</div>
     ${lettersHtml(l)}
+    ${l.contrast ? `<div class="qcard"><div class="qlabel">Các cặp dễ nhầm</div><div class="dim">Bấm từng âm để nghe, rồi nhắm mắt đoán. Phần Nghe có câu hỏi phân biệt các cặp này.</div>${l.contrast.map(g => `<div class="row">${g.map(x => `<button class="btn" data-hear="${esc(x)}">${ko(x, 'koc-mid')}</button>`).join('')}</div>`).join('')}</div>` : ''}
     <div class="qcard"><div class="qlabel">Từ mới (${l.words.length})</div>${l.words.map(wordRow).join('')}
       ${s.pass ? '<button class="btn" data-a="cards">📒 Thêm từ vào Sổ thẻ</button>' : ''}</div>
     <div class="qcard"><div class="qlabel">Hội thoại</div>${l.dialog.map(d => `<div class="koc-line"><b class="koc-vi dim">${esc(d.who)}</b><div>${ko(d.ko, 'koc-mid')} ${spk(d.ko, BCP)}<div class="koc-vi dim">${esc(d.vi)}</div></div></div>`).join('')}
       <button class="btn" data-a="playall">▶ Nghe cả đoạn</button></div>
-    <div class="qcard"><div class="qlabel">Ngữ pháp</div><b class="koc-vi">${esc(l.grammar.h)}</b><div class="koc-vi">${rich(l.grammar.t)}</div>
-      ${l.grammar.ex.map(e => `<div class="koc-ex">${ko(e.ko, 'koc-mid')} ${spk(e.ko.split('=').pop().trim().replace(/\s*\/\s*/g, '. '), BCP)} ${vi(e.vi, 'dim')}</div>`).join('')}</div>
+    <div class="qcard"><div class="qlabel">Ngữ pháp</div>${[].concat(l.grammar).map(g => `<b class="koc-vi">${esc(g.h)}</b><div class="koc-vi">${rich(g.t)}</div>
+      ${g.ex.map(e => `<div class="koc-ex">${ko(e.ko, 'koc-mid')} ${spk(e.ko.split('=').pop().split('→')[0].trim().replace(/\s*\/\s*/g, '. '), BCP)} ${vi(e.vi, 'dim')}</div>`).join('')}`).join('')}</div>
     <div class="koc-four">${L.PARTS.map(([k, name]) => `<button class="btn big ${s[k] ? 'on' : ''}" data-part="${k}">${name}${s[k] ? ' ✓' : ''}</button>`).join('')}</div>
-    <div class="qcard"><div class="qlabel">Kiểm tra cuối bài</div><div class="dim"><span>${l.test ? 'Đề mini 20 câu: nghe và đọc.' : '10 câu.'}</span> <span>Đúng từ ${Math.round(PASS * 100)}% là đạt.</span>${s.best != null ? ` <span>Điểm cao nhất: ${s.best}%.</span>` : ''}</div>
+    <div class="qcard"><div class="qlabel">Kiểm tra cuối bài</div><div class="dim"><span>${l.test ? 'Đề mini 30 câu: nghe và đọc.' : '10 câu.'}</span> <span>Đúng từ ${Math.round(PASS * 100)}% là đạt.</span>${s.best != null ? ` <span>Điểm cao nhất: ${s.best}%.</span>` : ''}</div>
       <button class="btn primary big" data-a="test">${s.pass ? '↻ Làm lại' : '▶ Bắt đầu kiểm tra'}</button></div>
     ${s.pass && LESSONS[i + 1] ? `<div class="row"><button class="btn primary" data-les="${LESSONS[i + 1].id}">Bài kế ▶</button></div>` : ''}`;
 }
@@ -130,11 +131,6 @@ function qHtml(q) {
 
 // ---------- các phần ----------
 function startRounds(view, qs, extra = {}) { S = { qs, i: 0, ok: 0, n: qs.length, done: false, pick: null, input: '', ...extra }; V.view = view; draw(); scrollTo(0, 0); }
-function listenRounds(l) {
-  const pool = [...l.words.map(w => ({ ko: w.w, vi: w.vi })), ...l.listen];
-  const uniq = [...new Map(pool.map(x => [x.ko, x])).values()];
-  return L.shuffle(uniq).slice(0, 6).map(x => ({ kind: 'listen', prompt: 'Nghe và chọn đúng', say: x.ko, ans: x.ko, opts: L.shuffle([x.ko, ...L.shuffle(uniq.filter(y => y.ko !== x.ko)).slice(0, 3).map(y => y.ko)]), after: x.vi }));
-}
 const readRounds = l => l.read.q.map(([prompt, o]) => ({ kind: 'choice', prompt, ans: o[0], opts: L.shuffle(o), passage: l.read.text }));
 const writeRounds = l => l.write.map(w => ({ kind: 'type', prompt: `Gõ tiếng Hàn: “${w.vi}”`, ans: w.ko }));
 const TITLES = { listen: '🎧 Nghe', speak: '🎙 Nói', read: '📖 Đọc', write: '✍ Viết', test: '🧾 Kiểm tra cuối bài' };
@@ -254,7 +250,7 @@ function startPart(k) {
   const l = cur();
   stopRec(true); hush();
   if (k === 'ps') { S = {}; V.view = 'speak'; draw(); scrollTo(0, 0); return; }
-  if (k === 'pn') startRounds('listen', listenRounds(l));
+  if (k === 'pn') startRounds('listen', L.listenRounds(l));
   if (k === 'pr') startRounds('read', readRounds(l));
   if (k === 'pw') startRounds('write', writeRounds(l));
 }
