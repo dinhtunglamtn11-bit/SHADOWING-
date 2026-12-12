@@ -6,6 +6,7 @@ import * as stampbook from './stampbook.js';
 import * as badgefx from './badgefx.js';
 import * as goalfly from './goalfly.js';
 import * as mail from './mail.js';
+import * as cipher from './cipher.js';
 import * as rewards from './rewards.js';
 import * as gacha from './gacha.js';
 import * as combo from './combo.js';
@@ -190,6 +191,7 @@ function todayTab(m, today) {
   const t = m.get(today) || A.blankDay(today), ds = A.dailyFor(today), done = ds.filter(q => A.isDone(q, t)).length, goalMin = prefs.goalMin || 15;
   return `<div class="qhead">
       <button type="button" class="streak stk-btn" id="stkBtn" title="Xem ngọn lửa và các mốc chuỗi ngày"><canvas id="stkFlame" width="28" height="36" aria-hidden="true"></canvas> <b>${streak(m)}</b><span class="sl">ngày liên tiếp<br><span class="dim">đạt mục tiêu ngày</span></span></button>
+      ${cipher.buttonHtml()}
       <button type="button" class="mail-btn" data-mailbox title="Hộp thư">${mail.boxSvg(mail.unread() > 0)}<span class="mb-name">Hộp thư</span>${mail.unread() ? `<b class="mb-count gt">${mail.unread()}</b>` : ''}</button>
     </div>
     ${fz(m).usedYesterday ? '<div class="fz-used">🎟 Hôm qua đã dùng 1 vé nghỉ, chuỗi ngày vẫn giữ.</div>' : ''}
@@ -448,12 +450,13 @@ export function init() {
   $('#nav').addEventListener('click', e => { if (menu && e.target.closest('[data-view="quest"]')) closeMenu(); }); // bấm mục Nhiệm vụ: về trang chính
   bus.on('calendar', () => { if (active && tab === 'cal') render(); });
   bus.on('quest-tab', t => { tab = t; menu = t !== 'today'; if (active) render(); });
+  bus.on('cipher', () => { if (active) render(); }); // trả lời xong: bỏ chấm “?” ở nút Cipher
   bus.on('habits', () => { if (active) render(); }); // tick / thêm / sửa thói quen
   let claimT = 0; // việc đo cho nhiệm vụ thêm nằm ở nhiều nơi (thẻ, Topics, từ mới…): đợi một nhịp rồi xét
   const claimSoon = () => { clearTimeout(claimT); claimT = setTimeout(() => claimBonus(tracker.byDate()), 1200); };
   bus.on('store', c => { if (['topiclogs', 'cards', 'hwwords', 'posts', 'items', 'events', 'days', 'prefs', '*'].includes(c)) claimSoon(); });
   bus.on('habits', claimSoon);
-  bus.on('store', c => { if (c === 'days' || c === 'prefs' || c === 'events' || c === 'mail' || c === '*') { updateBadge(); if (active && !typing()) whenNotTyping(drawLive); } });
+  bus.on('store', c => { if (c === 'days' || c === 'prefs' || c === 'events' || c === 'mail' || c === 'cipher' || c === '*') { updateBadge(); if (active && !typing()) whenNotTyping(drawLive); } });
   let seen = ''; // chỉ vẽ lại khi số liệu hoặc phút hiện tại thật sự đổi: vẽ lại vô ích làm giật khi đang cuộn / bấm
   setInterval(() => {
     if (document.hidden) return;

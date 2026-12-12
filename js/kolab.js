@@ -627,6 +627,8 @@ export function render(el, opts = {}) {
   if (!box._kl) { box._kl = true; box.addEventListener('click', onClick); box.addEventListener('keydown', onKey); box.addEventListener('input', e => { if (T && e.target.classList.contains('klin')) T.input = e.target.value; }); }
   if (V.mode !== 'pron' && drills() && (!T || !M || M.key !== mainKey())) nextMain(); else draw();
 }
+// mở sẵn một chế độ (khóa tiếng Hàn từ số 0 gọi trước khi render)
+export function goto({ mode, abc }) { V.mode = mode; if (abc) V.abc = abc; V.view = 'home'; R = null; T = null; M = null; ended = null; savePrefs(); }
 export function leave() { stopRec(true); try { speechSynthesis.cancel(); } catch { /* bỏ qua */ } }
 bus.on('prefRemote', (id, r) => { if (id === 'kolab' && pull(r)) { pdirty = true; clearTimeout(pushT); pushT = setTimeout(pushNow, 2500); } }); // bản trên mạng về: gộp rồi đẩy lại bản hợp, để phần của máy kia không bị mất khi bản máy này ghi đè
 bus.on('store', c => { if ((c === 'prefs' || c === '*') && pull() && box?.isConnected && V.mode === 'pron' && V.view !== 'run') draw(); });

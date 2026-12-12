@@ -124,6 +124,15 @@ export function ledger() {
   got = { ...remote, ...readLocal(), ...(got || {}) };
   return got;
 }
+// thưởng từ nơi khác (Cipher): một mã chỉ nhận một lần, hai máy cùng mã thì sổ gộp lại vẫn một
+export function grant(key, coins) {
+  const log = ledger();
+  if (log[key]) return false;
+  log[key] = [coins, vnDate()];
+  try { localStorage.setItem(LKEY, JSON.stringify(log)); } catch { /* bỏ qua */ }
+  store.put('prefs', 'questlog', { got: { ...log } });
+  return true;
+}
 export const total = () => Object.values(ledger()).reduce((n, v) => n + (+v[0] || 0), 0);
 export const coinsOn = date => Object.values(ledger()).reduce((n, v) => n + (v[1] === date ? +v[0] || 0 : 0), 0);
 export const keyOf = (kind, start, id) => `${kind}:${start}:${id}`;

@@ -5,6 +5,7 @@
 //   bon    {ngày: Gạch thưởng 20% cho lượt học đầu bấm từ công trình}
 //   hist   {ngày: Gạch của ngày đó}  (máy mới chỉ tải 120 ngày số liệu học, nên giữ tổng ở đây)
 //   dec    {ngày: món trang trí nhận từ chuyến hàng đêm}
+//   cx     {ngày: Gạch thưởng từ câu hỏi Cipher}
 // Mọi bảng đều khóa theo ngày / mã, nên hai máy ghi cùng lúc thì Firestore gộp được, không đè nhau.
 
 export const CAP = 200, GIFT_MAX = 300, BONUS_RATE = 0.2;
@@ -87,7 +88,7 @@ export function summary(doc, days, today) {
   const start = startDate(doc, today), map = dayMap(doc, days, today);
   const gift = doc?.starts?.[start] ?? giftFor(days, start);
   const earned = Object.values(map).reduce((a, b) => a + b, 0);
-  return { start, gift, earned, balance: Math.max(0, gift + earned - spent(doc)), today: map[today] || 0 };
+  return { start, gift, earned, balance: Math.max(0, gift + earned + Object.values(doc?.cx || {}).reduce((a, b) => a + b, 0) - spent(doc)), today: map[today] || 0 };
 }
 export const doneCount = (doc, b) => b.parts.filter(p => doc?.built?.[p.id]).length;
 // công trình lớn mở theo thứ tự truyện: cái trước xong đủ 6 thì cái sau mới xây được

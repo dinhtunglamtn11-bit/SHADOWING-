@@ -27,6 +27,7 @@ import * as lbl from './lbl.js';
 import * as focusmode from './focusmode.js';
 import * as mail from './mail.js';
 import * as planes from './planes.js';
+import * as cipher from './cipher.js';
 import * as boarding from './boarding.js';
 import * as freeze from './freeze.js';
 import * as tracker from './tracker.js';
@@ -266,7 +267,7 @@ syncSfx();
 bus.on('store', c => { if (c === 'prefs' || c === '*') { loadPrefs(); bus.emit('prefs'); } });
 renderLangs();
 // Mỗi mục tự khởi động trong khối try riêng: một mục lỗi (ví dụ thiếu file sau khi tải bản mới lên) không làm các mục còn lại ngừng chạy; lỗi được ghi lại để thanh báo lỗi hiển thị
-for (const [name, mod] of Object.entries({ player, side, library, notes, quests, calendar, scenes, readtheme, alignui, dictation, speak, shadowrec, backup, subedit, segments, trash, vocab, find, shortcuts, offline, readaloud, cueedit, music, focusmode, videx, passport, lame, skin, lbl, mail, planes, boarding })) {
+for (const [name, mod] of Object.entries({ player, side, library, notes, quests, calendar, scenes, readtheme, alignui, dictation, speak, shadowrec, backup, subedit, segments, trash, vocab, find, shortcuts, offline, readaloud, cueedit, music, focusmode, videx, passport, lame, skin, lbl, mail, planes, cipher, boarding })) {
   try { mod.init(); } catch (e) { console.error('Lỗi khởi động mục ' + name, e); (window.__bootErrors ||= []).push('init ' + name + ': ' + (e && e.message || e)); }
 }
 // ---------- nạp muộn các mục lớn không cần ngay lúc mở app (SCM, Thế giới): app mở nhanh hơn, vào mục đó lần đầu vẫn tức thì vì được nạp ngầm sau vài giây ----------

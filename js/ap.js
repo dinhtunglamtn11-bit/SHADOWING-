@@ -69,6 +69,7 @@ const pick = (r, table) => { let a = 0; for (const [n, w] of table) { a += w; if
 export const CHEST = [[1, .40], [3, .35], [5, .18], [15, .06], [30, .01]];
 export const MAIL = [[3, .6], [5, .3], [10, .1]];
 const addGift = (key, n) => { if (doc().gift?.[key]) return false; store.put('prefs', 'ap', { gift: { ...(doc().gift || {}), [key]: n } }); return true; };
+export const gift = addGift; // quà AP từ nơi khác (Cipher), mỗi mã một lần
 export const claimed = key => doc().gift?.[key] || 0;
 export function chest(r = Math.random()) { const n = pick(r, CHEST); return addGift('c@' + vnDate(), n) ? n : 0; }
 // thư của ngày nào có kèm quà thì cố định theo ngày (mọi máy giống nhau), trung bình hai lá mỗi tuần

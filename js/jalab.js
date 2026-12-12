@@ -702,6 +702,9 @@ document.addEventListener('keydown', e => {
   else if (!T.done && /^[1-4]$/.test(e.key)) $$('.qopt', box)[+e.key - 1]?.click();
 });
 
+// mở sẵn một chế độ (khóa tiếng Nhật từ số 0 gọi trước khi render)
+export function goto({ mode, abc, lg }) { V.mode = mode; if (abc) V.abc = abc; if (lg) V.lg = lg; V.view = 'home'; R = null; T = null; M = null; ended = null; savePrefs(); }
+
 // ---------- vào / ra ----------
 export function render(el, opts = {}) {
   box = el; backCb = opts.back || null; V.fopen = null; ended = null; pull();

@@ -3,7 +3,7 @@
 // - File (video, PDF, âm thanh): chỉ lưu trong máy này, không đồng bộ.
 import { bus, vnDate, addDays } from './util.js';
 
-const COLS = ['items', 'folders', 'days', 'prefs', 'cards', 'sets', 'hw', 'wsets', 'articles', 'wfolders', 'tests', 'mistakes', 'wwords', 'posts', 'stories', 'chapters', 'events', 'hwwords', 'topics', 'topiclogs', 'mail', 'visits'];
+const COLS = ['items', 'folders', 'days', 'prefs', 'cards', 'sets', 'hw', 'wsets', 'articles', 'wfolders', 'tests', 'mistakes', 'wwords', 'posts', 'stories', 'chapters', 'events', 'hwwords', 'topics', 'topiclogs', 'mail', 'visits', 'cipher'];
 const mem = Object.fromEntries(COLS.map(c => [c, new Map()]));
 let idb = null;
 let sync = null;
@@ -118,7 +118,7 @@ export const onStatus = cb => { statusCb = cb; };
 
 // Tài liệu cài đặt dạng “bảng nhiều mục” (prefs/decks: d, prefs/cmeta: m): khi đồng bộ thì gộp theo từng mục thay vì cả gói.
 // Mục chỉ có ở một bên thì giữ; mục có ở cả hai thì gộp trường, bên mới hơn thắng ở trường trùng.
-const MERGE_MAP = { decks: 'd', cmeta: 'm' };
+const MERGE_MAP = { decks: 'd', cmeta: 'm', kocourse: 'd', jacourse: 'd' };
 const same = (a, b) => { if (a === b) return true; if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false; const ka = Object.keys(a), kb = Object.keys(b); return ka.length === kb.length && ka.every(k => same(a[k], b[k])); }; // so sánh không phụ thuộc thứ tự khóa
 export function mergeMap(older = {}, newer = {}) {
   const out = { ...older };
@@ -282,7 +282,7 @@ export function setUser(user, fb) {
             mem[c].set(id, m); saveLocal(c, id, m); push(c, id, m); changed = true; return;
           }
         }
-        if (c === 'prefs' && (id === 'port' || id === 'ap') && l && (r.u || 0) !== (l.u || 0)) {
+        if (((c === 'prefs' && (id === 'port' || id === 'ap')) || (c === 'cipher' && id === 'state')) && l && (r.u || 0) !== (l.u || 0)) {
           const rNew = (r.u || 0) > (l.u || 0), win = rNew ? r : l, m = mergePort(rNew ? l : r, win);
           if (!same(m, win)) {
             m.u = Math.max(r.u || 0, l.u || 0) + 1;

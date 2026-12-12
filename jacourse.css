@@ -1,0 +1,13 @@
+/* Khóa tiếng Nhật từ số 0 (js/jacourse/ui.js). Dùng cùng kocourse.css; ở đây chỉ có phần thêm. */
+.koc-ja { font-family: "Yu Gothic UI", "Meiryo", "Hiragino Sans", "Noto Sans JP", sans-serif; }
+.jac-rom { font-size: 14px; opacity: .7; }
+.jac-text { margin: 2px 0 12px; line-height: 1.6; }
+.jac-gram { margin-bottom: 14px; }
+.jac-toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.jac-letters { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.jac-let { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 8px; text-align: left; padding: 6px 8px; cursor: pointer;
+  background: var(--panel); color: var(--text); border: 2px solid var(--line); }
+.jac-let b { font-size: 34px; text-align: center; }
+.jac-let i { font-style: normal; font-weight: 700; display: block; }
+.jac-kb button { min-width: 0; }
+[data-sec] { scroll-margin-top: 60px; }

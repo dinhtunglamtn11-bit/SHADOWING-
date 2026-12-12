@@ -12,12 +12,24 @@ const LABS = {
   ko: { load: () => import('./kolab.js'), title: 'Luyện phát âm tiếng Hàn: bảng chữ Hangeul, nghe và gõ, phân biệt ba mức hơi, quy tắc biến âm' },
   ja: { load: () => import('./jalab.js'), title: 'Luyện phát âm tiếng Nhật: bảng hiragana, katakana, nghe và gõ, trường âm, っ, ん, mora và cao độ' },
 };
-function openLab(l) {
+function openLab(l, before) {
   const lab = LABS[l], host = $('#pronBox');
   let el = host.firstElementChild;
   if (el?.dataset.lab !== l) { el = document.createElement('div'); el.dataset.lab = l; host.replaceChildren(el); }
-  const go = m => { lab.mod = m; if (tab === 'pron' && getLang() === l && el.isConnected) m.render(el, { back: () => { tab = 'video'; render(); } }); };
+  const go = m => { lab.mod = m; if (tab === 'pron' && getLang() === l && el.isConnected) { before?.(m); m.render(el, { back: () => { tab = 'video'; render(); } }); } };
   if (lab.mod) go(lab.mod); else lab.load().then(go).catch(e => { console.error(e); toast('Không tải được mục Luyện âm: kiểm tra mạng rồi thử lại', 4000); });
+}
+// Khóa tiếng Hàn từ số 0 (chỉ khi đang học tiếng Hàn): nạp khi mở lần đầu, khung riêng #kocBox
+let koc = null, labPreset = null;
+function openKoc() {
+  const go = m => { koc = m; if (tab === 'koc' && getLang() === 'ko') m.render($('#kocBox'), { back: () => { tab = 'video'; render(); }, openLab: p => { labPreset = p; tab = 'pron'; render(); } }); };
+  if (koc) go(koc); else import('./kocourse/ui.js').then(go).catch(e => { console.error(e); toast('Không tải được khóa học: kiểm tra mạng rồi thử lại', 4000); });
+}
+// Khóa tiếng Nhật từ số 0: cùng nút ⭐ Từ số 0 (khi đang học tiếng Nhật), khung riêng #jacBox
+let jac = null;
+function openJac() {
+  const go = m => { jac = m; if (tab === 'koc' && getLang() === 'ja') m.render($('#jacBox'), { back: () => { tab = 'video'; render(); }, openLab: p => { labPreset = p; tab = 'pron'; render(); } }); };
+  if (jac) go(jac); else import('./jacourse/ui.js').then(go).catch(e => { console.error(e); toast('Không tải được khóa học: kiểm tra mạng rồi thử lại', 4000); });
 }
 import { plain } from './richtext.js';
 import * as tree from './tree.js';
@@ -49,12 +61,22 @@ function render() {
   $('#libPron').hidden = !lab; // “Luyện âm” chỉ có cho Tiếng Trung, Tiếng Hàn và Tiếng Nhật
   if (lab) $('#libPron').title = lab.title;
   if (tab === 'pron' && !lab) tab = 'video';
+  const hasCourse = getLang() === 'ko' || getLang() === 'ja';
+  $('#libKoc').hidden = !hasCourse;
+  if (hasCourse) $('#libKoc').title = getLang() === 'ja' ? 'Khóa tiếng Nhật cho người mới bắt đầu' : 'Khóa tiếng Hàn cho người mới bắt đầu';
+  if (tab === 'koc' && !hasCourse) tab = 'video';
+  const isKoc = tab === 'koc';
+  $('#kocBox').hidden = !isKoc || getLang() !== 'ko';
+  $('#jacBox').hidden = !isKoc || getLang() !== 'ja';
+  if (!isKoc || getLang() !== 'ko') koc?.leave();
+  if (!isKoc || getLang() !== 'ja') jac?.leave();
   const isLesson = tab === 'lesson', isPron = tab === 'pron';
-  $('#libMain').hidden = isLesson || isPron; $('#lessonBox').hidden = !isLesson; $('#pronBox').hidden = !isPron;
+  $('#libMain').hidden = isLesson || isPron || isKoc; $('#lessonBox').hidden = !isLesson; $('#pronBox').hidden = !isPron;
   $$('#libTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
-  $('#libTabs').hidden = isPron; // trong khu Luyện âm tạm cất Bài học / Video / Tài liệu / Ghi chú
-  if (isPron) { openLab(getLang()); scrollTo(0, 0); return; }
+  $('#libTabs').hidden = isPron || isKoc; // trong khu Luyện âm / khóa học tạm cất Bài học / Video / Tài liệu / Ghi chú
+  if (isPron) { const p = labPreset; labPreset = null; openLab(getLang(), p && (m => m.goto?.(p))); scrollTo(0, 0); return; }
   Object.values(LABS).forEach(l => l.mod?.leave());
+  if (isKoc) { if (getLang() === 'ja') openJac(); else openKoc(); return; }
   if (isLesson) { lessons.render($('#lessonBox'), { openDoc, openEdit, addDocs, addLink: openLinkDialog }); return; }
   const crs = cm.filter(getLang()), all = itemsOf(tab), folders = foldersOf(getLang()).filter(f => !crs || cm.courseOf('folders', f.id, getLang()) === crs);
   const q = ($('#libSearch').value || '').trim().toLowerCase();
