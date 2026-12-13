@@ -49,6 +49,7 @@
   <div id="langs" class="chips"></div>
   <button id="btnTeaLab" class="btn" title="TeaLab: game quản lý tiệm trà (chỉ còn game, ẩn các mục khác)">🍵<span class="tlx"> TeaLab</span></button>
   <button id="btnPort" class="btn" type="button" title="Cảng AVION" aria-label="Cảng AVION"><svg viewBox="0 0 16 16" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="#241f33" d="M6 0h4v5h1v1h1v1h2v1h1v1h1v4h-2v-1h-3v2h1v1h1v3h-4v-1h-2v1H3v-3h1v-1h1v-2H2v1H0V9h1V8h1V7h2V6h1V5h1z"/><path fill="#fff" d="M7 1h2v5h1v1h2v1h2v1h1v2h-1v-1h-3v-1H9v4h1v1h1v1H9v-1H7v1H5v-1h1v-1h1V9H6v1H3v1H1v-1h1V9h2V8h2V7h1z"/><path fill="#6fc3df" d="M7 3h2v2H7z"/></svg><span class="tlx"> AVION</span></button>
+  <button id="btnJet" class="btn" type="button" title="JETLAG: game ôn từ" aria-label="JETLAG"><svg viewBox="0 0 10 10" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="#241f33" d="M1 1h8v1h1v6H9v1H8v1H7V9H3v1H2V9H1V8H0V2h1z"/><path fill="#ffd84d" d="M1 0h2v1H1v1H0V1h1zM7 0h2v1h1v1H9V1H7z"/><path fill="#fff4d6" d="M2 2h6v1h1v4H8v1H2V7H1V3h1z"/><path fill="#241f33" d="M4 3h1v2h2v1H4z"/></svg><span class="tlx"> JETLAG</span></button>
   <span class="grow"></span>
   <span id="sync"></span>
   <button id="btnSound" class="btn" title="Tắt / bật toàn bộ âm thanh (nhạc nền và tiếng nút bấm)">🔊</button>
@@ -251,7 +252,7 @@
         <button data-t="vocab" data-g="words" data-alias="deck" hidden>🔠 Kho từ vựng</button>
         <button data-t="deck" data-g="words">🗂 Thẻ và từ</button>
         <button data-t="write" data-g="words">🖊 Viết chữ</button>
-        <button data-t="jetlag" data-g="words">✈ JETLAG</button>
+        <button data-t="jetlag" data-g="jet">JETLAG</button>
         <button data-t="study" data-g="study">📖 Đang học</button>
       </div>
       <div class="seg" id="rvMode" hidden></div>
@@ -623,7 +624,7 @@
       <div class="mu-sec" data-l="jetlag">
         <div class="row"><b class="grow">✈️ Nhạc JETLAG (game)</b><button class="btn" data-on></button></div>
         <div class="uirow vrow"><span>Âm lượng</span><input type="range" min="0" max="100" step="5" data-vol="jetlag"><small class="vpc"></small></div>
-        <small class="dim">Phát riêng khi bạn mở JETLAG (Ôn tập → Từ và chữ); sang mục khác thì quay lại nhạc nền. Danh sách trống thì game dùng nhạc nền.</small>
+        <small class="dim">Phát riêng khi bạn mở JETLAG (nút đồng hồ ở thanh đầu trang); sang mục khác thì quay lại nhạc nền. Danh sách trống thì game dùng nhạc nền.</small>
         <div class="row"><button class="btn primary" data-add>＋ Thêm nhạc</button><button class="btn" data-clr>🗑 Xóa hết</button></div>
         <div class="mu-list"></div>
       </div>

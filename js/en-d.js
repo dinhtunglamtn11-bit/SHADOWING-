@@ -2277,7 +2277,7 @@ export default {
   "Nhạc TeaLab (game)": "TeaLab music (game)",
   "Phát riêng khi bạn đang chơi TeaLab; thoát game thì quay lại nhạc nền. Danh sách trống thì game dùng nhạc nền.": "Plays only while you play TeaLab; leave the game and background music returns. If the list is empty, the game uses background music.",
   "Nhạc JETLAG (game)": "JETLAG music (game)",
-  "Phát riêng khi bạn mở JETLAG (Ôn tập → Từ và chữ); sang mục khác thì quay lại nhạc nền. Danh sách trống thì game dùng nhạc nền.": "Plays only while JETLAG is open (Review → Words & writing); go elsewhere and background music returns. If the list is empty, the game uses background music.",
+  "Phát riêng khi bạn mở JETLAG (nút đồng hồ ở thanh đầu trang); sang mục khác thì quay lại nhạc nền. Danh sách trống thì game dùng nhạc nền.": "Plays only while JETLAG is open (the clock button in the top bar); go elsewhere and background music returns. If the list is empty, the game uses background music.",
   // ===== Kho từ vựng: mục lớn (v329) =====
   "{} mục": "{1:category|categories}",
   "Tất cả mục": "All categories",
@@ -2673,6 +2673,9 @@ export default {
   "Bấm khi vừa mua đồ hoặc học xong trên máy này mà máy khác chưa thấy: máy này đẩy hết dữ liệu đang chờ lên rồi tải bản mới nhất về và gộp lại. Làm ở cả hai máy (máy vừa thay đổi trước, máy kia sau). Cần đã đăng nhập cùng một tài khoản.": "Tap this after buying something or finishing study on this device when another device does not show it yet: this device pushes all waiting data, then downloads the latest copy and merges it. Do it on both devices (the one that changed first, then the other). You must be signed in to the same account.",
   "Cảng": "Airport",
   "Cảng AVION": "AVION Airport",
+  "JETLAG: game ôn từ": "JETLAG: word review game",
+  "⏰ JETLAG (nút trên cùng)": "⏰ JETLAG (top bar button)",
+  "Danh sách nhạc riêng phát khi bạn mở JETLAG (nút đồng hồ ở thanh đầu trang); rời game thì về nhạc nền.": "A separate playlist plays while JETLAG is open (clock button in the top bar); background music returns when you leave.",
   "Nút Cảng AVION": "AVION Airport button",
   "✈ Về cảng": "✈ Back to airport",
   "Chương 1": "Chapter 1",

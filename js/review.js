@@ -259,6 +259,10 @@ export function init() {
   writing.init();
   $('#rvTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.t); });
   $('#rvMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.md); });
+  // JETLAG mở bằng nút ở thanh đầu trang (nhóm riêng "jet", không có nút nhóm); bấm mục “Ôn tập” thì về lại phần ôn
+  // đang ở Ôn tập thì bấm hộ nút ẩn trong #rvTabs, để nút Back nhớ được tab trước đó (main.js)
+  $('#btnJet').onclick = () => (document.body.dataset.view === 'review' ? $('#rvTabs [data-t="jetlag"]').click() : goTo('jetlag'));
+  $('#nav [data-view="review"]').addEventListener('click', () => { if (tab === 'jetlag') setTab(lastInGroup.on || 'cards'); });
   $('#rvGroups').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     setTab(lastInGroup[b.dataset.gr] || $$('#rvTabs button').find(x => x.dataset.g === b.dataset.gr && !x.dataset.alias).dataset.t);
