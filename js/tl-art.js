@@ -1,4 +1,4 @@
-// TeaLab: tranh pixel vẽ bằng chương trình (không cần file ảnh). Mọi hình dựng từ lưới ký tự hoặc ô vuông; hiển thị sắc cạnh (image-rendering: pixelated).
+// TEALAB: tranh pixel vẽ bằng chương trình (không cần file ảnh). Mọi hình dựng từ lưới ký tự hoặc ô vuông; hiển thị sắc cạnh (image-rendering: pixelated).
 import { EXTRA_IC, sceneFx, interiorFx, ILL_EXTRA, drawIllus2 } from './tl-art2.js';
 import { drawTown, drawRoom, shopGeo } from './tl-scene.js';
 export const C = {

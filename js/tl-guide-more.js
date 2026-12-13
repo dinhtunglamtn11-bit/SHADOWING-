@@ -1,4 +1,4 @@
-// TeaLab: phần giải thích chi tiết trong Menu → Hướng dẫn (tab “Biểu tượng” và “Chi tiết & ví dụ”). Chỉ có tiếng Việt.
+// TEALAB: phần giải thích chi tiết trong Menu → Hướng dẫn (tab “Biểu tượng” và “Chi tiết & ví dụ”). Chỉ có tiếng Việt.
 // Số liệu lấy theo tl-data.js (PARAMS) và tl-guide.js: đổi luật chơi thì sửa cả ở đây.
 
 // [tên nhóm, [[mã icon trong tl-art.js, tên, ý nghĩa]]]

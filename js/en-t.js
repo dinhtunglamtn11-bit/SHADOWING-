@@ -1,4 +1,4 @@
-// Từ điển Việt → Anh cho game TeaLab, phần 1: nội dung (món, nguyên liệu, lịch, cột mốc, sự kiện).
+// Từ điển Việt → Anh cho game TEALAB, phần 1: nội dung (món, nguyên liệu, lịch, cột mốc, sự kiện).
 // Phần 2 (luật chơi, giao diện) ở en-u.js; hướng dẫn tiếng Anh ở tl-guide-en.js.
 export default {
   // món và nguyên liệu

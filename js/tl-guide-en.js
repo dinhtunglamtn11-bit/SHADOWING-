@@ -1,4 +1,4 @@
-// TeaLab: English version of the guide (same structure as tl-guide.js). Formula codes, syntax and examples are identical:
+// TEALAB: English version of the guide (same structure as tl-guide.js). Formula codes, syntax and examples are identical:
 // the calculator uses ";" between arguments and "," for decimals in every language.
 export const HOWTO = [
   ['Goal', 'Run a tea shop from 01/12/2026 to 28/02/2027 (90 days). Make profit, keep your reputation, upgrade the shop and earn milestone stars for a high Season Score. After day 90 comes the Finale; then you may keep playing freely.'],

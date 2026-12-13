@@ -1,4 +1,4 @@
-// TeaLab: cửa hàng trang trí. Đồ mua bằng xu chung của app (xu Passport), chỉ để ngắm: KHÔNG đổi tiền, khách hay luật kinh doanh trong game.
+// TEALAB: cửa hàng trang trí. Đồ mua bằng xu chung của app (xu Passport), chỉ để ngắm: KHÔNG đổi tiền, khách hay luật kinh doanh trong game.
 // Mỗi món: câu chuyện + một bí mật ẩn (chạm nhiều lần, ban đêm, trời mưa, ngày đặc biệt hoặc đặt cùng món khác). Tìm ra bí mật được thưởng ít xu, một lần.
 // Hình vẽ bằng ô vuông trên khung 160×100 như cảnh quán. Chữ có sẵn hai thứ tiếng (giao diện Trung hiện tiếng Anh).
 import { uiLang } from './i18n.js';
@@ -392,7 +392,7 @@ export function shopHtml(api, tab = 'all') {
   const bal = api.balance(), nOwn = ITEMS.filter(i => api.own[i.id] != null).length, nFound = ITEMS.filter(i => api.found[i.id]).length;
   return `<div class="tl-dec tl-user">
     <div class="tl-kpis"><div><b>🪙 ${bal}</b><small>${L('xu đang có', 'coins')}</small></div><div><b>${nOwn}/${ITEMS.length}</b><small>${L('món đã mua', 'items owned')}</small></div><div><b>${nFound}/${ITEMS.length}</b><small>${L('bí mật đã tìm', 'secrets found')}</small></div></div>
-    <div class="dim tl-note">${L(`Mua bằng xu chung của app (học, nhiệm vụ, TeaLab). Đồ chỉ để ngắm, không đổi việc kinh doanh. Chạm vào món đồ trên cảnh quán để xem nó làm gì. Mỗi bí mật tìm được thưởng ${SECRET_COINS} 🪙.`, `Bought with your app coins (study, quests, TeaLab). Decoration only, no effect on business. Tap an item in the scene to see what it does. Each secret found pays ${SECRET_COINS} 🪙.`)}</div>
+    <div class="dim tl-note">${L(`Mua bằng xu chung của app (học, nhiệm vụ, TEALAB). Đồ chỉ để ngắm, không đổi việc kinh doanh. Chạm vào món đồ trên cảnh quán để xem nó làm gì. Mỗi bí mật tìm được thưởng ${SECRET_COINS} 🪙.`, `Bought with your app coins (study, quests, TEALAB). Decoration only, no effect on business. Tap an item in the scene to see what it does. Each secret found pays ${SECRET_COINS} 🪙.`)}</div>
     <div class="row"><button class="btn primary" data-dsetup="1">🛠 ${L('Sắp đặt trên cảnh', 'Arrange in the scene')}</button></div>
     <div class="tl-tabs">${tabs.map(([k, n]) => `<button class="chip ${k === tab ? 'on' : ''}" data-dtab="${k}">${n}</button>`).join('')}</div>
     <div class="tl-decg">${list.map(it => {

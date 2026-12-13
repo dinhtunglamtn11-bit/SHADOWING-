@@ -1,4 +1,4 @@
-// TeaLab: máy tính trong game (chương 17). Bộ phân tích biểu thức tự viết (không eval / Function), dùng dữ liệu công khai, không vào nhật ký lệnh.
+// TEALAB: máy tính trong game (chương 17). Bộ phân tích biểu thức tự viết (không eval / Function), dùng dữ liệu công khai, không vào nhật ký lệnh.
 import { normInv } from './tl-engine.js';
 
 const ERR = { DIV0: 'Chia cho 0', SYNTAX: 'Cú pháp', DOMAIN: 'Ngoài miền', OVERFLOW: 'Số quá lớn' };

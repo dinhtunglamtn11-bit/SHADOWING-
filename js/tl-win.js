@@ -1,4 +1,4 @@
-// TeaLab: các cửa sổ nổi (lịch, thư, thành tích, báo cáo, menu) và máy tính. Mỗi lúc chỉ một cửa sổ; máy tính mở chồng lên ô đang nhập.
+// TEALAB: các cửa sổ nổi (lịch, thư, thành tích, báo cáo, menu) và máy tính. Mỗi lúc chỉ một cửa sổ; máy tính mở chồng lên ô đang nhập.
 import { esc } from './util.js';
 import { calcEval, fmt, roundFor, FUNCS } from './tl-calc.js';
 import * as MI from './tl-mathin.js';
@@ -161,7 +161,7 @@ function menuHtml(c) {
     <div class="tl-row"><div class="tl-nm"><b>Tên món tiếng Trung</b><small class="dim">Hiện chữ Hán và pinyin cạnh tên món và nguyên liệu (không ảnh hưởng cơ chế).</small></div><button class="btn ${G.profile?.zh ? 'on' : ''}" data-m="zh">${G.profile?.zh ? '☑ Bật' : '☐ Tắt'}</button></div>
     <div class="row"><button class="btn" data-m="savedata">💾 Lưu số liệu</button></div>
     <div class="dim tl-note">Lưu lại sổ ngày (doanh thu, lãi, hụt hàng…) để xem lại và so sánh lượt chơi, xem ở Báo cáo → Đã lưu. Không lưu bản chơi.</div>
-    <div class="dim tl-note">Nhạc riêng của game: ⚙ Cài đặt → Nhạc nền → “Nhạc TeaLab”.</div>
+    <div class="dim tl-note">Nhạc riêng của game: ⚙ Cài đặt → Nhạc nền → “Nhạc TEALAB”.</div>
     <h4>Sao lưu</h4>
     <div class="row"><button class="btn" data-m="export">⬇ Xuất bản lưu</button><label class="btn">⬆ Nhập bản lưu<input type="file" accept="application/json" data-m="import" hidden></label></div>
     <h4>Chơi lại</h4>

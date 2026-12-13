@@ -1,4 +1,4 @@
-// TeaLab: bộ tranh bổ sung (icon, hiệu ứng cảnh, minh họa). Dữ liệu thuần, không phụ thuộc DOM; tl-art.js nạp vào.
+// TEALAB: bộ tranh bổ sung (icon, hiệu ứng cảnh, minh họa). Dữ liệu thuần, không phụ thuộc DOM; tl-art.js nạp vào.
 const IC10 = {
   // tốc độ, tâm trạng, hướng dẫn
   speed2: ['..........', 'k...k.....', 'kk..kk....', 'kyk.kyk...', 'kyykkyyk..', 'kyk.kyk...', 'kk..kk....', 'k...k.....', '..........', '..........'],

@@ -39,8 +39,8 @@ export const hw = () => { ensure().x++; flush(); };                  // viết x
 export const card = () => { ensure().c++; flush(); };               // ôn 1 thẻ
 export const world = () => { ensure().n++; flush(); };               // đọc xong 1 bài ở Thế giới của tôi
 export const test = pct => { const p = ensure(); p.t++; if (pct >= 80) p.tp++; flush(); bus.emit('lamefx', pct >= 80 ? 'cheer' : 'bad'); }; // nộp 1 bài kiểm tra (tp = đạt từ 80%)
-export const tea = () => { ensure().tl++; flush(); };               // bán xong 1 buổi ở TeaLab
-export const calc = () => { ensure().cm++; flush(); };              // 1 phép tính bằng máy tính TeaLab
+export const tea = () => { ensure().tl++; flush(); };               // bán xong 1 buổi ở TEALAB
+export const calc = () => { ensure().cm++; flush(); };              // 1 phép tính bằng máy tính TEALAB
 export const chapter = () => { ensure().st++; flush(); };           // đọc hết 1 chương Story
 export const quiz = (ok, { silent = false } = {}) => { const p = ensure(); p.q++; if (ok) p.qc++; flush(); bus.emit('lamefx', ok ? 'ok' : 'bad'); if (!silent) { combo.hit(ok); sfx.answer(ok); } }; // làm 1 câu bài tập; silent: chấm cả tờ một lượt thì không tính combo
 export const forced = () => { ensure().qc++; flush(); };            // câu vừa chấm sai được tự xác nhận là đúng

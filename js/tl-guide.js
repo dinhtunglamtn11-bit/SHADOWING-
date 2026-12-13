@@ -1,4 +1,4 @@
-// TeaLab: nội dung hướng dẫn (cách chơi, ký hiệu và từ viết tắt, công thức máy tính). Dữ liệu thuần, dùng cho cửa sổ Hướng dẫn và danh sách công thức trong máy tính.
+// TEALAB: nội dung hướng dẫn (cách chơi, ký hiệu và từ viết tắt, công thức máy tính). Dữ liệu thuần, dùng cho cửa sổ Hướng dẫn và danh sách công thức trong máy tính.
 // Quy ước máy tính: ngăn cách đối số bằng dấu chấm phẩy ( ; ), số thập phân bằng dấu phẩy ( , ).
 
 import { uiLang } from './i18n.js';

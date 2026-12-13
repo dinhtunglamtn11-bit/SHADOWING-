@@ -1,4 +1,4 @@
-// TeaLab: bộ nhập biểu thức "hiển thị tự nhiên" kiểu Casio fx-580VN X cho máy tính trong game.
+// TEALAB: bộ nhập biểu thức "hiển thị tự nhiên" kiểu Casio fx-580VN X cho máy tính trong game.
 // Biểu thức là cây: mỗi HÀNG là một mảng nút; nút khuôn (phân số, căn, mũ, trị tuyệt đối) chứa các hàng con trong .s.
 //   { c: '5' }  ký tự / dấu / tên hàm ('EOQ(') / 'Ans' / 'π'
 //   { k: 'frac', s: [tử, mẫu] } · { k: 'sqrt', s: [trong căn] } · { k: 'root', s: [bậc, trong căn] } · { k: 'pow', s: [số mũ] } · { k: 'abs', s: [trong] }

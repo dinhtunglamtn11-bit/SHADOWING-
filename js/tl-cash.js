@@ -1,4 +1,4 @@
-// TeaLab đợt "dòng tiền" (chỉ lượt chơi mới: st.rules >= 4).
+// TEALAB đợt "dòng tiền" (chỉ lượt chơi mới: st.rules >= 4).
 // Lãi lỗ vẫn ghi nhận theo ngày phát sinh, nhưng TIỀN đi theo lịch riêng: lương trả theo tuần, tiền nhà 15 ngày, điện nước và thuế 30 ngày,
 // một phần doanh thu qua QR / ví điện tử đến sáng hôm sau mới về. Nhờ vậy quán có thể lãi trên sổ mà vẫn hết tiền.
 // File này không đụng DOM ngoài việc trả về chuỗi HTML cho màn "Dòng tiền".

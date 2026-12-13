@@ -1,4 +1,4 @@
-// TeaLab: cảnh đổi theo tháng game, mưa và ngày lễ. Chỉ đổi phong cảnh bên ngoài và bài trí bên trong, KHÔNG đổi cửa hàng.
+// TEALAB: cảnh đổi theo tháng game, mưa và ngày lễ. Chỉ đổi phong cảnh bên ngoài và bài trí bên trong, KHÔNG đổi cửa hàng.
 // Ngày game N1 = 01/12/2026. decor là danh sách lễ đang diễn ra (xem decorOf trong tl-art.js).
 export const monthOf = day => new Date(Date.UTC(2026, 11, 1) + (Math.max(1, day || 1) - 1) * 864e5).getUTCMonth() + 1;
 

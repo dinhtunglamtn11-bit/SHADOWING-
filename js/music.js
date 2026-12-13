@@ -3,7 +3,7 @@
 //   world = nhạc riêng khi ĐỌC TOÀN MÀN HÌNH ở Thế giới (Article, Flash, Focus, Keyword); không bấm 📺 thì vẫn là nhạc nền, không bị ngắt (đổi được trong Cài đặt)
 //   story = nhạc riêng khi đọc toàn màn hình ở Story (sách)
 //   port1…port6 = nhạc Cảng AVION theo chương đang xem (body[data-pch]), port = nhạc chung của cảng
-//   game = nhạc TeaLab, jetlag = nhạc khi mở JETLAG trong Ôn tập (body.jl-on do review.js bật)
+//   game = nhạc TEALAB, jetlag = nhạc khi mở JETLAG trong Ôn tập (body.jl-on do review.js bật)
 // File lưu trong máy (IndexedDB, như video), không đồng bộ, không tốn dung lượng đám mây. Danh sách + cài đặt lưu riêng từng máy.
 import { $, $$, esc, toast, bus, uid, pickFile, fmtMB, vnDate, addDays } from './util.js';
 import * as tracker from './tracker.js';
@@ -41,7 +41,7 @@ const tv = () => cfg.vol * volOf(curL || ctx()); // âm lượng chung × âm l�
 const reading = () => document.body.classList.contains('sp-reading');
 const where = () => {
   if (document.body.dataset.pch) return 'port' + document.body.dataset.pch; // đang trong Cảng AVION
-  if (document.body.dataset.view === 'tealab') return 'game'; // đang chơi TeaLab: nhạc riêng của game (trống thì dùng nhạc nền)
+  if (document.body.dataset.view === 'tealab') return 'game'; // đang chơi TEALAB: nhạc riêng của game (trống thì dùng nhạc nền)
   if (document.body.dataset.view === 'review' && document.body.classList.contains('jl-on')) return 'jetlag'; // đang mở JETLAG trong Ôn tập: nhạc riêng (trống thì dùng nhạc nền)
   if (document.body.dataset.view !== 'world') return 'bg';
   if (cfg.worldMode !== 'enter' && !reading()) return 'bg';

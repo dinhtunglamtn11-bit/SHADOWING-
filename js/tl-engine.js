@@ -1,4 +1,4 @@
-// TeaLab: engine (luật chơi). Không đụng DOM, không đọc đồng hồ thật, không Math.random: mọi số ngẫu nhiên theo bộ đếm u(seed, luồng, chỉ số),
+// TEALAB: engine (luật chơi). Không đụng DOM, không đọc đồng hồ thật, không Math.random: mọi số ngẫu nhiên theo bộ đếm u(seed, luồng, chỉ số),
 // nên cùng (trạng thái đầu buổi, seed, lệnh) luôn ra cùng kết quả (dùng cho “chạy lại giả định”).
 import {
   K, PARAMS as P, ITEMS, ITEM_ORDER, ING, ING_ORDER, SUPPLIERS, SEG, SEGS, BUYERS, PROFILE, DELTA, WEATHER_PLAN, WEATHER_SEED, MDOW, DAYMODS, THETA_MODS,

@@ -1,4 +1,4 @@
-// TeaLab: giao diện game (tab “🍵 TeaLab” cạnh chọn ngôn ngữ). Vào game là chỉ còn game: thanh Passport / Thư viện / Ôn tập… và chọn ngôn ngữ được ẩn,
+// TEALAB: giao diện game (tab “🍵 TEALAB” cạnh chọn ngôn ngữ). Vào game là chỉ còn game: thanh Passport / Thư viện / Ôn tập… và chọn ngôn ngữ được ẩn,
 // vẫn giữ nút ← (back), âm thanh và cài đặt. Bố cục theo đặc tả mục 3.9: thanh trên 6 số, cảnh cửa hàng, MỘT bảng hành động theo pha, hàng 6 nút công cụ;
 // lịch / thư / thành tích / máy tính / báo cáo / menu là cửa sổ nổi (mỗi lúc một cái; máy tính được mở chồng lên ô đang nhập).
 import { $, $$, esc, toast, bus } from './util.js';
@@ -40,7 +40,7 @@ function save(sync) {
   try {
     const sig = sigOf(); changed = sig !== lastSig; if (changed && G.st) { G.st.mt = Date.now(); lastSig = sig; }
     writeLocal();
-  } catch (e) { toast('Không lưu được TeaLab: ' + (e.message || e), 3500); }
+  } catch (e) { toast('Không lưu được TEALAB: ' + (e.message || e), 3500); }
   if (sync || changed) syncSoon();
 }
 // ---------- đồng bộ giữa các máy ----------
@@ -726,7 +726,7 @@ function loop(ts) {
   }
   draw(ts, false);
 }
-export function enter() { // vào mục TeaLab
+export function enter() { // vào mục TEALAB
   if (!G.alive) { G.alive = true; G.raf = setInterval(() => loop(performance.now()), 50); } // đồng hồ game dùng bộ hẹn giờ (không phải rAF) để chạy đều và còn chạy được khi khung hình bị trình duyệt hạn chế
   if (!G.rafId) { G.fr = 0; G.rafId = requestAnimationFrame(rafLoop); }
   G.onScreen = true; pullRemote(true); if (!G.root) return; render(); checkUrgent(); A.warm?.();

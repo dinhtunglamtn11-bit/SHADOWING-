@@ -25,7 +25,7 @@ const USER_SEL = '.cue .m,.cue .s,#now .main:not(.small),#now .sub,.qtext,.qexp,
 
 // Nạp từ điển của ngôn ngữ đang chọn (chỉ tải khi không dùng tiếng Việt)
 const EN_FILES = ['en-a', 'en-b', 'en-c', 'en-d'];
-const GAME_FILES = ['en-t', 'en-u']; // từ điển riêng của game TeaLab: chỉ dùng cho chữ của game, không lan sang phần còn lại của app
+const GAME_FILES = ['en-t', 'en-u']; // từ điển riêng của game TEALAB: chỉ dùng cho chữ của game, không lan sang phần còn lại của app
 const load = async files => Object.assign({}, ...(await Promise.all(files.map(f => import(`./${f}.js`)))).map(m => m.default));
 const LOADERS = {
   en: async () => load(EN_FILES),
@@ -35,7 +35,7 @@ const LOADERS = {
   },
 };
 const DICT = uiLang === 'vi' ? {} : await LOADERS[uiLang]();
-const GAME = uiLang === 'vi' ? {} : await load(GAME_FILES); // giao diện Trung: TeaLab hiện tiếng Anh
+const GAME = uiLang === 'vi' ? {} : await load(GAME_FILES); // giao diện Trung: TEALAB hiện tiếng Anh
 
 let E = null, PATS = [], KEYS = [];
 const CTX = {};
@@ -59,7 +59,7 @@ function compile(dicts) {
   PATS.sort((a, b) => b.lit - a.lit);
   return { E, PATS, KEYS: [...KEYS].sort((a, b) => b[0].length - a[0].length) };
 }
-// chọn bộ từ điển: trong game TeaLab dùng thêm từ điển game (và ưu tiên nó), nơi khác chỉ dùng từ điển app
+// chọn bộ từ điển: trong game TEALAB dùng thêm từ điển game (và ưu tiên nó), nơi khác chỉ dùng từ điển app
 let curGame = false; // phạm vi đang dịch: phần chèn lồng bên trong phải dùng cùng bộ từ điển
 function use(game) { curGame = game; ({ E, PATS, KEYS } = CTX[game ? 'g' : 'a'] ||= compile(game ? [DICT, GAME] : [DICT])); }
 const inGame = el => !!el?.closest?.('#tlHost') || document.body?.dataset.view === 'tealab';

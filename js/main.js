@@ -56,7 +56,7 @@ const firebaseConfig = {
 // ---------- điều hướng ----------
 const cap = s => s[0].toUpperCase() + s.slice(1);
 // Nút Back chỉ lùi BÊN TRONG mục lớn đang mở, không bao giờ nhảy sang mục lớn khác.
-// trail chỉ giữ đường đi vào trang con (video, tài liệu, ghi chú) và đường ra khỏi TeaLab (trong game thanh mục bị ẩn).
+// trail chỉ giữ đường đi vào trang con (video, tài liệu, ghi chú) và đường ra khỏi TEALAB (trong game thanh mục bị ẩn).
 const trail = [];
 const CHILD = new Set(['player', 'doc', 'notes', 'tealab']);
 let backing = false;
@@ -285,7 +285,7 @@ const lazyPrompts = lazyMod('Prompt', './prompts.js', null);
 const loadLater = [lazyMod('Ôn tập', './review.js', 'review'), lazyMod('Tra từ', './lookup.js', null), lazyMod('Dán phụ đề', './subpaste.js', null)];
 const loadAllLater = () => { for (const f of loadLater) f(); lazyPrompts().then(() => { if ($('#uiDlg')?.open) bus.emit('settingsOpen'); }); }; // cài đặt đang mở: vẽ lại phần prompt
 ['pointerdown', 'keydown'].forEach(t => addEventListener(t, loadAllLater, { once: true, capture: true }));
-lazyMod('TeaLab', './tealab.js', 'tealab'); // game: chỉ nạp khi bấm vào 🍵 TeaLab (không nằm trong gói tải đầu)
+lazyMod('TEALAB', './tealab.js', 'tealab'); // game: chỉ nạp khi bấm vào 🍵 TEALAB (không nằm trong gói tải đầu)
 $('#btnTeaLab').onclick = () => show('tealab');
 const idle = f => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 6000 }) : setTimeout(f, 3000));
 idle(() => { loadAllLater(); idle(() => { loadWorld(); idle(loadScm); }); });

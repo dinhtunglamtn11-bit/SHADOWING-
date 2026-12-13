@@ -1,4 +1,4 @@
-// TeaLab: cảnh ngoài phố, vẽ bằng chương trình trên khung 160×100. Quán TeaLab là một CỬA HÀNG có mặt tiền (biển hiệu, mái hiên sọc, cửa kính, quầy sau cửa sổ),
+// TEALAB: cảnh ngoài phố, vẽ bằng chương trình trên khung 160×100. Quán TEALAB là một CỬA HÀNG có mặt tiền (biển hiệu, mái hiên sọc, cửa kính, quầy sau cửa sổ),
 // to dần theo giai đoạn: 1 cửa hàng nhỏ, 2 cửa hàng, 3 cửa hàng hai gian, 4 thêm chi nhánh bên trái.
 import { farLayer, nearLayer, roomLayer } from './tl-season.js';
 const OUT = '#2d1f47', GOLD = '#ffd84d';

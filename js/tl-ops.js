@@ -1,4 +1,4 @@
-// TeaLab: vận hành chuỗi cung ứng (lượt luật v2): luật đặt hàng tự động, bảng chỉ số, dự báo nhu cầu, ABC–XYZ.
+// TEALAB: vận hành chuỗi cung ứng (lượt luật v2): luật đặt hàng tự động, bảng chỉ số, dự báo nhu cầu, ABC–XYZ.
 // Phần tính là hàm thuần trên st.log / st.hist; phần *Html chỉ trả chuỗi, opsClick / opsChange xử lý bấm trong cửa sổ.
 import * as E from './tl-engine.js';
 import * as D from './tl-data.js';

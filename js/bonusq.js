@@ -1,5 +1,5 @@
 // Nhiệm vụ THÊM (ngày / tuần / tháng): thưởng thêm xu, dựa trên các tính năng mới (Topics, Lịch, Từ mới luyện viết, mục thẻ,
-// TeaLab, máy tính, Story, Nhật ký, Thói quen…). Chúng cộng THÊM vào bộ nhiệm vụ chính (achieve.js), không thay bộ cũ,
+// TEALAB, máy tính, Story, Nhật ký, Thói quen…). Chúng cộng THÊM vào bộ nhiệm vụ chính (achieve.js), không thay bộ cũ,
 // nên xu, XP, cấp, huy hiệu đã có không đổi.
 // Xu đã thưởng được ghi vào sổ (prefs/questlog + localStorage): xóa thẻ, lịch, bài… về sau không làm mất xu đã nhận.
 import { vnDate, addDays } from './util.js';
@@ -44,8 +44,8 @@ const DAILY = [
   q('hwpass', '✍', 'Viết đạt 3 từ mới (từ 70%)', 3, 'từ', 12, hwPass),
   q('cardnew', '📒', 'Lưu 5 thẻ mới', 5, 'thẻ', 10, cardNew),
   q('deck', '🗂', 'Lưu 3 thẻ mới vào một mục thẻ', 3, 'thẻ', 10, deckAdd),
-  q('tea', '💎', 'Bán 2 buổi ở TeaLab', 2, 'buổi', 12, c => c.agg.tl),
-  q('calc', '💡', 'Tính 3 phép bằng máy tính TeaLab', 3, 'phép', 8, c => c.agg.cm),
+  q('tea', '💎', 'Bán 2 buổi ở TEALAB', 2, 'buổi', 12, c => c.agg.tl),
+  q('calc', '💡', 'Tính 3 phép bằng máy tính TEALAB', 3, 'phép', 8, c => c.agg.cm),
   q('chapter', '📜', 'Đọc hết 1 chương Story', 1, 'chương', 10, c => c.agg.st),
   q('post', '⭐', 'Lưu hoặc bình luận 1 bài Flash, Focus, Keyword', 1, 'bài', 8, posts),
   q('journal', '📓', 'Viết nhật ký cuối ngày', 1, 'bài', 10, journals),
@@ -61,8 +61,8 @@ const WEEKLY = [
   q('hwnew', '🔠', 'Nhập 25 từ mới để luyện viết', 25, 'từ', 40, hwNew),
   q('hwpass', '✍', 'Viết đạt 20 từ mới (từ 70%)', 20, 'từ', 50, hwPass),
   q('cardnew', '📒', 'Lưu 30 thẻ mới', 30, 'thẻ', 40, cardNew),
-  q('tea', '💎', 'Bán 10 buổi ở TeaLab', 10, 'buổi', 50, c => c.agg.tl),
-  q('calc', '💡', 'Tính 15 phép bằng máy tính TeaLab', 15, 'phép', 30, c => c.agg.cm),
+  q('tea', '💎', 'Bán 10 buổi ở TEALAB', 10, 'buổi', 50, c => c.agg.tl),
+  q('calc', '💡', 'Tính 15 phép bằng máy tính TEALAB', 15, 'phép', 30, c => c.agg.cm),
   q('chapter', '📜', 'Đọc hết 5 chương Story', 5, 'chương', 40, c => c.agg.st),
   q('post', '⭐', 'Lưu hoặc bình luận 5 bài Flash, Focus, Keyword', 5, 'bài', 30, posts),
   q('journal', '📓', 'Viết nhật ký 4 ngày', 4, 'ngày', 50, journals),
@@ -80,7 +80,7 @@ const MONTHLY = [
   q('hwnew', '🔠', 'Nhập 100 từ mới để luyện viết', 100, 'từ', 150, hwNew),
   q('hwpass', '✍', 'Viết đạt 80 từ mới (từ 70%)', 80, 'từ', 180, hwPass),
   q('cardnew', '📒', 'Lưu 150 thẻ mới', 150, 'thẻ', 150, cardNew),
-  q('tea', '💎', 'Bán 40 buổi ở TeaLab', 40, 'buổi', 150, c => c.agg.tl),
+  q('tea', '💎', 'Bán 40 buổi ở TEALAB', 40, 'buổi', 150, c => c.agg.tl),
   q('chapter', '📜', 'Đọc hết 20 chương Story', 20, 'chương', 150, c => c.agg.st),
   q('journal', '📓', 'Viết nhật ký 15 ngày', 15, 'ngày', 180, journals),
   q('habit', '🔥', 'Tick 60 lần thói quen', 60, 'lần', 150, habits),

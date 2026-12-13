@@ -116,10 +116,10 @@ function earned() {
 const titleCoins = () => Object.keys(P.tt || {}).reduce((a, id) => a + (TITLES[id]?.pay || 0), 0); // theo mức thưởng hiện hành: đổi mức thì danh hiệu đã đạt cũng được tính lại
 // danh hiệu không còn bán: bản đã mua trước đây không tính vào xu đã tiêu (xu được trả lại), muốn có phải đạt điều kiện
 const rawSpent = () => P.own.filter(id => !isTitle(id)).reduce((n, id) => n + (P.paid?.[id] ?? (K?.byId[id] ? priceOf(K.byId[id]) : 0)), 0); // giá đã trả lúc mua (có thể được giảm)
-const teaSpent = () => Object.values(P.tea?.own || {}).reduce((a, v) => a + (+v || 0), 0); // đồ trang trí quán TeaLab
+const teaSpent = () => Object.values(P.tea?.own || {}).reduce((a, v) => a + (+v || 0), 0); // đồ trang trí quán TEALAB
 const spent = () => Math.max(0, rawSpent() - (P.forgive || 0)) + teaSpent(); // forgive: xóa khoản nợ do đợt thu hồi xu thử nghiệm
 
-// ---------- đồ trang trí quán TeaLab: mua bằng xu chung, lưu và đồng bộ cùng Passport ----------
+// ---------- đồ trang trí quán TEALAB: mua bằng xu chung, lưu và đồng bộ cùng Passport ----------
 const teaOf = () => (P.tea ||= { own: {}, on: {}, found: {}, t: 0 });
 export const tea = {
   balance: () => balance(),
@@ -152,7 +152,7 @@ function curPrice(it) {
 // Số xu đang giữ (hw) không bao giờ giảm. Nếu nó đang cao hơn số tính lại được (đổi mục tiêu, đổi cách tính, dữ liệu máy khác…)
 // thì xu mới kiếm vẫn phải cộng thêm vào, không chờ số tính lại đuổi kịp. P.td ghi phần đã cộng để không cộng hai lần.
 // Phần theo ngày hôm nay (v), thử thách tuần (wv), và các nguồn cộng dồn không gắn với hôm nay (s): rương, đố vui, tem,
-// dấu hạng, SCM, TeaLab, nhiệm vụ tuần / tháng, dấu tháng.
+// dấu hạng, SCM, TEALAB, nhiệm vụ tuần / tháng, dấu tháng.
 function sideCoins(m, today) {
   const k = { extra: P.extra || 0, rank: rankCoins(), scm: scmCoins(), tea: tlCoins(), seal: rewards.monthCoins(m, (prefs.goalMin || 15) * 60, today), wq: 0, mq: 0 };
   for (let s = A.weekStart(P.since); s <= today; s = addDays(s, 7)) { const e = addDays(s, 6); k.wq += A.weeklyFor(s).filter(q => A.isDone(q, A.aggregate(m, s, e < today ? e : today))).length * 30; }
@@ -736,7 +736,7 @@ const RANKS = [{ pct: 25, k: 'bronze', ic: '🥉', coins: 15, vi: 'Đồng', en:
 const pctOf = c => { const tt = ctot(c); return tt ? Math.floor(100 * cown(c) / tt) : 0; };
 const tierNow = c => { const p = pctOf(c); return ctot(c) ? RANKS.filter(r => p >= r.pct).length : 0; };
 const tierOf = c => Math.max((P.rk || {})[c] || 0, tierNow(c)); // hạng không bao giờ tụt, kể cả khi nước thêm thẻ mới
-const tlCoins = () => { try { return Math.max(0, Math.floor(+localStorage.getItem('tealab:coins') || 0)); } catch { return 0; } }; // xu từ game TeaLab (sao cột mốc + lợi nhuận, có trần mỗi ngày)
+const tlCoins = () => { try { return Math.max(0, Math.floor(+localStorage.getItem('tealab:coins') || 0)); } catch { return 0; } }; // xu từ game TEALAB (sao cột mốc + lợi nhuận, có trần mỗi ngày)
 const scmCoins = () => { try { const o = JSON.parse(localStorage.getItem('scm:v1') || 'null'); return Object.entries((o && o.best) || {}).reduce((n, [c, v]) => n + (({ 1: [0, 200, 500, 1000], 2: [0, 400, 1000, 2000], 3: [0, 800, 2000, 4000] }[+String(c).charAt(1)] || [0])[v] || 0), 0); } catch { return 0; } }; // xu thưởng từ sao của mục SCM
 const rankCoins = () => Object.values(P.rk || {}).reduce((n, k) => n + RANKS.slice(0, k).reduce((m, r) => m + r.coins, 0), 0);
 const rname = r => t(r.vi, r.en);

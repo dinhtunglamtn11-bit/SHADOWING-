@@ -10,10 +10,10 @@ const S = [
   ['5. Đánh dấu thứ đang học', 'Để app chỉ hỏi những gì bạn đã học tới.', 'Ôn tập → Đang học → tick cả khóa, hoặc từng video, bộ bài tập, thư mục thẻ.'],
   ['6. Ôn mỗi ngày', 'Giữ kiến thức lâu.', 'Ôn tập → Ôn (thẻ đến hạn, câu hỏi, sổ lỗi). Xem việc cần làm ở Nhiệm vụ.'],
 ]],
-['🧭 Thanh trên và thanh mục', 'Có 6 mục chính: Passport, Thư viện, Ôn tập, Thế giới, SCM, Nhiệm vụ, còn nút ✈ AVION ở thanh trên, cạnh TeaLab, mở Cảng AVION.', [
+['🧭 Thanh trên và thanh mục', 'Có 6 mục chính: Passport, Thư viện, Ôn tập, Thế giới, SCM, Nhiệm vụ, còn nút ✈ AVION ở thanh trên, cạnh TEALAB, mở Cảng AVION.', [
   ['← Quay lại', 'Lùi một bước bên trong mục đang mở (không nhảy sang mục khác).', ''],
   ['Nút ngôn ngữ', 'Đổi ngôn ngữ đang học.', ''],
-  ['🍵 TeaLab', 'Game quản lý tiệm trà. Cách chơi nằm trong Menu của game.', ''],
+  ['🍵 TEALAB', 'Game quản lý tiệm trà. Cách chơi nằm trong Menu của game.', ''],
   ['🔊 Âm thanh, 🌙 Ngày / đêm, ⚙ Cài đặt', 'Tắt bật tiếng, đổi giao diện, mở cài đặt.', ''],
   ['Đăng nhập', 'Đồng bộ chữ và tiến độ giữa các máy. File video, PDF, ảnh, ghi âm KHÔNG đồng bộ, mỗi máy phải thêm file riêng.', 'Đăng nhập cùng một tài khoản trên máy tính và điện thoại.'],
   ['Lame', 'Nhân vật đứng ở mép màn hình, mặc đồ bạn mua ở Passport. Chạm vào Lame để nghe câu thoại và xem nhào lộn; chạm đúng thú đi cùng hoặc đồ đang cầm thì món đó diễn riêng.', 'Chỉnh ở Cài đặt → Nhân vật Lame.'],
@@ -149,7 +149,7 @@ const S = [
   ['🍅 Pomodoro', 'Trong Hồ sơ. Chọn nền và 15, 25, 45 hoặc 60 phút rồi bấm Bắt đầu: app chuyển sang toàn màn hình, cảnh lớn dần qua 5 chặng, mỗi nền một kiểu đồng hồ riêng. Hết giờ thì hộp nhạc kêu và được xu: phiên càng dài càng nhiều xu (15 phút 38, 25 phút 71, 45 phút 158, 60 phút 240). Mỗi phiên đã xong trong ngày cộng thêm 10% cho phiên sau, tối đa +50%. Đang đếm thỉnh thoảng có vật hiếm hiện ra trong cảnh (N, R, SR; mỗi nền 6–7 vật), chạm kịp thì được xu (N 10, R 30, SR 100) và ghi vào Sổ vật hiếm.', 'Chạm vào cảnh để xem hoạt cảnh. ⏸ tạm dừng; ✕ bấm hai lần để thoát. 3 nền có sẵn, 17 nền khác mua ở Cửa hàng trang trí → Nền Pomodoro.'],
   ['Mục tiêu thời gian', 'Số phút muốn học mỗi ngày.', 'Cài đặt → Học tập.'],
 ]],
-['✈ Cảng AVION', 'Game dựng lại một sân bay bỏ hoang bằng chính việc học của bạn. Mở bằng nút ✈ AVION ở thanh trên, cạnh TeaLab (điện thoại chỉ hiện máy bay). Bản này có chương 1 và chương 2 đầy đủ: truyện, câu đố, chuyện nhỏ. Chương 2 mở sau khi khai trương cảng. Chữ truyện chỉ có tiếng Việt.', [
+['✈ Cảng AVION', 'Game dựng lại một sân bay bỏ hoang bằng chính việc học của bạn. Mở bằng nút ✈ AVION ở thanh trên, cạnh TEALAB (điện thoại chỉ hiện máy bay). Bản này có chương 1 và chương 2 đầy đủ: truyện, câu đố, chuyện nhỏ. Chương 2 mở sau khi khai trương cảng. Chữ truyện chỉ có tiếng Việt.', [
   ['Gạch', 'Vật liệu để xây, tính từ việc học thật: ôn 1 thẻ = 1, viết 1 chữ = 1, nói hoặc chép 1 câu = 2, đọc xong một bài Thế giới hoặc một chương truyện = 10, nộp bài kiểm tra đạt 80% = 20. Mỗi ngày tối đa 200.', 'Mở cảng lần đầu được quà khai trương tối đa 300 Gạch tính từ lịch sử học.'],
   ['Xây công trình', 'Đường băng, Nhà ga, Kho cũ, Đèn đường băng; mỗi cái 6 công trình nhỏ, bạn tự chọn xây cái nào trước. Công trình lớn sau mở khi cái trước xong đủ 6.', 'Chạm công trình trên hình hoặc ở thanh dưới, rồi bấm nút ⛏.'],
   ['Chức năng', 'Mở khi xây xong công trình nhỏ đầu tiên. Đường băng: chuyến hàng đêm (đồ trang trí) nếu hôm trước có học. Nhà ga: bảng việc hôm nay. Kho cũ: tìm lại từ hay quên (thẻ khó). Đèn: mỗi ngày trong chuỗi thắp một đèn.', ''],
@@ -183,7 +183,7 @@ const S = [
   ['Giao diện, cỡ chữ, ngôn ngữ app', 'Chủ đề, màu, phông, phóng to, tiếng Việt / English / 中文.', ''],
   ['Học tập', 'Thứ tự sắp xếp, mục tiêu ngày, số thẻ mới, thuật toán ôn, mức nhớ.', 'Mức nhớ cao hơn thì ôn dày hơn.'],
   ['Âm thanh và nhạc, Giọng đọc, Phím tắt', 'Nhạc nền riêng của bạn, chọn giọng máy, đổi phím.', ''],
-  ['🎚 Âm lượng từng mục', 'Mỗi loại tiếng một thanh trượt riêng: nút bấm, đúng / sai, hiệu ứng và đóng dấu, tiếng JETLAG, Pomodoro, màn chờ sân bay. Mỗi danh sách nhạc (nhạc nền, Thế giới, Story, TeaLab, JETLAG, Combo, mốc chuỗi, dấu) cũng có thanh Âm lượng riêng.', 'Cài đặt → Âm thanh & nhạc. Mức riêng nhân với âm lượng chung: 100% là bằng âm lượng chung, 0% là im mục đó. Bấm ▶ để nghe thử. Các mức được đồng bộ giữa các máy; nút loa trên cùng vẫn tắt tất cả.'],
+  ['🎚 Âm lượng từng mục', 'Mỗi loại tiếng một thanh trượt riêng: nút bấm, đúng / sai, hiệu ứng và đóng dấu, tiếng JETLAG, Pomodoro, màn chờ sân bay. Mỗi danh sách nhạc (nhạc nền, Thế giới, Story, TEALAB, JETLAG, Combo, mốc chuỗi, dấu) cũng có thanh Âm lượng riêng.', 'Cài đặt → Âm thanh & nhạc. Mức riêng nhân với âm lượng chung: 100% là bằng âm lượng chung, 0% là im mục đó. Bấm ▶ để nghe thử. Các mức được đồng bộ giữa các máy; nút loa trên cùng vẫn tắt tất cả.'],
   ['✈️ Nhạc JETLAG', 'Danh sách nhạc riêng phát khi bạn mở JETLAG (nút đồng hồ ở thanh đầu trang); rời game thì về nhạc nền.', 'Cài đặt → Âm thanh & nhạc → ✈️ Nhạc JETLAG: Bật / Tắt, ＋ Thêm nhạc và thanh Âm lượng riêng. Danh sách trống hoặc tắt thì game dùng nhạc nền.'],
   ['Dùng offline', 'Tải sẵn từ điển, phông, dữ liệu nét, mô hình AI để dùng khi mất mạng.', ''],
   ['Prompt tổng', 'Chép prompt, dán vào ChatGPT / Claude để nó soạn nội dung đúng cú pháp của app.', ''],

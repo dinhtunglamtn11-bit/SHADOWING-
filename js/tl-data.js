@@ -1,4 +1,4 @@
-// TeaLab (Tiệm Trà của Lame): dữ liệu nội dung. Không có luật chơi ở đây (xem tl-engine.js).
+// TEALAB (Tiệm Trà của Lame): dữ liệu nội dung. Không có luật chơi ở đây (xem tl-engine.js).
 // Nguồn: đặc tả “Tiệm Trà của Lame” v2.0 + tea_sim2.py (giai đoạn 1). Tiền: đồng (số nguyên); hiển thị theo nghìn đồng (k).
 export const K = 1000;
 export const SESS_MIN = 240, SLOT_MIN = 30;
