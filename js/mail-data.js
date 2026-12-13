@@ -117,7 +117,7 @@ Nội dung:
 ...
 ===HẾT===`;
 
-export const NEWS_PROMPT = `Bạn là biên tập viên dàn trang "Bản tin" trong app của tôi. Tôi sẽ dán nội dung (hoặc đưa chủ đề) ở cuối.
+export const newsPrompt = (date = '[năm-tháng-ngày]', edition = 'sáng') => `Bạn là biên tập viên dàn trang "Bản tin" trong app của tôi. Tôi sẽ dán nội dung (hoặc đưa chủ đề) ở cuối.
 
 YÊU CẦU
 - Mỗi lần chỉ soạn MỘT tờ báo: đúng một khối ===BÁO=== ... ===HẾT===.
@@ -132,20 +132,34 @@ YÊU CẦU
 - Tên chuyên mục luôn viết bằng tiếng Việt, đúng như trên, kể cả khi bài viết bằng ngôn ngữ khác. Ghi sai tên thì thành "khác".
 - Nếu một mục hợp với nhiều chuyên mục, ưu tiên chuyên mục chưa dùng trong tờ này để tranh đỡ lặp.
 - Chỉ dùng thông tin tôi đưa. Không bịa số liệu, tên người, trích dẫn. Chỗ nào không rõ thì bỏ.
-- Một tờ nên có 3 đến 6 mục; đoạn đầu của mục đầu tiên nên dài ít nhất hai câu.
+- Một tờ nên có 3 đến 6 mục.
+- Đây là báo ${edition}, phát hành ngày ${date}. Giữ nguyên hai dòng “Ngày:” và “Buổi:” như mẫu bên dưới.
+- Nội dung phải đủ chi tiết, KHÔNG được quá ngắn: mỗi mục 3 đến 5 đoạn, ít nhất khoảng 150 từ (tiếng Trung: ít nhất 200 chữ), nêu rõ bối cảnh, diễn biến, số liệu, nguyên nhân và hệ quả nếu nguồn có. Không bịa thêm để kéo dài.
+
+CÂU HỎI (bắt buộc, đặt ở cuối MỖI mục)
+- Mỗi mục có 3 đến 4 câu True / False / Not Given.
+- Câu hỏi phải bắt người đọc SUY LUẬN LOGIC và PHÂN TÍCH: nối các ý ở nhiều đoạn, so sánh, rút ra hệ quả, nhận ra khái quát quá mức hay lẫn lộn nguyên nhân với tương quan. Không chỉ dò lại đúng chữ trong bài.
+- TRUE: suy ra chắc chắn được từ bài. FALSE: trái với bài. NOT GIVEN: bài không đủ cơ sở để kết luận đúng hay sai. Trộn đều ba loại, không theo thứ tự đoán được.
+- Mỗi câu một dòng, đúng mẫu: ? câu khẳng định | TRUE hoặc FALSE hoặc NOT GIVEN | giải thích ngắn vì sao, dựa vào chỗ nào trong bài
+- Trong câu và phần giải thích không dùng dấu |.
 - Ngôn ngữ bài viết: [ví dụ: tiếng Việt, hoặc tiếng Trung kèm một đoạn tóm tắt tiếng Việt cuối mỗi mục]
 
 CHỈ TRẢ VỀ đúng cú pháp sau, không thêm lời nào khác:
 
 ===BÁO===
 Tên báo: Nhật Báo Lame
-Ngày: [năm-tháng-ngày, ví dụ 2026-12-01]
+Ngày: ${date}
+Buổi: ${edition}
 ##[kinh tế] Tiêu đề mục thứ nhất
 Đoạn thứ nhất.
 
 Đoạn thứ hai.
+? Câu khẳng định thứ nhất | TRUE | Giải thích.
+? Câu khẳng định thứ hai | FALSE | Giải thích.
+? Câu khẳng định thứ ba | NOT GIVEN | Giải thích.
 ##[khoa học] Tiêu đề mục thứ hai
 Đoạn...
+? Câu khẳng định | TRUE | Giải thích.
 ===HẾT===
 
 NỘI DUNG / CHỦ ĐỀ CỦA TÔI:

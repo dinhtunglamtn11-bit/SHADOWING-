@@ -2601,3 +2601,54 @@ dialog.am-dlg[open] { display: block; }
 :root:not([data-theme=night]) .jl-count.bad { color: #b3261e; }
 .wk-head .qg-n { color: inherit; opacity: .8; }
 :root[data-theme=night] .row > .btn.on { color: #1b1430; text-shadow: none; }
+/* câu True / False / Not Given dưới mỗi mục báo */
+.np-quiz { clear:both; margin-top:10px; border-top:3px double currentColor; padding-top:6px; }
+.np-qh { font-weight:700; text-transform:uppercase; letter-spacing:.08em; font-size:12px; margin-bottom:4px; }
+.np-q { border-bottom:1px dotted currentColor; }
+.np-q .np-qs { display:flex; gap:8px; width:100%; align-items:baseline; text-align:left; background:none; border:0; color:inherit; font:inherit; padding:8px 0; cursor:pointer; box-shadow:none; }
+.np-qs i { font-style:normal; font-weight:700; }
+.np-qs span { flex:1; }
+.np-qs b { font-size:11px; border:2px solid currentColor; padding:0 5px; white-space:nowrap; }
+.np-qo { display:flex; flex-wrap:wrap; gap:6px; padding:0 0 8px; }
+.np-qo[hidden] { display:none; }
+.np-qo .np-o { background:none; border:2px solid currentColor; color:inherit; font:inherit; font-size:13px; font-weight:700; padding:6px 12px; cursor:pointer; box-shadow:none; }
+.np-qo .np-o.on { background:#2b2118; color:#fdf6e3; border-color:#2b2118; }
+.np-qo .np-o:disabled { cursor:default; opacity:.55; }
+.np-qo .np-o.on:disabled, .np-qo .np-o.key:disabled { opacity:1; }
+.np-qo .np-o.key { background:#2e7d46; border-color:#2e7d46; color:#fff; }
+.np-q.bad .np-o.on:not(.key) { background:#b3382e; border-color:#b3382e; color:#fff; }
+.np-why { width:100%; margin:4px 0 0; font-size:13px; }
+.np-q.ok .np-qs i { color:#2e7d46; }
+.np-q.bad .np-qs i { color:#b3382e; }
+.np-foot { text-align:center; margin:14px 0; }
+
+/* báo sáng: mặt trời, giấy ấm; báo tối: trăng sao, giấy xanh đêm nhạt */
+.np.np-sang { --np-paper:#f8edcb; --np-ink:#5a3a10;
+  --np-mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%23a8620f' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='20' cy='20' r='8' fill='%23e8a82c'/%3E%3Cpath d='M20 3v5M20 32v5M3 20h5M32 20h5M8 8l4 4M28 28l4 4M8 32l4-4M28 12l4-4'/%3E%3C/svg%3E");
+  --np-band:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='12' fill='none' stroke='%23a8620f' stroke-width='1.4'%3E%3Cpath d='M7 11a7 7 0 0 1 14 0M14 1v2M4 4l2 2M24 4l-2 2M0 11h28'/%3E%3C/svg%3E"); }
+.np.np-toi { --np-paper:#f4f7fc; --np-ink:#111522;
+  --np-mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='%232c3566'%3E%3Cpath d='M22 7a14 14 0 1 0 11 21A12 12 0 0 1 22 7z'/%3E%3Cpath d='M31 7l1.4 3.6L36 12l-3.6 1.4L31 17l-1.4-3.6L26 12l3.6-1.4z'/%3E%3C/svg%3E");
+  --np-band:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='12' fill='%232c3566'%3E%3Cpath d='M9 1l1.3 3.7L14 6l-3.7 1.3L9 11 7.7 7.3 4 6l3.7-1.3z'/%3E%3Ccircle cx='27' cy='6' r='1.3'/%3E%3C/svg%3E"); }
+.np.np-sang, .np.np-toi { background-color:var(--np-paper); color:var(--np-ink); border-color:var(--np-ink); }
+.np.np-sang .np-top, .np.np-toi .np-top { background:var(--np-paper); }
+.np.np-sang h1, .np.np-toi h1 { color:var(--np-ink); padding:0 46px 16px; background:var(--np-mark) left 0 top 40% / 36px no-repeat, var(--np-mark) right 0 top 40% / 36px no-repeat, var(--np-band) center bottom repeat-x; }
+.np.np-sang .np-rule, .np.np-toi .np-rule, .np.np-sang .np-sec.lead, .np.np-toi .np-sec.lead, .np.np-sang .np-art, .np.np-toi .np-art { border-color:var(--np-ink); }
+.np.np-sang h3, .np.np-toi h3, .np.np-sang .np-cat, .np.np-toi .np-cat { color:var(--np-ink); border-color:var(--np-ink); }
+.np.np-toi .np-cat .pxe { background:var(--np-paper); }
+.np.np-toi .np-art { filter:none; }
+.np.np-toi .np-o.on:not(.key):not(:disabled) { background:var(--np-ink); border-color:var(--np-ink); color:var(--np-paper); }
+button.np-card.np-sang, button.np-card.np-sang:hover { background:#f8edcb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%23a8620f' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='20' cy='20' r='8' fill='%23e8a82c'/%3E%3Cpath d='M20 3v5M20 32v5M3 20h5M32 20h5M8 8l4 4M28 28l4 4M8 32l4-4M28 12l4-4'/%3E%3C/svg%3E") right 8px bottom 8px / 26px no-repeat; color:#5a3a10; border-color:#5a3a10; }
+button.np-card.np-toi, button.np-card.np-toi:hover { background:#f4f7fc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M22 7a14 14 0 1 0 11 21A12 12 0 0 1 22 7z' fill='%232c3566'/%3E%3C/svg%3E") right 8px bottom 8px / 26px no-repeat; color:#111522; border-color:#111522; }
+
+/* ấn bản cuối tuần thứ Bảy, Chủ Nhật: khung đôi, dây cờ, dải tên số đặc biệt (màu theo số sáng / tối) */
+.np.np-wk { border:9px double var(--np-ink, #2a231a); }
+.np-wkend { display:flex; justify-content:center; margin:2px 0 0; padding-top:18px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='16'%3E%3Cpath d='M0 1q24 5 48 0' fill='none' stroke='%23806040' stroke-width='1.2'/%3E%3Cpath d='M3 2l12 1-6 11z' fill='%23c4573f'/%3E%3Cpath d='M19 3.500h11L24 15z' fill='%23d99a2b'/%3E%3Cpath d='M34 3l12-1-6 11z' fill='%233f7f8c'/%3E%3C/svg%3E") center top repeat-x; }
+.np-wkend span { padding:2px 18px; border-top:2px solid; border-bottom:2px solid; font-size:13px; font-weight:700; letter-spacing:4px; text-transform:uppercase; box-shadow:0 -5px 0 -3px currentColor, 0 5px 0 -3px currentColor; }
+button.np-card.np-wk { border:6px double currentColor; }
+.np-card.np-wk::before { content:'Ấn bản'; justify-self:start; font-size:11px; font-weight:700; letter-spacing:2px; text-transform:uppercase; border-top:1px solid; border-bottom:1px solid; }
+
+/* Chủ nhật: vòng hoa lá thay dây cờ, khung liền + viền chấm bên trong, tên số bo tròn */
+.np.np-wk.np-cn { border:5px solid var(--np-ink, #2a231a); border-radius:18px; outline:3px dotted var(--np-ink, #2a231a); outline-offset:-12px; padding-left:20px; padding-right:20px; }
+.np.np-cn .np-wkend { padding-top:24px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='22'%3E%3Cpath d='M0 11q16-10 32 0t32 0' fill='none' stroke='%234f7d4a' stroke-width='1.6'/%3E%3Cpath d='M9 7q2-7 9-6-1 7-9 6zM41 15q2 7 9 6-1-7-9-6z' fill='%236f9e5c'/%3E%3Cg fill='%23d9687f'%3E%3Ccircle cx='32' cy='7' r='3'/%3E%3Ccircle cx='32' cy='15' r='3'/%3E%3Ccircle cx='28' cy='11' r='3'/%3E%3Ccircle cx='36' cy='11' r='3'/%3E%3C/g%3E%3Ccircle cx='32' cy='11' r='2.4' fill='%23f2c14e'/%3E%3C/svg%3E") center top repeat-x; }
+.np.np-cn .np-wkend span { border:2px solid; border-radius:20px; box-shadow:none; }
+button.np-card.np-wk.np-cn { border:3px solid; border-radius:14px; outline:2px dotted currentColor; outline-offset:-8px; }

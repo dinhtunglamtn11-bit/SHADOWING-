@@ -29,7 +29,7 @@ export function pending(now = Date.now()) {
   const today = vnDate(), out = {};
   const l = mail.inbox().find(x => !x.openedAt && x.date === today);
   if (l && now - ((l.qid && store.get('mail', l.qid)?.created) || 0) >= MIN_AGE) out.letter = l.id;
-  const n = mail.newsList().find(x => !x.readAt && vnDate(x.created) === today && now - x.created >= MIN_AGE);
+  const n = mail.newsList().find(x => !x.readAt && x.date === today && now - x.created >= MIN_AGE);
   if (n) out.news = n.id;
   const w = recap.due(); if (w) out.recap = w;
   return out;

@@ -135,14 +135,15 @@ function mergeTea(a, b) { // đã mua và bí mật: lấy hợp; cách bày: b�
   const newer = (b.t || 0) > (a.t || 0) ? b : a;
   return { own: { ...b.own, ...a.own }, found: { ...b.found, ...a.found }, on: { ...(newer.on || {}) }, hidden: !!newer.hidden, t: newer.t || 0 };
 }
-// thưởng chuỗi ngày học: mỗi ngày học liên tiếp trước đó +10% xu của ngày, tối đa +50%
+// thưởng chuỗi ngày (mỗi ngày liên tiếp +10%, tối đa +50%) đã bỏ từ ngày STREAK_OFF vì làm lạm phát xu; ngày trước đó vẫn tính như cũ để không ai bị mất xu đã nhận
+const STREAK_OFF = '2026-12-14';
 const studied = d => !!d && (d.sec || 0) >= 60;
 const restCache = new WeakMap(); // ngày đã dùng vé nghỉ (freeze.js), tính một lần cho mỗi bảng số liệu
 const restDays = m => { let s = restCache.get(m); if (!s) restCache.set(m, s = freeze.calc(m, (prefs.goalMin || 15) * 60, vnDate()).frozen); return s; };
 const kept = (m, d) => studied(m.get(d)) || freeze.reached(m.get(d), (prefs.goalMin || 15) * 60); // ngày chỉ làm bài tập cũng được tính
 function streakDays(m, date) { let n = 0; for (let d = addDays(date, -1); n < 5; d = addDays(d, -1)) { if (kept(m, d)) n++; else if (!restDays(m).has(d)) break; } return n; }
 const streakPct = (m, date) => 10 * streakDays(m, date);
-const streakBonus = (m, date, base) => (kept(m, date) ? Math.floor(base * streakPct(m, date) / 100) : 0);
+const streakBonus = (m, date, base) => (date < STREAK_OFF && kept(m, date) ? Math.floor(base * streakPct(m, date) / 100) : 0);
 // giảm giá: thẻ cuối còn lại của một mục nhỏ được giảm một nửa
 function curPrice(it) {
   const base = priceOf(it), sub = K ? K.items.filter(i => i.cc === it.cc && i.sub === it.sub) : [];
@@ -196,7 +197,8 @@ export function dayCoins(date) {
 }
 function todayParts() {
   const m = tracker.byDate(), d = m.get(vnDate()) || A.blankDay(vnDate()), parts = dayParts(vnDate(), d), base = parts.reduce((n, [, v]) => n + v, 0);
-  return [...parts, ['Thưởng chuỗi ngày', streakBonus(m, vnDate(), base)], ['Thói quen', habitCoins(vnDate())], ['Nhiệm vụ thêm', bonus.coinsOn(vnDate())]];
+  const streak = streakBonus(m, vnDate(), base);
+  return [...parts, ...(streak ? [['Thưởng chuỗi ngày', streak]] : []), ['Thói quen', habitCoins(vnDate())], ['Nhiệm vụ thêm', bonus.coinsOn(vnDate())]];
 }
 
 // ---------- thói quen hằng ngày (daily habit): tự thêm, tự đặt xu thưởng, tick mỗi ngày ----------
@@ -510,7 +512,7 @@ function draw() {
   const all = stat(mine()), openHow = $('#ppHowBox', root) && !$('#ppHowBox', root).hidden;
   const h = [];
   ap.keep();
-  h.push(`<div class="pp-top"><div class="pp-coins">🪙 <b>${bal}</b></div><div class="pp-coins pp-ap" title="AVION Points">${ap.icon()} <b>${ap.balance()}</b> AP</div>${titleChip()}${streakPct(tracker.byDate(), vnDate()) ? `<span class="pp-new">🔥 ${t('Chuỗi', 'Streak')} +${streakPct(tracker.byDate(), vnDate())}%</span>` : ''}${fresh > 0 && P.last ? `<span class="pp-new">+${fresh} 🪙</span>` : ''}
+  h.push(`<div class="pp-top"><div class="pp-coins">🪙 <b>${bal}</b></div><div class="pp-coins pp-ap" title="AVION Points">${ap.icon()} <b>${ap.balance()}</b> AP</div>${titleChip()}${fresh > 0 && P.last ? `<span class="pp-new">+${fresh} 🪙</span>` : ''}
     <span class="grow"></span><button class="btn" id="ppHow">❓ ${t('Cách kiếm xu', 'How to earn coins')}</button></div>`);
   const apDay = tracker.byDate().get(vnDate()), apToday = ap.dayAp(apDay);
   const apHow = `<div class="pp-aphow">${ap.icon()} <b>${t(`AVION Points hôm nay: ${apToday}/${ap.CAP}`, `AVION Points today: ${apToday}/${ap.CAP}`)}</b>${ap.parts(apDay).map(p => `<div class="ppr"><span>${esc(t(...p.label))}</span><b>${p.got}/${p.max}</b></div>`).join('')}<div class="dim">${t('Làm đủ ba loại việc trong ngày thêm 3 AP. Rương ngày và một số lá thư có thêm AP (ngoài mức 35). AP dùng để mở nước: nước đầu miễn phí, rồi 60, 100, 150, từ nước thứ năm là 200.', 'Doing three kinds of work in a day adds 3 AP. The daily chest and some letters give extra AP (outside the 35 limit). AP opens countries: the first is free, then 60, 100, 150, and 200 from the fifth.')}</div></div>`;
@@ -848,6 +850,7 @@ export function init() {
   bus.on('store', c => { if (c === 'days' || c === '*') ttSoon(2500); });
   ttSoon(5000);
   bus.on('pomocoins', n => { n = Math.max(0, Math.min(1000, Math.round(+n || 0))); if (!n) return; P.extra = (P.extra || 0) + n; save(); sfx.play('reward'); if (active && K) draw(); }); // xong một phiên Pomodoro
+  bus.on('newscoins', n => { n = Math.max(0, Math.min(50, Math.round(+n || 0))); if (!n) return; P.extra = (P.extra || 0) + n; save(); if (active && K) draw(); }); // đúng hết một tờ Bản tin (trần 100 xu/ngày, tính ở mail.js)
   bus.on('jlcoins', n => { n = Math.max(0, Math.min(60, Math.round(+n || 0))); if (!n) return; P.extra = (P.extra || 0) + n; save(); if (active && K) draw(); }); // xu từ game JETLAG (trần 60 xu/ngày)
   bus.on('worldpass', () => { P.extra = (P.extra || 0) + 10; save(); toast(t('📖 Bài đọc đạt từ 80% lần đầu: +10 🪙', '📖 First 80%+ on an article: +10 🪙'), 3000); if (active && K) draw(); });
   bus.on('show', v => { active = v === 'passport'; if (active) open(); if (v === 'review') renderContinue(); });

@@ -1,10 +1,10 @@
 // Hộp thư ở mục Nhiệm vụ: “Thư” (mỗi ngày một lá, thư hẹn giờ tự viết cho mình, lưu và đánh dấu yêu thích),
 // “Bản tin” (bài bạn nhập, đọc như một tờ báo) và “Nhập bài” (dán theo cú pháp, có prompt mẫu).
 // Dữ liệu đồng bộ ở collection 'mail': kind 'letter' (đã phát), 'queue' (chờ phát), 'self' (hẹn giờ), 'news'.
-import { esc, uid, vnDate, addDays, toast } from './util.js';
+import { esc, uid, vnDate, addDays, toast, bus } from './util.js';
 import * as store from './store.js';
 import * as sfx from './sfx.js';
-import { STARTERS, CATS, LETTER_TYPES, LETTER_PROMPT, NEWS_PROMPT } from './mail-data.js';
+import { STARTERS, CATS, LETTER_TYPES, LETTER_PROMPT, newsPrompt } from './mail-data.js';
 import { drawArt, catIcon } from './mail-art.js';
 import { ask } from './ask.js';
 import * as ap from './ap.js';
@@ -32,7 +32,43 @@ export const inbox = () => {
 export const unread = () => inbox().filter(x => !x.openedAt).length;
 const queued = () => { const held = new Set(all().filter(x => x.qid).map(x => x.qid)); return all().filter(x => x.kind === 'queue' && !x.usedOn && !held.has(x.id)); };
 const waiting = () => all().filter(x => x.kind === 'self' && x.deliverOn > vnDate()).length;
-export const newsList = () => all().filter(x => x.kind === 'news').sort((a, b) => b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0));
+// báo nhập hôm nay thì từ ngày mai mới đọc được; cùng một ngày: báo sáng đứng trước báo tối
+const edRank = x => (x.edition === 'sáng' ? 0 : x.edition === 'tối' ? 1 : 2);
+export const weekendName = date => ['Chủ Nhật', '', '', '', '', '', 'Thứ Bảy'][new Date(date + 'T00:00:00Z').getUTCDay()] || '';
+// báo sáng: mặt trời, giấy ấm; báo tối: trăng sao, giấy xanh; thứ Bảy, Chủ Nhật thêm họa tiết ấn bản cuối tuần
+const edClass = x => (x.edition === 'sáng' ? ' np-sang' : x.edition === 'tối' ? ' np-toi' : '') + (weekendName(x.date) ? ' np-wk' : '') + (weekendName(x.date) === 'Chủ Nhật' ? ' np-cn' : '');
+const newsAll = () => all().filter(x => x.kind === 'news');
+export const newsList = () => newsAll().filter(x => x.date <= vnDate()).sort((a, b) => b.date.localeCompare(a.date) || edRank(a) - edRank(b) || (b.created || 0) - (a.created || 0));
+const newsWaiting = () => newsAll().filter(x => x.date > vnDate()).length;
+// ngày phát hành sớm nhất là ngày mai; chưa ghi buổi thì xếp sáng trước, tối sau
+export function schedule(list, have, today = vnDate()) {
+  const next = addDays(today, 1), taken = have.map(x => `${x.date}|${x.edition || ''}`);
+  return list.map(x => {
+    const date = x.date > next ? x.date : next, edition = x.edition || (taken.includes(`${date}|sáng`) ? 'tối' : 'sáng');
+    taken.push(`${date}|${edition}`);
+    return { ...x, date, edition };
+  });
+}
+export const PAY = 50, PAY_DAY = 100, MIN_QS = 3; // đúng hết một tờ (ít nhất 3 câu): 50 xu, mỗi ngày tối đa 100
+export const questionsOf = x => (x.sections || []).flatMap(s => s.qs || []);
+// ans: 'T' | 'F' | 'N' theo thứ tự câu; paidToday: xu báo đã nhận hôm nay
+export function gradeNews(qs, ans, paidToday = 0) {
+  const right = qs.filter((q, i) => ans[i] === q.a).length, all = qs.length > 0 && right === qs.length;
+  return { right, total: qs.length, coins: all && qs.length >= MIN_QS && paidToday + PAY <= PAY_DAY ? PAY : 0 };
+}
+const ANS = { t: 'T', true: 'T', 'đúng': 'T', f: 'F', false: 'F', sai: 'F', n: 'N', ng: 'N', 'not given': 'N', notgiven: 'N', 'không có': 'N', 'không đề cập': 'N' };
+export const ANS_NAME = { T: 'TRUE', F: 'FALSE', N: 'NOT GIVEN' };
+// dòng “? câu khẳng định | TRUE | giải thích” là câu hỏi; dòng viết sai đáp án thì giữ nguyên trong bài để còn nhìn thấy
+export function splitQuestions(text) {
+  const qs = [], rest = [];
+  for (const line of String(text).split('\n')) {
+    const m = line.match(/^\s*[?？]\s*(?:\d+\s*[.)]\s*)?([^|｜]+)[|｜]\s*([^|｜]+?)\s*(?:[|｜]\s*(.*))?$/);
+    const a = m && ANS[m[2].trim().toLowerCase().replace(/^[*_\s]+|[*_.\s]+$/g, '').replace(/\s+/g, ' ')];
+    if (a) qs.push({ s: m[1].trim(), a, why: (m[3] || '').trim() });
+    else if (!/^\s*(\?{3}|câu hỏi\s*:?)\s*$/i.test(line)) rest.push(line);
+  }
+  return { qs, text: rest.join('\n').trim() };
+}
 
 // mỗi ngày phát đúng một lá (mã theo ngày nên nhiều máy không phát trùng). Nghỉ vài ngày không dồn thư.
 export function deliver() {
@@ -75,16 +111,22 @@ export function parseNews(text) {
     const sections = parts.map(p => {
       const [line, ...rest] = p.split('\n'), m = line.match(/^\[([^\]]*)\]\s*(.*)$/);
       const cat = m ? m[1].trim().toLowerCase() : 'khác';
-      return { cat: CATS[cat] ? cat : 'khác', title: (m ? m[2] : line).trim(), text: rest.join('\n').trim() };
+      const body = splitQuestions(rest.join('\n'));
+      return { cat: CATS[cat] ? cat : 'khác', title: (m ? m[2] : line).trim(), text: body.text, ...(body.qs.length ? { qs: body.qs } : {}) };
     }).filter(s => s.title || s.text);
+    const ed = field('Buổi').toLowerCase(), edition = /sáng|morning/.test(ed) ? 'sáng' : /tối|evening|night/.test(ed) ? 'tối' : '';
     const d = field('Ngày'), iso = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.test(d) ? d.replace(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/, (_, a, m, y) => `${y}-${m.padStart(2, '0')}-${a.padStart(2, '0')}`) : vnDate();
     const real = !isNaN(Date.parse(iso + 'T00:00:00Z')) && new Date(iso + 'T00:00:00Z').toISOString().startsWith(iso);
-    return sections.length ? { name: field('Tên báo') || 'Nhật Báo Lame', date: real ? iso : vnDate(), sections } : null;
+    return sections.length ? { name: field('Tên báo') || 'Nhật Báo Lame', date: real ? iso : vnDate(), ...(edition ? { edition } : {}), sections } : null;
   }).filter(Boolean);
 }
 
-// mỗi lần thêm là đúng một tờ báo mới: dán nhiều khối thì gộp các mục vào một tờ
-export const oneNews = list => (list.length ? [{ ...list[0], sections: list.flatMap(x => x.sections) }] : []);
+// dán nhiều khối cùng ngày cùng buổi thì gộp các mục vào một tờ; khác buổi thì là hai tờ
+export function oneNews(list) {
+  const by = new Map();
+  for (const x of list) { const k = `${x.date}|${x.edition || ''}`, o = by.get(k); if (o) o.sections = [...o.sections, ...x.sections]; else by.set(k, { ...x }); }
+  return [...by.values()];
+}
 
 // ---------- hình ----------
 // hộp thư pixel: có thư mới thì cờ đỏ dựng lên
@@ -169,22 +211,59 @@ export function openNews(id) {
   if (!x.readAt) store.put('mail', id, { readAt: Date.now() });
   const seen = {}, arts = x.sections.map(s => { const a = CATS[s.cat].art, n = (seen[s.cat] = (seen[s.cat] ?? -1) + 1); return a[(hash(id + s.cat) + n) % a.length]; });
   const d = dialog('paper');
+  const qs = questionsOf(x), KEY = 'news:ans:' + id;
+  let ans = x.done ? [...(x.ans || [])] : []; const open = new Set();
+  if (!x.done) try { ans = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { /* bỏ qua */ }
+  let at = 0;
+  const qHtml = (q, k) => {
+    const done = !!store.get('mail', id).done, pick = ans[k], ok = pick === q.a, show = open.has(k);
+    return `<div class="np-q${done ? (ok ? ' ok' : ' bad') : ''}${show ? ' open' : ''}" data-qbox="${k}">
+      <button type="button" class="np-qs" data-q="${k}" aria-expanded="${show}"><i>${k + 1}</i><span class="gt">${esc(q.s)}</span>${pick ? `<b class="gt">${ANS_NAME[pick]}</b>` : ''}</button>
+      <div class="np-qo" ${show ? '' : 'hidden'}>${Object.entries(ANS_NAME).map(([v, n]) => `<button type="button" class="np-o${pick === v ? ' on' : ''}${done && q.a === v ? ' key' : ''}" data-a="${v}" data-k="${k}" ${done ? 'disabled' : ''}><span class="gt">${n}</span></button>`).join('')}
+        ${done ? `<p class="np-why"><span>${ok ? '✓ Đúng' : `✗ Đáp án: ${ANS_NAME[q.a]}`}</span>${q.why ? ` · <span class="gt">${esc(q.why)}</span>` : ''}</p>` : ''}</div></div>`;
+  };
+  const secQs = s => (s.qs?.length ? `<div class="np-quiz"><div class="np-qh gt">True · False · Not Given</div>${s.qs.map(q => qHtml(q, at++)).join('')}</div>` : '');
+  const footHtml = () => {
+    const y = store.get('mail', id);
+    if (!qs.length) return '';
+    if (!y.done) return '<button type="button" class="btn primary" data-done>✔ Đọc xong</button>';
+    return `<p class="np-score"><b>Đúng ${y.right}/${qs.length} câu</b>${y.coins ? ` · +${y.coins} 🪙` : y.right === qs.length ? (qs.length < MIN_QS ? ` · tờ dưới ${MIN_QS} câu không tính xu` : ' · hôm nay đã nhận đủ xu báo') : ' · đúng hết cả tờ mới được xu'}</p>`;
+  };
   const sec = (s, i) => `<section class="np-sec${i === 0 ? ' lead' : ''}">
       <div class="np-cat">${catIcon(s.cat)}<span class="gt">${s.cat}</span></div>
       <h3 class="gt">${esc(s.title)}</h3>
       <canvas class="np-art" width="96" height="56" data-art="${arts[i]}" aria-hidden="true"></canvas>
       <div class="np-text gt">${s.text.split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join('')}</div>
+      ${secQs(s)}
     </section>`;
-  d.innerHTML = `<article class="np">
-      <div class="np-top"><span class="gt">${esc(longDate(x.date))}</span><button type="button" class="btn" data-x aria-label="Đóng">✕</button></div>
+  d.innerHTML = `<article class="np${edClass(x)}">
+      <div class="np-top"><span class="gt">${esc(longDate(x.date))}${x.edition ? ` · Báo ${x.edition}` : ''}</span><button type="button" class="btn" data-x aria-label="Đóng">✕</button></div>
+      ${weekendName(x.date) ? `<div class="np-wkend"><span class="gt">Ấn bản ${weekendName(x.date)}</span></div>` : ''}
       <h1 class="gt">${esc(x.name)}</h1>
       <div class="np-rule"><span class="gt">${dmy(x.date)}</span><span class="np-index">${x.sections.map(s => catIcon(s.cat)).join('')}</span><span>${x.sections.length} mục</span></div>
       <div class="np-cols" style="--cols:${Math.max(1, Math.min(3, x.sections.length - 1))}">${x.sections.map(sec).join('')}</div>
+      <div class="np-foot">${footHtml()}</div>
       <div class="ml-acts"><button type="button" class="btn" data-fav>${x.fav ? '★ Đã thích' : '☆ Yêu thích'}</button><button type="button" class="btn" data-del>🗑 Xóa</button><button type="button" class="btn primary" data-x>Đóng</button></div>
     </article>`;
   d.querySelectorAll('canvas[data-art]').forEach(cv => drawArt(cv, cv.dataset.art));
+  const redrawQ = k => { const box = d.querySelector(`[data-qbox="${k}"]`); box.outerHTML = qHtml(qs[k], k); };
+  const finishRead = () => {
+    if (store.get('mail', id).done) return;
+    const miss = qs.findIndex((q, k) => !ans[k]);
+    if (miss >= 0) { toast(`Còn ${qs.length - qs.filter((q, k) => ans[k]).length} câu chưa chọn`); open.add(miss); redrawQ(miss); d.querySelector(`[data-qbox="${miss}"]`).scrollIntoView({ block: 'center' }); return; }
+    const today = vnDate(), paid = [...newsAll(), ...store.listDeleted('mail')].filter(n => n.coinDay === today).reduce((a, n) => a + (n.coins || 0), 0), g = gradeNews(qs, ans, paid);
+    store.put('mail', id, { done: Date.now(), ans: [...ans], right: g.right, coins: g.coins, ...(g.coins ? { coinDay: today } : {}) });
+    try { localStorage.removeItem(KEY); } catch { /* bỏ qua */ }
+    if (g.coins) { bus.emit('newscoins', g.coins); sfx.fx('chime'); toast(`📰 Đúng hết! +${g.coins} 🪙`, 3500); } else sfx.fx('page');
+    qs.forEach((q, k) => { open.add(k); redrawQ(k); });
+    d.querySelector('.np-foot').innerHTML = footHtml();
+  };
   d.onclick = async e => {
+    const qb = e.target.closest('[data-q]'), ab = e.target.closest('[data-a]');
     if (e.target === d || e.target.closest('[data-x]')) d.close();
+    else if (qb) { const k = +qb.dataset.q; open.has(k) ? open.delete(k) : open.add(k); redrawQ(k); }
+    else if (ab) { const k = +ab.dataset.k; ans[k] = ab.dataset.a; try { localStorage.setItem(KEY, JSON.stringify(ans)); } catch { /* bỏ qua */ } redrawQ(k); sfx.fx('page'); }
+    else if (e.target.closest('[data-done]')) finishRead();
     else if (e.target.closest('[data-fav]')) { const f = !store.get('mail', id).fav; store.put('mail', id, { fav: f }); sfx.fx('chime'); e.target.closest('[data-fav]').textContent = f ? '★ Đã thích' : '☆ Yêu thích'; }
     else if (e.target.closest('[data-del]') && await ask('Chuyển tờ báo này vào Thùng rác?')) { store.del('mail', id); d.close(); }
   };
@@ -222,19 +301,20 @@ function lettersHtml() {
     <div class="ml-list">${list.length ? list.map(row).join('') : `<div class="ml-empty">${favOnly ? 'Chưa có lá nào được đánh dấu yêu thích.' : 'Hộp thư đang trống.'}</div>`}</div>`;
 }
 function newsHtml() {
-  const list = newsList();
-  return list.length ? `<div class="np-grid">${list.map(x => `<button type="button" class="np-card${x.readAt ? '' : ' new'}" data-news="${x.id}">
-      <b class="gt">${esc(x.name)}</b><small class="gt">${dmy(x.date)}</small>
+  const list = newsList(), w = newsWaiting();
+  const note = w ? `<div class="dim ml-note">🗞 ${w} tờ đang in, ngày mai đọc được.</div>` : '';
+  return note + (list.length ? `<div class="np-grid">${list.map(x => `<button type="button" class="np-card${edClass(x)}${x.readAt ? '' : ' new'}" data-news="${x.id}">
+      <b class="gt">${esc(x.name)}</b><small class="gt">${dmy(x.date)}${x.edition ? ` · ${x.edition}` : ''}${x.done ? ` · ✓ ${x.right}/${questionsOf(x).length}` : ''}</small>
       <span class="np-line gt">${esc(x.sections[0].title)}</span>
       <span class="np-icons">${x.sections.slice(0, 6).map(s => catIcon(s.cat)).join('')}${x.fav ? '<b class="gt">★</b>' : ''}</span></button>`).join('')}</div>`
-    : '<div class="ml-empty">Chưa có tờ báo nào. Dán số đầu tiên ở Cài đặt → Nhập bài Mail.</div>';
+    : `<div class="ml-empty">${w ? 'Chưa có tờ nào tới ngày đọc.' : 'Chưa có tờ báo nào. Dán số đầu tiên ở Cài đặt → Nhập bài Mail.'}</div>`);
 }
 function importHtml() {
   const block = (k, title, help, ph) => `<section class="ml-imp"><h4>${title}</h4><div class="dim">${help}</div>
       <textarea data-d="${k}" rows="7" placeholder="${ph}">${esc(draft[k])}</textarea>
-      <div class="row"><button type="button" class="btn" data-prompt="${k}">📤 Chép prompt</button><button type="button" class="btn primary" data-add="${k}">＋ Thêm vào</button></div></section>`;
+      <div class="row">${k === 'news' ? '<button type="button" class="btn" data-prompt="news" data-ed="sáng">📤 Prompt báo sáng</button><button type="button" class="btn" data-prompt="news" data-ed="tối">📤 Prompt báo tối</button>' : `<button type="button" class="btn" data-prompt="${k}">📤 Chép prompt</button>`}<button type="button" class="btn primary" data-add="${k}">＋ Thêm vào</button></div></section>`;
   return block('letters', '✉️ Nhập thư', 'Chép prompt, đưa cho AI, rồi dán kết quả vào đây. Thư vào hàng đợi và được phát mỗi ngày một lá.', '===THƯ===')
-    + block('news', '📰 Nhập bản tin', 'Chép prompt, dán nội dung của bạn vào cuối prompt, đưa cho AI, rồi dán kết quả vào đây.', '===BÁO===')
+    + block('news', '📰 Nhập bản tin', 'Chép prompt của buổi cần làm, dán nội dung vào cuối prompt, đưa cho AI, rồi dán kết quả vào đây. Báo nhập hôm nay thì ngày mai mới đọc được.', '===BÁO===')
     + '<div class="ml-say" role="status"></div>';
 }
 
@@ -266,12 +346,12 @@ export function panel(el, tab) {
       store.put('mail', 'self-' + uid(), { kind: 'self', title: draft.title.trim() || 'Gửi mình của sau này', body: draft.body.trim(), from: 'Bạn', created: Date.now(), deliverOn: on, openedAt: 0, fav: false, deleted: false });
       draft.title = draft.body = ''; writing = false; sfx.fx('toss'); toast(`📮 Thư sẽ tới ngày ${dmy(on)}`, 3500); draw(); return;
     }
-    if (hit('[data-prompt]')) { copy(el, hit('[data-prompt]').dataset.prompt === 'news' ? NEWS_PROMPT : LETTER_PROMPT); return; }
+    if (hit('[data-prompt]')) { copy(el, hit('[data-prompt]').dataset.prompt === 'news' ? newsPrompt(addDays(vnDate(), 1), hit('[data-prompt]').dataset.ed) : LETTER_PROMPT); return; }
     if (hit('[data-add]')) {
-      const k = hit('[data-add]').dataset.add, items = k === 'news' ? oneNews(parseNews(draft.news)) : parseLetters(draft.letters);
+      const k = hit('[data-add]').dataset.add, items = k === 'news' ? schedule(oneNews(parseNews(draft.news)), newsAll()) : parseLetters(draft.letters);
       if (!items.length) { say(el, k === 'news' ? 'Chưa đọc được tờ báo nào: kiểm tra dòng ===BÁO=== và ##[chuyên mục]' : 'Chưa đọc được lá nào: kiểm tra dòng ===THƯ=== và “Nội dung:”', 4500); return; }
       items.forEach((it, i) => store.put('mail', (k === 'news' ? 'news-' : 'q-') + uid() + i, { kind: k === 'news' ? 'news' : 'queue', ...it, created: Date.now() + i, deleted: false, ...(k === 'news' ? { readAt: 0, fav: false } : { usedOn: '' }) }));
-      draft[k] = ''; sfx.fx('page'); draw(); say(el, k === 'news' ? `Đã thêm ${items.length} tờ báo` : `Đã thêm ${items.length} lá vào hàng đợi`);
+      draft[k] = ''; sfx.fx('page'); draw(); say(el, k === 'news' ? `Đã thêm ${items.length} tờ báo (${items.reduce((n, x) => n + questionsOf(x).length, 0)} câu hỏi), đọc được từ ngày ${dmy(items[0].date)}` : `Đã thêm ${items.length} lá vào hàng đợi`);
     }
   };
   draw();
