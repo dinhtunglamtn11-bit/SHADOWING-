@@ -14,6 +14,7 @@ import { loadStrokesFor, createCoach } from './strokes.js';
 import { mountSubmitWriter, boxSize } from './writeset.js';
 import { promptFor } from './prompts.js';
 import { ask, undoable } from './ask.js';
+import { toMarks } from './pyin.js';
 
 const COL = 'hwwords';
 const PASS = 70; // từ đạt từ 70% trở lên
@@ -62,7 +63,7 @@ export function parseWords(text, lang) {
     if (f.length < 2 || !word || !meaning) { errors.push({ line: li + 1, msg: 'cần dạng: chữ | phiên âm | nghĩa' }); return; }
     const err = wordError(word, lang);
     if (err) { errors.push({ line: li + 1, msg: err }); return; }
-    entries.push({ word, pron, meaning });
+    entries.push({ word, pron: toMarks(pron, word), meaning });
   });
   return { entries, errors };
 }

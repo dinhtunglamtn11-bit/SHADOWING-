@@ -2,18 +2,19 @@
 // Dùng cho “Bài tập của tôi” (từng video / tài liệu) và “Tin tức”.
 import { $, $$, esc, toast, LANGS } from './util.js';
 
-export const KIND_ORDER = ['TN', 'NN', 'DS', 'S', 'SC', 'G', 'Đ', 'K', 'DV', 'N', 'NG', 'NH', 'HT', 'GC', 'VN', 'T'];
+export const KIND_ORDER = ['TN', 'NN', 'DS', 'S', 'SC', 'G', 'PA', 'Đ', 'K', 'DV', 'N', 'NG', 'NH', 'HT', 'GC', 'VN', 'T'];
 // dạng VN (viết chữ theo nét) chỉ có ở ngôn ngữ dùng chữ Hán / kana
 export const STROKE_LANGS = ['zh', 'ja'];
-const kindOk = (k, lang) => k !== 'VN' || STROKE_LANGS.includes(lang);
+const kindOk = (k, lang) => (k === 'PA' ? lang === 'zh' : k !== 'VN' || STROKE_LANGS.includes(lang));
 // câu hỏi dưới bài đọc làm trên một trang: không có ghép cặp, hội thoại nối tiếp, và không cần thêm đoạn văn riêng
-export const ARTICLE_KINDS = KIND_ORDER.filter(k => !['HT', 'GC', 'DV', 'T', 'VN'].includes(k));
+export const ARTICLE_KINDS = KIND_ORDER.filter(k => !['HT', 'GC', 'DV', 'T', 'VN', 'PA'].includes(k));
 export const KIND_INFO = {
   TN: { name: 'Trắc nghiệm (4 đáp án)', syntax: 'TN: câu hỏi | *đáp án đúng | đáp án sai | đáp án sai | đáp án sai', rule: 'đúng 4 đáp án, chỉ MỘT đáp án có dấu * ở đầu; đáp án sai phải hợp lý, dễ nhầm; đổi vị trí đáp án đúng ngẫu nhiên' },
   NN: { name: 'Chọn nhiều đáp án', syntax: 'NN: câu hỏi | *đáp án đúng | *đáp án đúng | đáp án sai | đáp án sai', rule: '4–6 đáp án, có từ 2 đáp án đúng trở lên (mỗi đáp án đúng có dấu * ở đầu) và ít nhất 1 đáp án sai; người học phải chọn đủ mọi đáp án đúng mới được điểm; nên ghi rõ trong câu hỏi là chọn nhiều đáp án' },
   DS: { name: 'Đúng / Sai', syntax: 'DS: nhận định | đúng (hoặc sai)', rule: 'sau dấu | chỉ ghi “đúng” hoặc “sai”; khoảng một nửa số câu là “sai”' },
   S: { name: 'Sắp xếp câu', syntax: 'S: từ / từ / từ / từ | gợi ý bằng tiếng Việt', rule: 'cắt một câu hoàn chỉnh thành các từ/cụm từ cách nhau bằng dấu /, viết đúng thứ tự (phần mềm tự xáo trộn); phần gợi ý là nghĩa tiếng Việt của câu; có thể thêm từ gây nhiễu bằng cách đặt dấu + trước từ, ví dụ +的' },
-  G: { name: 'Tự luận ngắn (gõ đáp án)', syntax: 'G: câu hỏi hoặc từ tiếng Việt | đáp án / đáp án chấp nhận khác', rule: 'đáp án ngắn (một từ hoặc một câu ngắn); các cách viết đúng khác nhau cách nhau bằng dấu /' },
+  G: { name: 'Tự luận ngắn (gõ đáp án)', syntax: 'G: câu hỏi hoặc từ tiếng Việt | đáp án / đáp án chấp nhận khác', rule: 'đáp án ngắn (một từ hoặc một câu ngắn); các cách viết đúng khác nhau cách nhau bằng dấu /; câu hỏi phải ghi rõ người học cần gõ gì (ví dụ “Gõ bằng tiếng đang học: cảm ơn”); KHÔNG dùng dạng này để hỏi phiên âm (đã có dạng PA)' },
+  PA: { name: 'Gõ phiên âm (pinyin + thanh điệu)', syntax: 'PA: chữ Hán | pinyin | nghĩa tiếng Việt', rule: 'người học thấy chữ Hán và nghĩa, rồi NHẬP PHIÊN ÂM (không nhập chữ Hán); pinyin ghi đủ thanh điệu, viết kiểu dấu (yǎnjing) hoặc kiểu số (yan3 jing), phần mềm tự đổi; chỉ lấy từ hoặc cụm 1–4 chữ, không lặp lại' },
   'Đ': { name: 'Điền từ (gõ vào chỗ trống)', syntax: 'Đ: câu có [đáp án] nằm trong ngoặc vuông | nghĩa tiếng Việt làm gợi ý', rule: 'đáp án để trong [ ], có thể nhiều chỗ trống; nhiều đáp án chấp nhận cách nhau bằng /' },
   K: { name: 'Đoạn văn khuyết, kéo thả từ vào chỗ trống', syntax: 'K: đoạn văn có [từ đúng] nằm trong ngoặc vuông | từ gây nhiễu / từ gây nhiễu | gợi ý', rule: 'dùng đoạn văn 2–4 câu, khuyết 3–6 chỗ; từ đúng để trong [ ]; phần sau dấu | thứ nhất là các từ gây nhiễu (cách nhau bằng /); phần thứ hai là gợi ý (không bắt buộc)' },
   N: { name: 'Nghe và chọn đáp án đúng', syntax: 'N: từ hoặc câu để máy đọc | *đáp án đúng | đáp án sai | đáp án sai | đáp án sai', rule: 'phần đầu là từ/câu tiếng đang học (máy sẽ đọc thành tiếng, người học không nhìn thấy chữ); các đáp án là nghĩa tiếng Việt, đúng một đáp án có dấu *' },
@@ -44,6 +45,7 @@ export const EX = {
     NH: 'NH: 男：你周末想去哪儿？ | 女：我想去公园走走。 | 男：好啊，我们一起去吧。\n   ?: 女的周末想去哪儿？ | *公园 | 商店 | 图书馆 | 电影院',
     HT: 'HT: 你好，请问你叫什么名字？\n   >: *我叫小明，你呢？ | 我今年二十岁了。 | 我每天都很忙。 | 我很喜欢喝茶。\n   <: 我叫王丽。你是哪国人？\n   >: *我是越南人。 | 我叫李明。 | 我在北京学习。 | 我今天不上班。',
     GC: 'GC: 你好 | Xin chào\n   GC: 谢谢 | Cảm ơn\n   GC: 再见 | Tạm biệt',
+    PA: 'PA: 眼睛 | yǎnjing | mắt\n   PA: 电影 | dian4 ying3 | phim',
     VN: 'VN: 学习 | xué xí | học tập\n   VN: 我很喜欢学中文。 | wǒ hěn xǐ huan xué zhōng wén | Tôi rất thích học tiếng Trung',
     T: 'T: 你好 | nǐ hǎo | Xin chào',
   },

@@ -12,9 +12,19 @@ import { grabChip } from './dnd.js';
 import * as mistakes from './mistakes.js';
 import { newState, mountWrite, gradeWrite, recordWrite, written, emptyCount } from './exwrite.js';
 import { ask } from './ask.js';
+import { checkPinyin, allHan, PY_HINT } from './pyin.js';
 
 // tiếng Trung: gõ phồn thể hay giản thể đều được
 export const okAnswer = (typed, list, lang) => list.some(a => norm(zhText(a, lang)) === norm(zhText(typed, lang)));
+export const okType = (q, typed, lang) => (q.py ? checkPinyin(typed, q.answers[0], q.prompt) : okAnswer(typed, q.answers, lang));
+// “gõ CHỮ HÁN” chỉ ghi cho tiếng Trung (tiếng Nhật đáp án có cả kana)
+const hanOnly = (list, lang) => lang === 'zh' && allHan(list);
+// câu gõ: ghi rõ phải gõ phiên âm hay chữ Hán
+export const typeLabel = (q, lang) => (q.py ? `Gõ PHIÊN ÂM (${PY_HINT}), không gõ chữ Hán` : hanOnly(q.answers, lang) ? (q.listen ? `${q.label} (CHỮ HÁN)` : 'Gõ CHỮ HÁN') : q.listen ? q.label : 'Gõ đáp án');
+export const typeHolder = (q, lang) => (q.py ? 'Gõ phiên âm, ví dụ ni3 hao3' : hanOnly(q.answers, lang) ? 'Gõ chữ Hán' : 'Gõ đáp án');
+export const fillNote = (list, lang) => (hanOnly(list, lang) ? ' (gõ CHỮ HÁN)' : '');
+// chữ được hỏi phiên âm: chưa trả lời thì không cho bấm nghe (nghe là biết đáp án)
+export const pyPrompt = (q, lang, bcp, done) => `<div class="qtext" lang="${bcp}">${done ? sayable(q.prompt, lang) : esc(q.prompt)}</div>${q.meaning ? `<div class="dim">Nghĩa: ${esc(q.meaning)}</div>` : ''}`;
 export const same = (a, b, lang) => { const x = zhText(a, lang), y = zhText(b, lang); return norm(x) ? norm(x) === norm(y) : x === y; };
 export const joiner = lang => (lang === 'zh' || lang === 'ja' ? '' : ' ');
 export const blanksOf = q => q.parts.filter(p => typeof p !== 'string');
@@ -88,7 +98,7 @@ export function runQuiz(box0, o) {
     }
     if (q.kind === 'multi') return `<div class="qlabel">Chọn TẤT CẢ đáp án đúng (có ${q.options.filter(o => o.ok).length} đáp án đúng)</div><div class="qtext" lang="${bcp}">${sayable(q.prompt, L)}</div>`;
     if (q.kind === 'tf') return `<div class="qlabel">Đúng hay sai?</div><div class="qtext" lang="${bcp}">${sayable(q.prompt, L)}</div>`;
-    if (q.kind === 'type') return q.listen ? `<div class="qlabel">${esc(q.label)}</div>${listenRow()}` : `<div class="qlabel">Gõ đáp án</div><div class="qtext" lang="${bcp}">${sayable(q.prompt, L)}</div>`;
+    if (q.kind === 'type') return q.py ? `<div class="qlabel">${esc(typeLabel(q, L))}</div>${pyPrompt(q, L, bcp, S.res[S.i] != null)}` : q.listen ? `<div class="qlabel">${esc(typeLabel(q, L))}</div>${listenRow()}` : `<div class="qlabel">${esc(typeLabel(q, L))}</div><div class="qtext" lang="${bcp}">${sayable(q.prompt, L)}</div>`;
     return '';
   }
   const listenRow = () => '<div class="row c"><button class="btn primary big" id="msListenBtn">🔊 Nghe</button><button class="btn" id="msSlowBtn">🐢 Nghe chậm</button></div>';
@@ -109,11 +119,11 @@ export function runQuiz(box0, o) {
       body += `<div class="qopts two"><button class="qopt ${answered ? (q.ans === true ? 'right' : r.sel === true ? 'wrong' : '') : ''}" data-tf="1" ${answered ? 'disabled' : ''}><i>1</i><span>Đúng</span></button>` +
         `<button class="qopt ${answered ? (q.ans === false ? 'right' : r.sel === false ? 'wrong' : '') : ''}" data-tf="0" ${answered ? 'disabled' : ''}><i>2</i><span>Sai</span></button></div>`;
     } else if (q.kind === 'type') {
-      body += `<div class="row"><input id="msIn" type="text" lang="${bcp}" autocomplete="off" autocapitalize="off" spellcheck="false" ${answered ? `value="${esc(r.typed)}" disabled class="${r.ok ? 'okin' : 'badin'}"` : ''} placeholder="Gõ đáp án"><button class="btn primary" id="msSubmit" ${answered ? 'hidden' : ''}>Trả lời</button></div>`;
+      body += `<div class="row"><input id="msIn" type="text" lang="${bcp}" autocomplete="off" autocapitalize="off" spellcheck="false" ${answered ? `value="${esc(r.typed)}" disabled class="${r.ok ? 'okin' : 'badin'}"` : ''} placeholder="${typeHolder(q, L)}"><button class="btn primary" id="msSubmit" ${answered ? 'hidden' : ''}>Trả lời</button></div>`;
       if (answered && !r.ok) body += `<div class="dim">Đáp án: ${q.answers.map(a => sayable(a, L)).join(' / ')}</div>`;
     } else if (q.kind === 'fill') {
       let b = 0;
-      body += `<div class="qlabel">Điền vào chỗ trống</div><div class="qtext fill" lang="${bcp}">${q.parts.map(p => {
+      body += `<div class="qlabel">Điền vào chỗ trống${fillNote(blanksOf(q).map(p => p.a[0]), L)}</div><div class="qtext fill" lang="${bcp}">${q.parts.map(p => {
         if (typeof p === 'string') return esc(p);
         const k = b++, w = Math.max(3, Math.max(...p.a.map(a => [...a].length)) + 1);
         return `<input class="fin ${answered ? (r.each[k] ? 'okin' : 'badin') : ''}" data-b="${k}" size="${w}" autocomplete="off" autocapitalize="off" spellcheck="false" ${answered ? `value="${esc(r.typed[k] || '')}" disabled` : ''}>`;
@@ -311,7 +321,7 @@ export function runQuiz(box0, o) {
     } else if (q.kind === 'type') {
       const v = $('#msIn', box).value;
       if (!v.trim()) { toast('Hãy gõ đáp án'); return; }
-      finish(okAnswer(v, q.answers, L), { typed: v });
+      finish(okType(q, v, L), { typed: v });
     } else if (q.kind === 'fill') {
       const typed = $$('.fin', box).map(x => x.value), blanks = blanksOf(q);
       if (typed.every(t => !t.trim())) { toast('Hãy điền vào chỗ trống'); return; }

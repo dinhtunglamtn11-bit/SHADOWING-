@@ -23,6 +23,7 @@ import { toDeckDialog } from './cardadd.js';
 import * as wp from './wplace.js';
 import * as charweb from './charweb.js';
 import { ask, undoable } from './ask.js';
+import { askable, checkPinyin, toMarks, PY_HINT } from './pyin.js';
 const SYN = EP.VOCAB_BANK_SYNTAX || '@mục: Giao tiếp\n# Bài 1\n你好 | nǐ hǎo | xin chào | 你好，我叫小明。 = Xin chào, mình tên là Tiểu Minh.\n谢谢 | xièxie | cảm ơn';
 const vocabBankPrompt = EP.vocabBankPrompt || (() => 'Chưa có prompt này: file exprompts.js trên máy chủ còn bản cũ, hãy tải lên đủ các gói cập nhật.');
 
@@ -113,7 +114,7 @@ export function parseVocab(text, defGroup = '', defCat = '') {
     if (!c[0]) return;
     if (c.length === 1) { errors.push({ line: i + 1, msg: `dòng ${i + 1}: “${c[0].slice(0, 24)}” chưa có nghĩa` }); words.push({ word: c[0], pron: '', meaning: '', sentence: '', sentMean: '', note: '', group, cat }); return; }
     const [sentence, sentMean] = splitSent(c[3]);
-    const w = c.length === 2 ? { word: c[0], pron: '', meaning: c[1], sentence: '', sentMean: '', note: '' } : { word: c[0], pron: c[1], meaning: c[2], sentence, sentMean, note: c[4] || '' };
+    const w = c.length === 2 ? { word: c[0], pron: '', meaning: c[1], sentence: '', sentMean: '', note: '' } : { word: c[0], pron: toMarks(c[1], c[0]), meaning: c[2], sentence, sentMean, note: c[4] || '' };
     words.push({ ...w, group, cat });
   });
   return { words, errors };
@@ -499,7 +500,7 @@ function wireForm(lang) {
   $('#vfNext')?.addEventListener('click', () => { const c = $('#vfCat').value.trim(), g = $('#vfGroup').value.trim(); $('#vfSave').click(); if (editId) return; carry = { cat: c, group: g }; editId = '_new'; drawBank(); $('#vfWord')?.focus(); });
   $('#vfSave').onclick = async () => {
     const word = $('#vfWord').value.trim(); if (!word) { toast('Hãy nhập từ'); return; }
-    const d = { word, pron: $('#vfPron').value, meaning: $('#vfMean').value, sentence: $('#vfSent').value, sentMean: $('#vfSentM').value, note: $('#vfNote').value, group: $('#vfGroup').value, cat: $('#vfCat').value };
+    const d = { word, pron: toMarks($('#vfPron').value, word), meaning: $('#vfMean').value, sentence: $('#vfSent').value, sentMean: $('#vfSentM').value, note: $('#vfNote').value, group: $('#vfGroup').value, cat: $('#vfCat').value };
     if (editId && editId !== '_new') { adopt(lang, d.cat); const before = { ...store.get('wwords', editId) }; store.put('wwords', editId, { pron: d.pron.trim(), meaning: d.meaning.trim(), sentence: d.sentence.trim(), sentMean: d.sentMean.trim(), note: d.note.trim(), pm: before.pm ? am.pmPrune({ ...before, meaning: d.meaning.trim() }) : [], fix: false }); /* sửa xong thì bỏ dấu “cần sửa” */ const nl = wl.propagate(editId, before);
       const at = editAt || wp.placesOf(before)[0]; if (at.cat !== d.cat.trim() || at.group !== d.group.trim()) wp.setPlace(editId, at, { cat: d.cat, group: d.group }); /* mục / nhóm: chỉ đổi chỗ đang sửa */ toast(nl ? `Đã lưu thay đổi ✓ (cập nhật ${nl} thẻ / từ Viết chữ liên kết)` : 'Đã lưu thay đổi ✓'); }
     else {
@@ -719,14 +720,14 @@ function drawSetup() {
       <div class="dim">Cách chọn từ</div>${seg('vsPickM', T.pickM, [['smart', '📈 Ưu tiên từ cần ôn'], ['rand', '🎲 Ngẫu nhiên']])}
       <div class="dim" id="vsPickH"></div>
       <label class="dim">Số câu <select id="vsCount">${[10, 20, 30, 50, 0].map(n => `<option value="${n}" ${T.count === n ? 'selected' : ''}>${n ? n : 'Tất cả'}</option>`).join('')}</select></label>
-      <div class="dim">Dạng bài</div>${seg('vsForm', T.form, [['mc', '🔘 Trắc nghiệm 4 ý'], ['type', '⌨️ Gõ từ'], ...(canWrite(lang) ? [['write', '✍️ Viết chữ']] : []), ['mix', canWrite(lang) ? '🔀 Trộn cả ba' : '🔀 Trộn cả hai']])}
+      <div class="dim">Dạng bài</div>${seg('vsForm', T.form, [['mc', '🔘 Trắc nghiệm 4 ý'], ['type', '⌨️ Gõ từ'], ...(lang === 'zh' ? [['py', '🔤 Gõ phiên âm']] : []), ...(canWrite(lang) ? [['write', '✍️ Viết chữ']] : []), ['mix', '🔀 Trộn tất cả']])}
       <div class="dim">Chiều hỏi</div>${seg('vsDir', T.dir, [['w2m', 'Từ → Nghĩa'], ['m2w', 'Nghĩa → Từ'], ['mix', '🔀 Trộn']])}
       <div class="dim" id="vsHint"></div>
       <label class="dim"><input type="checkbox" id="vsHintOn" ${T.hint ? 'checked' : ''}> Hiện phiên âm gợi ý khi hỏi “Từ → Nghĩa”</label>
       <label class="dim"><input type="checkbox" id="vsAcc" ${T.accept ? 'checked' : ''}> Khi gõ từ, chấp nhận gõ phiên âm (không dấu) thay cho chữ gốc</label>
       <div class="row"><button class="btn primary big" id="vsGo">▶ Bắt đầu</button></div></div>`;
   bindNav();
-  const hint = () => { $('#vsHint').textContent = T.form === 'mc' ? 'Mỗi câu có 4 đáp án, bấm hoặc nhấn phím 1–4.' : T.form === 'type' ? 'Gõ đáp án rồi nhấn Enter. Hỏi “Từ → Nghĩa” thì gõ nghĩa (nhận nhiều nghĩa cách nhau bằng ;, châm chước gõ sai một chữ); hỏi “Nghĩa → Từ” thì gõ từ.' : T.form === 'write' ? 'Hiện nghĩa và phiên âm, bạn viết chữ vào ô theo đúng thứ tự nét rồi bấm Nộp. Đạt từ 70 điểm; Gợi ý trừ điểm, Xem nét thì chữ đó tối đa 40. Từ không có chữ Hán / kana hoặc dài quá 6 chữ sẽ chuyển sang gõ từ.' : canWrite(lang) ? 'Mỗi câu ngẫu nhiên là trắc nghiệm, gõ từ hoặc viết chữ.' : 'Mỗi câu ngẫu nhiên là trắc nghiệm hoặc gõ từ.'; };
+  const hint = () => { $('#vsHint').textContent = T.form === 'py' ? `Hiện chữ Hán và nghĩa, bạn gõ PHIÊN ÂM (${PY_HINT}) rồi nhấn Enter; sai thanh là tính sai. Từ chưa ghi phiên âm đủ thanh sẽ chuyển sang gõ từ. Chiều hỏi không áp dụng cho dạng này.` : T.form === 'mc' ? 'Mỗi câu có 4 đáp án, bấm hoặc nhấn phím 1–4.' : T.form === 'type' ? 'Gõ đáp án rồi nhấn Enter. Hỏi “Từ → Nghĩa” thì gõ nghĩa (nhận nhiều nghĩa cách nhau bằng ;, châm chước gõ sai một chữ); hỏi “Nghĩa → Từ” thì gõ từ.' : T.form === 'write' ? 'Hiện nghĩa và phiên âm, bạn viết chữ vào ô theo đúng thứ tự nét rồi bấm Nộp. Đạt từ 70 điểm; Gợi ý trừ điểm, Xem nét thì chữ đó tối đa 40. Từ không có chữ Hán / kana hoặc dài quá 6 chữ sẽ chuyển sang gõ từ.' : canWrite(lang) ? 'Mỗi câu ngẫu nhiên là trắc nghiệm, gõ từ hoặc viết chữ.' : 'Mỗi câu ngẫu nhiên là trắc nghiệm hoặc gõ từ.'; };
   hint();
   const pickH = () => { $('#vsPickH').textContent = T.pickM === 'smart' ? 'Hay hỏi từ chưa làm bao giờ, từ hay sai và từ lâu chưa gặp; từ vừa làm đúng sẽ ít bị hỏi lại.' : 'Bốc ngẫu nhiên, mọi từ có cơ hội như nhau.'; };
   pickH();
@@ -750,9 +751,10 @@ function distractors(w, dir, pool) {
 }
 function makeQs(words, pool) {
   return (T.pickM === 'rand' ? shuf(words).slice(0, T.count || words.length) : vp.smartPick(words, T.count)).map(w => {
-    const dir = T.dir === 'mix' ? (Math.random() < 0.5 ? 'w2m' : 'm2w') : T.dir; const wOk = writable(w), forms = ['mc', 'type', ...(wOk ? ['write'] : [])];
+    const dir = T.dir === 'mix' ? (Math.random() < 0.5 ? 'w2m' : 'm2w') : T.dir; const wOk = writable(w), pOk = (w.lang || 'zh') === 'zh' && askable(w.word, w.pron), forms = ['mc', 'type', ...(wOk ? ['write'] : []), ...(pOk ? ['py'] : [])];
     let form = T.form === 'mix' ? forms[Math.floor(Math.random() * forms.length)] : T.form, opts = null;
     if (form === 'write') { if (wOk) return { w, dir: 'm2w', form, opts: null, st: null }; form = 'type'; } // từ không viết được (không có chữ Hán / kana, hoặc quá dài): chuyển sang gõ từ
+    if (form === 'py') { if (pOk) return { w, dir: 'py', form, opts: null }; form = 'type'; }
     if (form === 'mc') { const d = distractors(w, dir, pool); if (d) opts = shuf([dir === 'w2m' ? w.meaning : w.word, ...d]); else form = 'type'; } // quá ít từ để ghép đủ 4 đáp án: câu này chuyển sang gõ từ
     return { w, dir, form, opts };
   });
@@ -764,14 +766,16 @@ function start(words, pool) {
 }
 function drawQ() {
   const r = run, q = r.qs[r.i], bcp = langInfo(q.w.lang || 'zh').bcp, w = q.w, ok = r.res.filter(x => x.ok).length;
-  const prompt = q.form === 'write' ? '' : q.dir === 'w2m' ? `<div class="vq-main gt" lang="${bcp}">${esc(w.word)}</div>${T.hint && w.pron ? `<div class="vq-pron dim">${esc(w.pron)}</div>` : ''}` : `<div class="vq-main vq-mean">${esc(am.mainMean(w))}${am.icon(w.lang || 'zh', w.word, am.mainMean(w))}</div>`;
-  const dirLbl = q.dir === 'w2m' ? 'Chọn / gõ NGHĨA của từ' : 'Chọn / gõ TỪ có nghĩa';
+  const py = q.form === 'py';
+  const prompt = q.form === 'write' ? '' : py ? `<div class="vq-main gt" lang="${bcp}">${esc(w.word)}</div><div class="vq-pron dim">${esc(am.mainMean(w) || '')}</div>` : q.dir === 'w2m' ? `<div class="vq-main gt" lang="${bcp}">${esc(w.word)}</div>${T.hint && w.pron ? `<div class="vq-pron dim">${esc(toMarks(w.pron, w.word))}</div>` : ''}` : `<div class="vq-main vq-mean">${esc(am.mainMean(w))}${am.icon(w.lang || 'zh', w.word, am.mainMean(w))}</div>`;
+  const zh = (w.lang || 'zh') === 'zh';
+  const dirLbl = py ? `Gõ PHIÊN ÂM (${PY_HINT}), không gõ chữ Hán` : q.dir === 'w2m' ? 'Chọn / gõ NGHĨA của từ' : q.form === 'type' && zh ? `Gõ CHỮ HÁN có nghĩa${T.accept ? ' (hoặc phiên âm)' : ''}` : 'Chọn / gõ TỪ có nghĩa';
   root.innerHTML = `<div class="vq-top"><button class="btn" id="vqExit">✕ Thoát</button><progress max="${r.qs.length}" value="${r.i}"></progress><span class="dim">Câu ${r.i + 1}/${r.qs.length} · ✓ ${ok}</span></div>
-    <div class="qcard vq" data-form="${q.form}"><div class="dim">${q.form === 'mc' ? '🔘 Trắc nghiệm' : q.form === 'write' ? '✍️ Viết chữ' : '⌨️ Gõ từ'} · ${q.form === 'write' ? 'Viết TỪ có nghĩa' : dirLbl}</div>
-      ${prompt}<div class="row c"><button class="btn" id="vqSay" title="Nghe từ">🔊 Nghe từ</button></div>
+    <div class="qcard vq" data-form="${q.form}"><div class="dim">${q.form === 'mc' ? '🔘 Trắc nghiệm' : q.form === 'write' ? '✍️ Viết chữ' : py ? '🔤 Gõ phiên âm' : '⌨️ Gõ từ'} · ${q.form === 'write' ? 'Viết TỪ có nghĩa' : dirLbl}</div>
+      ${prompt}<div class="row c"><button class="btn" id="vqSay" title="Nghe từ" ${py ? 'hidden' : ''}>🔊 Nghe từ</button></div>
       ${q.form === 'mc' ? `<div class="vq-opts">${q.opts.map((o, k) => `<button class="btn vq-o" data-k="${k}"><i>${k + 1}</i><span class="${q.dir === 'm2w' ? 'gt' : ''}" ${q.dir === 'm2w' ? `lang="${bcp}"` : ''}>${esc(o)}</span></button>`).join('')}</div>`
         : q.form === 'write' ? `<div class="vnhost"></div><div class="row c"><button class="btn" id="vqDk" title="Không biết: tính là sai và xem đáp án">Không biết</button></div>`
-        : `<div class="row"><input id="vqIn" class="vq-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" ${q.dir === 'm2w' ? `lang="${bcp}"` : ''} placeholder="${q.dir === 'm2w' ? 'Gõ từ…' : 'Gõ nghĩa…'}"><button class="btn primary" id="vqCheck">Kiểm tra</button><button class="btn" id="vqDk" title="Không biết: tính là sai và xem đáp án">Không biết</button></div>`}
+        : `<div class="row"><input id="vqIn" class="vq-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" ${q.dir === 'm2w' ? `lang="${bcp}"` : ''} placeholder="${py ? 'Gõ phiên âm, ví dụ ni3 hao3' : q.dir === 'm2w' ? (zh ? 'Gõ chữ Hán…' : 'Gõ từ…') : 'Gõ nghĩa…'}"><button class="btn primary" id="vqCheck">Kiểm tra</button><button class="btn" id="vqDk" title="Không biết: tính là sai và xem đáp án">Không biết</button></div>`}
       <div id="vqFb"></div><div class="row c"><button class="btn primary big" id="vqNext" hidden>Tiếp →</button></div></div>`;
   r.answered = false; $('#vqExit').onclick = exitRun;
   const speak = () => say(w.word, bcp); $('#vqSay').onclick = speak; /* không tự đọc: chỉ đọc khi bấm loa */
@@ -803,8 +807,9 @@ function giveUpW(q) {
   finishAnswer(q, false, '');
 }
 function feedback(q, ok, extra) {
-  const w = q.w, ans = q.dir === 'w2m' ? w.meaning : w.word;
-  $('#vqFb').innerHTML = `<div class="vq-fb ${ok ? 'good' : 'bad'}"><b>${ok ? '✓ Đúng' + (extra ? ` (${extra})` : '') : '✗ Chưa đúng'}</b><div>Đáp án: <b class="${q.dir === 'm2w' ? 'gt' : ''}">${esc(ans)}</b>${w.pron ? ` <span class="dim">${esc(w.pron)}</span>` : ''}</div>${q.dir === 'm2w' ? '' : `<div class="dim">${esc(w.word)}</div>`}${w.sentence ? `<div class="dim gt">${esc(w.sentence)}</div>` : ''}${w.note ? `<div class="dim">📝 ${esc(w.note)}</div>` : ''}</div>${!ok && q.form === 'type' ? '<div class="row c"><button class="btn" id="vqForce" title="Đáp án của bạn đúng nghĩa nhưng app chưa nhận ra (ví dụ từ đồng nghĩa)">Tính là đúng</button></div>' : ''}`;
+  const w = q.w, ans = q.form === 'py' ? toMarks(w.pron, w.word) : q.dir === 'w2m' ? w.meaning : w.word;
+  if (q.form === 'py') { const s = $('#vqSay'); if (s) s.hidden = false; } // trả lời xong mới cho nghe
+  $('#vqFb').innerHTML = `<div class="vq-fb ${ok ? 'good' : 'bad'}"><b>${ok ? '✓ Đúng' + (extra ? ` (${extra})` : '') : '✗ Chưa đúng'}</b><div>Đáp án: <b class="${q.dir === 'm2w' ? 'gt' : ''}">${esc(ans)}</b>${w.pron && q.form !== 'py' ? ` <span class="dim">${esc(toMarks(w.pron, w.word))}</span>` : ''}</div>${q.dir === 'm2w' ? '' : `<div class="dim">${esc(w.word)}</div>`}${w.sentence ? `<div class="dim gt">${esc(w.sentence)}</div>` : ''}${w.note ? `<div class="dim">📝 ${esc(w.note)}</div>` : ''}</div>${!ok && q.form === 'type' ? '<div class="row c"><button class="btn" id="vqForce" title="Đáp án của bạn đúng nghĩa nhưng app chưa nhận ra (ví dụ từ đồng nghĩa)">Tính là đúng</button></div>' : ''}`;
   $('#vqForce')?.addEventListener('click', () => { const x = run.res[run.res.length - 1]; if (x && !x.ok) { x.ok = true; x.forced = true; combo.undoMiss(); tracker.forced(); sfx.answer(true); feedback(q, true, 'bạn tự xác nhận'); updateTop(); } });
 }
 function updateTop() { const r = run; const s = $('.vq-top .dim', root); if (s) s.textContent = `Câu ${r.i + 1}/${r.qs.length} · ✓ ${r.res.filter(x => x.ok).length}`; }
@@ -820,7 +825,7 @@ function answerMc(k) {
 function answerType(giveUp) {
   const r = run; if (r.answered) return; const q = r.qs[r.i], inp = $('#vqIn'), given = giveUp ? '' : inp.value;
   if (!giveUp && !given.trim()) { inp.focus(); return; }
-  const j = giveUp ? { ok: false } : judge(q, given); inp.disabled = true; $('#vqCheck').disabled = true; $('#vqDk').disabled = true;
+  const j = giveUp ? { ok: false } : q.form === 'py' ? { ok: checkPinyin(given, q.w.pron, q.w.word) } : judge(q, given); inp.disabled = true; $('#vqCheck').disabled = true; $('#vqDk').disabled = true;
   finishAnswer(q, j.ok, given, j.near);
 }
 function next() { const r = run; if (!r.answered) return; if (r.i + 1 >= r.qs.length) { finish(); return; } r.i++; drawQ(); scrollTo(0, 0); }
@@ -834,7 +839,7 @@ function drawResult() {
   root.innerHTML = `<div class="qcard"><div class="rvbig">${pct >= 80 ? '🎉' : pct >= 50 ? '👍' : '💪'} ${ok}/${n} câu đúng (${pct}%)</div>
     <div class="dim">${bad.length ? `${bad.length} từ chưa đúng, các từ này sẽ hay xuất hiện ở mục “Từ hay sai”.` : 'Không sai từ nào, rất tốt!'}</div>
     <div class="row">${bad.length ? '<button class="btn primary" id="vrRetry">🔁 Làm lại các từ sai</button>' : ''}<button class="btn ${bad.length ? '' : 'primary'}" id="vrAgain">🎲 Bài mới</button>${bad.some(x => x.w.src !== 'c') ? '<button class="btn" id="vrCards" title="Thêm các từ sai vào Sổ thẻ để ôn theo lịch lặp lại">📒 Lưu từ sai</button>' : ''}<button class="btn" id="vrBank">← Kho từ vựng</button></div></div>
-    <div class="cards wvl">${r.res.map(x => `<div class="card wvrow" style="cursor:default"><div class="ci"><span><b class="wvw" lang="${bcp}">${esc(x.w.word)}</b> <span class="wvp dim">${esc(x.w.pron || '')}</span></span><span class="wvm">${esc(am.mainMean(x.w) || '')}${am.icon(x.w.lang || 'zh', x.w.word, am.mainMean(x.w))}</span>${!x.ok && x.given ? `<span class="bad">Bạn chọn / gõ: ${esc(x.given)}</span>` : ''}</div><span class="${x.ok ? 'ok' : 'bad'}">${x.ok ? '✓' : '✗'}</span></div>`).join('')}</div>`;
+    <div class="cards wvl">${r.res.map(x => `<div class="card wvrow" style="cursor:default"><div class="ci"><span><b class="wvw" lang="${bcp}">${esc(x.w.word)}</b> <span class="wvp dim">${esc(toMarks(x.w.pron, x.w.word))}</span></span><span class="wvm">${esc(am.mainMean(x.w) || '')}${am.icon(x.w.lang || 'zh', x.w.word, am.mainMean(x.w))}</span>${!x.ok && x.given ? `<span class="bad">Bạn chọn / gõ: ${esc(x.given)}</span>` : ''}</div><span class="${x.ok ? 'ok' : 'bad'}">${x.ok ? '✓' : '✗'}</span></div>`).join('')}</div>`;
   $('#vrBank').onclick = () => { run = null; view = 'bank'; render(root); };
   $('#vrAgain').onclick = () => { run = null; view = 'test'; render(root); };
   $('#vrRetry')?.addEventListener('click', () => { const pool = r.pool; start(bad.map(x => x.w.src === 'c' ? x.w : { ...(store.get('wwords', x.w.id) || x.w), id: x.w.id }), pool); }); // store.get trả bản ghi không có id: gắn lại để còn ghi kết quả
@@ -845,7 +850,7 @@ function drawResult() {
 document.addEventListener('keydown', e => {
   if (!run || run.done || view !== 'run' || document.body.dataset.view !== 'review' || !root?.querySelector('.vq')) return;
   const r = run, q = r.qs[r.i];
-  if (e.key === 'Enter') { e.preventDefault(); if (r.answered) next(); else if (q.form === 'type') answerType(); return; }
+  if (e.key === 'Enter') { e.preventDefault(); if (r.answered) next(); else if (q.form === 'type' || q.form === 'py') answerType(); return; }
   if (q.form === 'mc' && !r.answered && /^[1-4]$/.test(e.key) && !e.target.matches('input,textarea,select')) { e.preventDefault(); answerMc(+e.key - 1); }
 });
 export function init() { /* không có gì cần khởi tạo trước: màn vẽ khi mở tab */ }

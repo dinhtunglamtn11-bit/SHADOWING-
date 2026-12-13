@@ -6,7 +6,7 @@ import * as tracker from './tracker.js';
 import * as cards from './cards.js';
 import { addCards, report } from './cardadd.js';
 import { sayable, withSpeaker, say } from './tts.js';
-import { okAnswer, same, joiner, blanksOf, fullOf, cardOf, reshuffle, dialogHtml, passageHtml, talkOf } from './exrun.js';
+import { okType, typeLabel, typeHolder, pyPrompt, fillNote, okAnswer, same, joiner, blanksOf, fullOf, cardOf, reshuffle, dialogHtml, passageHtml, talkOf } from './exrun.js';
 import { grabChip } from './dnd.js';
 import * as mistakes from './mistakes.js';
 import * as sfx from './sfx.js';
@@ -74,12 +74,12 @@ export function runSheet(box, o) {
       b = `<div class="qlabel">Đúng hay sai?</div><div class="qtext" lang="${bcp}">${sayable(q.prompt, L)}</div>` +
         `<div class="qopts two"><button class="qopt ${cls(true)}" data-tf="1" ${dis}><i>A</i><span>Đúng</span></button><button class="qopt ${cls(false)}" data-tf="0" ${dis}><i>B</i><span>Sai</span></button></div>`;
     } else if (q.kind === 'type') {
-      b = `<div class="qlabel">${esc(q.listen ? q.label : 'Gõ đáp án')}</div>${q.listen ? listenRow : `<div class="qtext" lang="${bcp}">${sayable(q.prompt, L)}</div>`}` +
-        `<input class="sin ${g ? (r.ok ? 'okin' : 'badin') : ''}" type="text" lang="${bcp}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gõ đáp án" value="${esc(s.typed)}" ${dis}>` +
+      b = `<div class="qlabel">${esc(typeLabel(q, L))}</div>${q.py ? pyPrompt(q, L, bcp, !!g) : q.listen ? listenRow : `<div class="qtext" lang="${bcp}">${sayable(q.prompt, L)}</div>`}` +
+        `<input class="sin ${g ? (r.ok ? 'okin' : 'badin') : ''}" type="text" lang="${bcp}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${typeHolder(q, L)}" value="${esc(s.typed)}" ${dis}>` +
         (g && !r.ok ? `<div class="dim">Đáp án: ${q.answers.map(a => sayable(a, L)).join(' / ')}</div>` : '');
     } else if (q.kind === 'fill') {
       let n = 0;
-      b = `<div class="qlabel">Điền vào chỗ trống</div><div class="qtext fill" lang="${bcp}">${q.parts.map(p => {
+      b = `<div class="qlabel">Điền vào chỗ trống${fillNote(blanksOf(q).map(p => p.a[0]), L)}</div><div class="qtext fill" lang="${bcp}">${q.parts.map(p => {
         if (typeof p === 'string') return esc(p);
         const k = n++, w = Math.max(3, Math.max(...p.a.map(a => [...a].length)) + 1);
         return `<input class="fin ${g ? (r.each[k] ? 'okin' : 'badin') : ''}" data-b="${k}" size="${w}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(s.typed[k] || '')}" ${dis}>`;
@@ -200,7 +200,7 @@ export function runSheet(box, o) {
     if (q.kind === 'mc') return { ok: !!q.options[s.sel]?.ok };
     if (q.kind === 'tf') return { ok: s.sel === q.ans };
     if (q.kind === 'multi') return { ok: q.options.every((o, k) => o.ok === s.picks.includes(k)) }; // chọn đủ và không chọn thừa
-    if (q.kind === 'type') return { ok: !!s.typed.trim() && okAnswer(s.typed, q.answers, L) };
+    if (q.kind === 'type') return { ok: !!s.typed.trim() && okType(q, s.typed, L) };
     if (q.kind === 'fill') { const each = blanksOf(q).map((p, k) => !!(s.typed[k] || '').trim() && okAnswer(s.typed[k], p.a, L)); return { ok: each.every(Boolean), each }; }
     if (q.kind === 'order') { const words = s.placed.map(id => q.bank.find(b => b.id === id).t); return { ok: q.answers.some(a => a.length === words.length && a.every((w, k) => same(w, words[k], L))) }; }
     const each = blanksOf(q).map((p, k) => s.slots[k] != null && okAnswer(q.bank.find(b => b.id === s.slots[k]).t, p.a, L));

@@ -13,6 +13,7 @@ import { celebrate } from './celebrate.js';
 import { playClip, canPlay, stopClip } from './clip.js';
 import { sayable, withSpeaker } from './tts.js';
 import { zhText } from './prefs.js';
+import { askable, checkPinyin, toMarks, allHan, PY_HINT } from './pyin.js';
 
 const N = 10;
 const LETTER = /[\p{L}\p{N}]/u;
@@ -103,6 +104,15 @@ function tokenPool(mats, lang) {
   return uniq(out);
 }
 
+// từ hỏi được phiên âm (mỗi chữ một lần)
+function pinyinWords(lang) {
+  const out = new Map();
+  const add = (word, pron, meaning) => { const k = String(word || '').trim(); if (k && k.length <= 6 && !out.has(k) && askable(k, pron)) out.set(k, { word: k, pron: toMarks(pron, k), meaning: meaning || '' }); };
+  for (const x of store.list('wwords')) if ((x.lang || 'zh') === lang) add(x.word, x.pron, x.meaning);
+  for (const cd of cards.allCards(lang)) if (cd.type === 'manual' && decks.studying(cd)) add(cd.front, cd.back?.[0], cd.back?.[1]);
+  return [...out.values()];
+}
+
 // ---------- ra đề ----------
 export async function generate(lang, seed) {
   const rnd = rngOf(seed);
@@ -115,7 +125,10 @@ export async function generate(lang, seed) {
   const meanings = uniq(withMeaning.map(m => meaningOf(m.lines, lang)));
   const sentences = uniq(mats.map(m => m.lines[0]));
   const tokens = tokenPool(mats, lang);
-  const types = ['mc-meaning', 'cloze-choice', 'mc-listen', 'cloze-type'].filter(t =>
+  // gõ phiên âm (chỉ tiếng Trung): lấy từ trong Kho từ vựng và thẻ tự thêm có ghi phiên âm
+  const pyWords = lang === 'zh' ? shuffle(pinyinWords(lang), rnd) : [];
+  const types = ['mc-meaning', 'cloze-choice', 'mc-listen', 'cloze-type', 'pinyin'].filter(t =>
+    t === 'pinyin' ? pyWords.length > 0 :
     t === 'mc-meaning' ? meanings.length >= 4 :
     t === 'mc-listen' ? mats.some(m => m.has) && sentences.length >= 4 :
     tokens.length >= 4);
@@ -127,9 +140,15 @@ export async function generate(lang, seed) {
     const opts = shuffle([answer, ...others], rnd);
     return { options: opts, answer: opts.indexOf(answer) };
   };
-  let guard = 0, p = 0;
+  let guard = 0, p = 0, w = 0;
   while (qs.length < N && guard++ < N * 8) {
-    const type = types[qs.length % types.length], m = ordered[p++ % ordered.length]; // mỗi câu dùng 1 lần rồi mới lặp
+    const type = types[qs.length % types.length];
+    if (type === 'pinyin') {
+      const x = pyWords[w++ % pyWords.length];
+      qs.push({ type, itemId: null, idx: -1, lang, word: x.word, pron: x.pron, meaning: x.meaning, lines: [x.word, x.pron, x.meaning].filter(Boolean) });
+      continue;
+    }
+    const m = ordered[p++ % ordered.length]; // mỗi câu dùng 1 lần rồi mới lặp
     const base = { type, itemId: m.itemId, idx: m.idx, lines: m.lines, lang };
     if (type === 'mc-meaning') {
       const mean = meaningOf(m.lines, lang); if (!mean) continue;
@@ -210,7 +229,9 @@ function draw() {
   if (q.type === 'mc-meaning') body = `<div class="qlabel">Chọn nghĩa đúng · bấm vào chữ để nghe</div><div class="qtext" lang="${bcp}">${sayable(q.prompt, q.lang)}</div>${opts(q, answered, false)}`;
   else if (q.type === 'mc-listen') body = `<div class="qlabel">Nghe và chọn câu đúng</div><div class="row c"><button class="btn primary big" id="qPlay">🔊 Nghe</button></div>${opts(q, answered, true)}`;
   else if (q.type === 'cloze-choice') body = `<div class="qlabel">Điền vào chỗ trống</div><div class="qtext" lang="${bcp}">${esc(q.before)}<span class="blank">${answered ? `<b class="${res[i].ok ? 'ok' : 'bad'}">${esc(res[i].ok ? q.ans : q.options[res[i].sel])}</b>` : esc(q.blank)}</span>${esc(q.after)}</div>${q.hint ? `<div class="dim">Nghĩa: ${esc(q.hint)}</div>` : ''}${opts(q, answered, true)}`;
-  else body = `<div class="qlabel">Điền vào chỗ trống (gõ đáp án)</div><div class="qtext" lang="${bcp}">${esc(q.before)}<span class="blank">${answered ? `<b class="${res[i].ok ? 'ok' : 'bad'}">${esc(q.ans)}</b>` : esc(q.blank)}</span>${esc(q.after)}</div>${q.hint ? `<div class="dim">Nghĩa: ${esc(q.hint)}</div>` : ''}` +
+  else if (q.type === 'pinyin') body = `<div class="qlabel">Gõ PHIÊN ÂM (${PY_HINT}), không gõ chữ Hán</div><div class="qtext" lang="${bcp}">${answered ? sayable(q.word, q.lang) : esc(q.word)}</div>${q.meaning ? `<div class="dim">Nghĩa: ${esc(q.meaning)}</div>` : ''}` +
+    `<div class="row"><input id="qType" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" ${answered ? `value="${esc(res[i].typed || '')}" disabled` : ''} placeholder="Gõ phiên âm, ví dụ ni3 hao3"><button class="btn primary" id="qSubmit" ${answered ? 'hidden' : ''}>Trả lời</button></div>`;
+  else body = `<div class="qlabel">Điền vào chỗ trống (${q.lang === 'zh' && allHan([q.ans]) ? 'gõ CHỮ HÁN' : 'gõ đáp án'})</div><div class="qtext" lang="${bcp}">${esc(q.before)}<span class="blank">${answered ? `<b class="${res[i].ok ? 'ok' : 'bad'}">${esc(q.ans)}</b>` : esc(q.blank)}</span>${esc(q.after)}</div>${q.hint ? `<div class="dim">Nghĩa: ${esc(q.hint)}</div>` : ''}` +
     `<div class="row"><input id="qType" type="text" lang="${bcp}" autocomplete="off" autocapitalize="off" spellcheck="false" ${answered ? `value="${esc(res[i].typed || '')}" disabled` : ''} placeholder="Gõ phần còn thiếu"><button class="btn primary" id="qSubmit" ${answered ? 'hidden' : ''}>Trả lời</button></div>`;
   const fb = answered ? `<div class="qfb ${res[i].ok ? 'ok' : 'bad'}">${res[i].ok ? '✅ Đúng!' : '❌ Chưa đúng'}</div>` +
     `<div class="qexp" lang="${bcp}">${q.lines.map((l, k) => `<div class="${k ? 'dim' : ''}">${k ? esc(l) : sayable(l, q.lang)}</div>`).join('')}</div>` +
@@ -252,7 +273,7 @@ function answer(o) { if (state.res[state.i] == null) record(o === state.qs[state
 function submitTyped() {
   const q = state.qs[state.i], v = $('#qType', box).value;
   if (!v.trim()) { toast('Hãy gõ đáp án'); return; }
-  record(norm(zhText(v, q.lang)) === norm(zhText(q.ans, q.lang)), { typed: v });
+  record(q.type === 'pinyin' ? checkPinyin(v, q.pron, q.word) : norm(zhText(v, q.lang)) === norm(zhText(q.ans, q.lang)), { typed: v });
 }
 
 // Kết thúc giữa chừng: hiện kết quả phần đã làm (chưa làm câu nào thì về trang ôn thẻ). Đề hằng ngày vẫn giữ để làm tiếp.
@@ -263,10 +284,12 @@ function end() {
   if (!n) { if (state.free) state = null; toCards(); return; }
   state.ended = true; save(); summary();
 }
+// chỉ câu lấy từ video mới tự vào sổ thẻ (câu phiên âm, câu từ thẻ tự thêm thì đã có sẵn trong sổ / Kho)
+const missNote = () => (state.qs.some((q, k) => state.res[k] && !state.res[k].ok && q.itemId != null) ? 'Các câu sai từ video đã được thêm vào sổ thẻ để ôn lại.' : 'Xem lại các câu sai rồi làm thêm một lượt nữa.');
 function freeSummary() {
   const { n, ok } = state, pct = Math.round(100 * ok / n);
   box.innerHTML = `<div class="qcard"><div class="score ${pct >= 80 ? 'ok' : pct >= 50 ? 'miss' : 'bad'}">${ok}/${n} đúng · ${pct}%</div>` +
-    `<div class="dim">${ok === n ? '🎉 Hoàn hảo!' : 'Các câu sai đã được thêm vào sổ thẻ để ôn lại.'}</div>` +
+    `<div class="dim">${ok === n ? '🎉 Hoàn hảo!' : missNote()}</div>` +
     `<div class="row"><button class="btn primary" id="qMore">↻ Làm lượt mới</button><button class="btn" id="qCards">📒 Ôn thẻ</button></div></div>`;
   if (!state.celebrated) { state.celebrated = true; celebrate({ ok, total: n }); }
   $('#qMore', box).onclick = () => startFree(true);
@@ -282,7 +305,7 @@ function summary() {
   const pct = Math.round(100 * ok / qs.length);
   box.innerHTML = `<div class="qcard"><div class="score ${pct >= 80 ? 'ok' : pct >= 50 ? 'miss' : 'bad'}">${ok}/${qs.length} đúng · ${pct}%</div>` +
     `<div class="qlist">${qs.map((q, k) => `<div class="${res[k]?.ok ? 'ok' : 'bad'}" lang="${langInfo(q.lang).bcp}">${res[k]?.ok ? '✓' : '✗'} ${esc(q.lines[0].slice(0, 60))}</div>`).join('')}</div>` +
-    `<div class="dim">${ok === qs.length ? '🎉 Hoàn hảo!' : 'Các câu sai đã được thêm vào sổ thẻ để ôn lại.'}</div>` +
+    `<div class="dim">${ok === qs.length ? '🎉 Hoàn hảo!' : missNote()}</div>` +
     (left ? `<div class="dim">Còn ${left} câu chưa làm.</div>` : '') +
     `<div class="row">${left ? '<button class="btn primary" id="qResume">▶ Làm tiếp</button>' : ''}<button class="btn ${left ? '' : 'primary'}" id="qMore">➕ Làm thêm ${N} câu nữa</button><button class="btn" id="qCards">📒 Ôn thẻ</button></div></div>`;
   if (!left && !state.celebrated) { state.celebrated = true; save(); celebrate({ ok, total: qs.length }); } // mỗi đề chỉ ăn mừng một lần

@@ -17,8 +17,10 @@
 //   HT: lời người kia     rồi  >: *đáp đúng | sai | sai | sai   và  <: lời tiếp của người kia   (lặp lại)   hội thoại nối tiếp: chọn sai một lượt là hỏng cả đoạn
 //   GC: từ | nghĩa   (hoặc từ | phiên âm | nghĩa)  ghép cặp: mỗi dòng một cặp, phần mềm bốc ngẫu nhiên 5 cặp một lượt
 //   VN: chữ cần viết | phiên âm | nghĩa       viết chữ Hán / kana theo đúng thứ tự nét (một từ hoặc câu ngắn, mỗi chữ một ô; bỏ phiên âm được)
+//   PA: chữ Hán | pinyin | nghĩa             gõ PHIÊN ÂM (chỉ tiếng Trung): pinyin kiểu dấu hay kiểu số đều được, chấm cả thanh điệu (bỏ nghĩa được)
 //   thêm  ~ lời giải thích   ở cuối dòng      # Tên bộ   dòng tiêu đề      // ghi chú   dòng bị bỏ qua      \|  để viết dấu |      \n  xuống dòng
 import { shuffle } from './quiz.js';
+import { askable, toMarks } from './pyin.js';
 
 const uniq = a => [...new Set(a)];
 
@@ -30,8 +32,9 @@ const ALIAS = {
   nn: 'multi', nhieu: 'multi', multi: 'multi', cn: 'multi',
   sc: 'seq', sapcau: 'seq', dv: 'read', doc: 'read', nh: 'dlisten', ht: 'chain', hoithoai: 'chain', gc: 'match', ghep: 'match',
   vn: 'stroke', viet: 'stroke', vietnet: 'stroke',
+  pa: 'pinyin', py: 'pinyin', pinyin: 'pinyin', phienam: 'pinyin',
 };
-const CODES = 'TN, NN, DS, G, Đ, S, SC, N, NG, K, DV, NH, HT, GC, VN hoặc T';
+const CODES = 'TN, NN, DS, G, Đ, S, SC, N, NG, K, DV, NH, HT, GC, VN, PA hoặc T';
 // chữ phải viết ở dạng VN (chữ Hán, hiragana, katakana); dấu câu và chữ khác giữ nguyên, không phải viết
 export const WRITABLE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 export const VN_MAX = 12;
@@ -139,16 +142,22 @@ function parseSetRaw(text) {
       chain.pending = '';
     } else if (kind === 'match') {
       if (f.length < 2 || f.length > 3 || f.some(x => !x)) return err('ghép cặp cần dạng “GC: từ | nghĩa” hoặc “GC: từ | phiên âm | nghĩa”');
-      pairs.push({ a: f[0], pron: f.length === 3 ? f[1] : '', b: f[f.length - 1], line: n });
+      pairs.push({ a: f[0], pron: f.length === 3 ? toMarks(f[1], f[0]) : '', b: f[f.length - 1], line: n });
     } else if (kind === 'stroke') {
       if (f.length < 2 || f.length > 3 || !f[0] || !f[f.length - 1]) return err('viết chữ cần dạng: VN: chữ cần viết | phiên âm | nghĩa (hoặc VN: chữ | nghĩa)');
       const text = nl(f[0]).replace(/\s+/g, ''), cnt = [...text].filter(c => WRITABLE.test(c)).length;
       if (!cnt) return err('phần chữ cần viết không có chữ Hán hay kana nào');
       if (cnt > VN_MAX) return err(`dài quá: mỗi câu viết tối đa ${VN_MAX} chữ`);
-      qs.push({ kind: 'stroke', text, prompt: text, pron: f.length === 3 ? f[1] : '', meaning: nl(f[f.length - 1]), explain, line: n });
+      qs.push({ kind: 'stroke', text, prompt: text, pron: f.length === 3 ? toMarks(f[1], text) : '', meaning: nl(f[f.length - 1]), explain, line: n });
+    } else if (kind === 'pinyin') {
+      if (f.length < 2 || f.length > 3 || !f[0] || !f[1]) return err('gõ phiên âm cần dạng: PA: chữ Hán | pinyin | nghĩa (hoặc PA: chữ Hán | pinyin)');
+      const word = nl(f[0]), meaning = nl(f[2] || '');
+      if (!askable(word, f[1])) return err('PA cần chữ Hán và pinyin ghi đủ thanh, ví dụ: PA: 眼睛 | yǎnjing | mắt (hoặc yan3 jing)');
+      const pron = toMarks(f[1], word);
+      qs.push({ kind: 'type', tag: 'pinyin', py: true, prompt: word, answers: [pron], meaning, card: { front: word, back: [pron, meaning] }, explain, line: n });
     } else if (kind === 'vocab') {
       if (f.length < 2 || f.length > 3 || f.some(x => !x)) return err('từ vựng cần dạng “T: từ | nghĩa” hoặc “T: từ | phiên âm | nghĩa”');
-      vocab.push({ word: f[0], pron: f.length === 3 ? f[1] : '', meaning: f[f.length - 1], line: n });
+      vocab.push({ word: f[0], pron: f.length === 3 ? toMarks(f[1], f[0]) : '', meaning: f[f.length - 1], line: n });
     } else if (kind === 'mc' || kind === 'listen') {
       const need = kind === 'mc' ? 'trắc nghiệm cần câu hỏi và ít nhất 2 đáp án: TN: câu hỏi | *đúng | sai' : 'nghe-chọn cần dạng: N: câu để đọc | *đúng | sai | sai';
       if (f.length < 3) return err(need);
@@ -276,5 +285,5 @@ export function buildTest(sets, { mode = 'random', count = 0, listen = true } = 
 
 // Phân loại một câu đã dựng theo “dạng câu” (để thống kê điểm theo dạng và lọc trong Sổ lỗi)
 export const KIND_LABEL = { mc: 'Trắc nghiệm', multi: 'Chọn nhiều đáp án', tf: 'Đúng/Sai', type: 'Tự luận', fill: 'Điền từ', order: 'Sắp xếp câu', listen: 'Nghe-chọn', listentype: 'Nghe-gõ', cloze: 'Kéo thả', vocab: 'Từ vựng',
-  seq: 'Sắp xếp đoạn', read: 'Đọc hiểu', dlisten: 'Nghe hội thoại', chain: 'Hội thoại nối tiếp', match: 'Ghép cặp', stroke: 'Viết chữ' };
+  seq: 'Sắp xếp đoạn', read: 'Đọc hiểu', dlisten: 'Nghe hội thoại', chain: 'Hội thoại nối tiếp', match: 'Ghép cặp', stroke: 'Viết chữ', pinyin: 'Gõ phiên âm' };
 export const kindKey = q => q.tag || (q.kind === 'mc' ? (q.listen ? 'listen' : q.card ? 'vocab' : 'mc') : q.kind === 'type' ? (q.listen ? 'listentype' : 'type') : q.kind);
