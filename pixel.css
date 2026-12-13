@@ -257,6 +257,10 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(90deg, #5fd0
 .hmeta { display: flex; align-items: center; gap: 8px; font-family: var(--pf); font-size: 20px; }
 .hearts { display: inline-flex; gap: 2px; }
 .hrt.off .pix { filter: grayscale(1) opacity(.35); }
+.hrt { cursor: pointer; }
+.hearts.gift .pix { animation: hrtgift 1.2s ease-in-out infinite; }
+@keyframes hrtgift { 50% { filter: drop-shadow(0 0 4px #ffd84d) brightness(1.25); transform: scale(1.15); } }
+html[data-motion=off] .hearts.gift .pix { animation: none; filter: drop-shadow(0 0 4px #ffd84d); }
 @media (max-width: 520px) { .avatar { width: 56px; height: 56px; } .avatar .pix { --z: 3; } .hname b { font-size: 30px; } .hname span { font-size: 20px; } }
 .quests { gap: 10px; }
 .quest { padding: 8px 12px; }

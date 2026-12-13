@@ -18,6 +18,8 @@ import { prefs, savePrefs } from './prefs.js';
 import { pix, badge } from './pixicons.js';
 import * as A from './achieve.js';
 import * as bonus from './bonusq.js';
+import * as heart from './hearts.js';
+import * as sfx from './sfx.js';
 import { habitHtml } from './passport.js';
 import { tr } from './i18n.js';
 import * as store from './store.js';
@@ -369,14 +371,28 @@ function tabBar() {
 function closeMenu() { menu = false; tab = 'today'; bus.emit('steps-reset', 'quest'); render(); $('#vQuest').scrollTop = 0; }
 function openMenu() { menu = true; tab = 'cal'; render(); $('#vQuest').scrollTop = 0; }
 
+const heartDays = (m, today) => heart.week(m, (prefs.goalMin || 15) * 60, today);
+const dm = d => `${d.slice(8)}/${d.slice(5, 7)}`;
+const heartText = (d, today) => `${d.date === today ? 'Hôm nay' : 'Ngày ' + dm(d.date)}: ${d.rest ? 'dùng vé nghỉ' : d.on ? 'đã học' : 'chưa học'}`;
+// bấm vào tim: đủ 7/7 thì nhận quà, không thì cho biết ngày đó
+function tapHeart(date) {
+  const m = tracker.byDate(), today = vnDate(), days = heartDays(m, today), d = days.find(x => x.date === date);
+  if (heart.claim(days, today)) {
+    sfx.play('unlock'); render();
+    toast(`🎁 Đủ 7 tim, bạn nhận ${heart.GIFT} xu`, 5000); return;
+  }
+  const next = heart.nextFrom(bonus.ledger()), all = days.every(x => x.on);
+  if (d) toast(all && next > today ? `${heartText(d, today)} · quà tim tiếp theo mở từ ${dm(next)}` : heartText(d, today), 3000);
+}
+
 function render() {
   mail.deliver(); // mỗi ngày một lá
   const m = tracker.byDate(), today = vnDate();
   const all = [...m.values()], xp = all.reduce((s, d) => s + A.xpOf(d), 0) + A.bonusXp(m), lv = A.levelOf(xp);
   const lvPct = Math.round(100 * (xp - lv.base) / (lv.next - lv.base));
-  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)).filter(d => freeze.studied(m.get(d))).length;
+  const days = heartDays(m, today), weekDays = days.filter(d => d.on).length, gift = heart.ready(days, bonus.ledger(), today);
   const cups = all.filter(d => A.dailyFor(d.date).every(q => A.isDone(q, d))).length;
-  const hearts = Array.from({ length: 7 }, (_, i) => `<span class="hrt ${i < weekDays ? '' : 'off'}">❤</span>`).join('');
+  const hearts = days.map(d => `<span class="hrt ${d.on ? '' : 'off'}" role="button" tabindex="0" data-heart="${d.date}" title="${heartText(d, today)}">❤</span>`).join('');
   if (menu && tab === 'today') tab = 'cal';
   const body = isMail() ? '<div id="qMail" class="mail-page"></div>' : tab === 'book' ? '<div id="qBook" class="sb-page sb-inline"></div>' : tab === 'pomo' ? '<div id="qPomo"></div>' : tab === 'tix' ? '<div id="qTix"></div>' : tab === 'cal' ? calendar.html() : tab === 'review' ? reviewTab(m, today) : tab === 'journal' ? journalTab(today) : tab === 'week' ? periodTab(m, today, 'week') : tab === 'month' ? periodTab(m, today, 'month') : tab === 'ach' ? achTab(m) : tab === 'stats' ? statsTab(m, today) : todayTab(m, today);
   $('#vQuest').toggleAttribute('data-sub', menu); // trang riêng: ẩn tranh và banner
@@ -386,7 +402,7 @@ function render() {
       <div class="hb">
         <div class="hname"><b>LV ${lv.L}</b><span class="grow"></span><span class="cups" title="Số ngày làm xong hết nhiệm vụ">🏆 ${cups}</span></div>
         <div class="xp" title="${xp} XP"><i style="width:${lvPct}%"></i></div>
-        <div class="hmeta"><span>${xp - lv.base}/${lv.next - lv.base} XP</span><span class="grow"></span><span class="hearts" title="${weekDays}/7 ngày có học trong tuần">${hearts}</span></div>
+        <div class="hmeta"><span>${xp - lv.base}/${lv.next - lv.base} XP</span><span class="grow"></span>${gift ? `<span class="hgift">🎁 +${heart.GIFT}</span>` : ''}<span class="hearts${gift ? ' gift' : ''}" title="${weekDays}/7 ngày có học trong 7 ngày gần nhất">${hearts}</span></div>
       </div>
     </div>`;
   $('#questBody').innerHTML = `${head}
@@ -406,6 +422,8 @@ export function init() {
   $('#questBody').addEventListener('click', e => {
     const b = e.target.closest('[data-r]');
     if (b) { range = +b.dataset.r; render(); return; }
+    const hr = e.target.closest('[data-heart]');
+    if (hr) { tapHeart(hr.dataset.heart); return; }
     if (e.target.closest('[data-qmenu]')) { openMenu(); return; }
     if (e.target.closest('[data-qmback]')) { closeMenu(); return; }
     if (e.target.closest('[data-qsum]')) { if (!SUM.some(([k]) => k === tab)) { tab = sumLast; render(); } return; }
@@ -426,6 +444,7 @@ export function init() {
       if (d.jqadd) setTimeout(() => $('#questBody .jq:last-of-type')?.focus(), 0);
     }
   });
+  $('#questBody').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-heart]')) { e.preventDefault(); tapHeart(e.target.dataset.heart); } });
   $('#questBody').addEventListener('toggle', e => {
     if (e.target.matches?.('.jqs')) jqOpen = e.target.open;
     if (e.target.matches?.('.qgroup')) openG[e.target.open ? 'add' : 'delete'](e.target.dataset.qg);
