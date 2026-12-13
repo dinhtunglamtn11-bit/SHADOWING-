@@ -260,4 +260,6 @@ canvas.port-prop.zoom { transform: scale(1.7); position: relative; z-index: 3; c
 .port-tab { transition: filter .15s, background-color .2s, border-color .2s; }
 @keyframes port-slide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .port-story, .port-story.cine canvas, .port-panel, .port-bubble, .port-say, .port-face, .port-choices .port-btn { animation: none !important; } .port-btn:active { transform: none; } }
+/* thẻ mở chương: khung tối sau chữ để đọc rõ trên trời sáng */
+.port-cap.ch { left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 92%; padding: 8px 22px; background: rgba(13,15,25,.72); border: 2px solid #3d4468; }
 .port-cap.long { top: 4%; left: 4%; right: 4%; margin: 0 auto; width: fit-content; max-width: 92%; padding: 6px 12px; font-size: 18px; line-height: 1.35; background: rgba(13,15,25,.72); border: 2px solid #3d4468; }

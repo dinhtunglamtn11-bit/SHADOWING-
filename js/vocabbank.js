@@ -21,6 +21,7 @@ import * as wl from './wordlink.js';
 import * as am from './altmean.js';
 import { toDeckDialog } from './cardadd.js';
 import * as wp from './wplace.js';
+import * as charweb from './charweb.js';
 import { ask, undoable } from './ask.js';
 const SYN = EP.VOCAB_BANK_SYNTAX || '@mục: Giao tiếp\n# Bài 1\n你好 | nǐ hǎo | xin chào | 你好，我叫小明。 = Xin chào, mình tên là Tiểu Minh.\n谢谢 | xièxie | cảm ơn';
 const vocabBankPrompt = EP.vocabBankPrompt || (() => 'Chưa có prompt này: file exprompts.js trên máy chủ còn bản cũ, hãy tải lên đủ các gói cập nhật.');
@@ -321,7 +322,7 @@ function drawBank() {
     return (newCat && hasCat && !F.cat ? `<div class="vc-ch" data-hc="${esc(encodeURIComponent(c))}">${ck(shown.filter(x => (x.cat || '') === c))}${c ? `${cm.icon('vcat', c, lang)} <span class="gt">${esc(c)}</span>` : '📭 Chưa có mục'} <span class="dim">(${nCat(c)})</span></div>` : '')
       + (newCat || (p.group || '') !== g ? `<div class="vc-gh" data-hg="${esc(pairKey(w))}">${ck(shown.filter(x => pairKey(x) === pairKey(w)))}${g ? `${cm.icon('vgrp', pairKey(w), lang)} <span class="gt">${esc(g)}</span>` : '🔖 Chưa phân nhóm'} <span class="dim">(${nIn(c, g)})</span></div>` : '');
   };
-  const row = (w, i) => `${head(w, i)}<div class="card wvrow ${F.pick ? 'vc-pk' : ''} ${picked.has(vk(w)) ? 'on' : ''}" style="cursor:${F.pick ? 'pointer' : 'default'}" data-id="${esc(w.id)}" data-vk="${esc(vk(w))}">${F.pick ? `<input type="checkbox" class="vc-ck" ${picked.has(vk(w)) ? 'checked' : ''} aria-label="Chọn">` : ''}<div class="ci"><span><b class="wvw" lang="${bcp}">${esc(w.word)}</b> <span class="wvp dim">${esc(w.pron || '')}</span>${am.markChips(w)}</span>`;
+  const row = (w, i) => `${head(w, i)}<div class="card wvrow ${F.pick ? 'vc-pk' : ''} ${picked.has(vk(w)) ? 'on' : ''}" style="cursor:${F.pick ? 'pointer' : 'default'}" data-id="${esc(w.id)}" data-vk="${esc(vk(w))}" ${!F.pick && charweb.usable(lang) ? `data-cwhost="${lang}"` : ''}>${F.pick ? `<input type="checkbox" class="vc-ck" ${picked.has(vk(w)) ? 'checked' : ''} aria-label="Chọn">` : ''}<div class="ci"><span><b class="wvw" lang="${bcp}">${!F.pick && charweb.usable(lang) ? charweb.wrap(w.word) : esc(w.word)}</b> <span class="wvp dim">${esc(w.pron || '')}</span>${am.markChips(w)}</span>`;
   const jb = justB && loadB().find(b => b.id === justB && !b.undone && b.lang === lang); if (!jb) justB = '';
   root.innerHTML = `${nav('bank')}${jb ? `<div class="qcard vi-just"><span>📥 Vừa nhập ${jb.news.length} từ mới${jb.upd.length ? ` · đổi ${jb.upd.length} từ cũ` : ''}. Nhập nhầm?</span><button class="btn" id="vcUndoB">↩ Hoàn tác cả đợt</button><button class="btn" id="vcJustX" title="Ẩn">✖</button></div>` : ''}
     <div class="qcard"><div class="dim">${wp.nIds(all)} từ ${esc(langInfo().name)}${hasCat ? ` · ${cats.length} mục` : ''} · ${allGroups.length} nhóm${nWeak ? ` · <span class="bad">${nWeak} từ hay sai</span>` : ''}</div>

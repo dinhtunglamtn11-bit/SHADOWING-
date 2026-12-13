@@ -8,7 +8,7 @@ import * as am from './altmean.js';
 import * as decks from './decks.js';
 import * as cm from './cmeta.js';
 import { addCards } from './cardadd.js';
-import { playClip, canPlay, say, stopClip } from './clip.js';
+import { playClip, canPlay, stopClip } from './clip.js';
 import { prefs, savePrefs } from './prefs.js';
 import * as quiz from './quiz.js';
 import * as sets from './sets.js';
@@ -17,7 +17,8 @@ import * as mistakeui from './mistakeui.js';
 import * as study from './study.js';
 import { celebrate } from './celebrate.js';
 import * as vocab from './vocabbank.js';
-import { sayable } from './tts.js';
+import { sayable, spk } from './tts.js';
+import * as charweb from './charweb.js';
 import { ask, undoable } from './ask.js';
 
 let tab = 'cards';
@@ -129,22 +130,25 @@ async function renderSession() {
   const hasClip = c.itemId ? await canPlay(c.itemId) : false;
   if (tab !== 'cards' || session !== s) return; // đã chuyển tab hoặc thoát trong lúc chờ
   const hide = s.listen && hasClip && !s.flipped;
-  const front = hide ? '<div class="dim">🎧 Nghe rồi nhớ lại câu và nghĩa</div>' : `<div class="qtext" lang="${bcp}">${sayable(c.front, c.lang)}</div>`;
+  // đã hiện đáp án: chữ Hán bấm được để xem Mạng chữ (trước đó thì không, kẻo lộ nghĩa); đọc to bằng nút loa
+  const web = s.flipped && charweb.usable(c.lang || 'zh');
+  // thẻ thường: loa cạnh chữ. Thẻ từ video: chỉ nút “Nghe câu” (tiếng thật trong video). Không bao giờ tự phát, bấm mới đọc.
+  const line = () => { const h = sayable(c.front, c.lang); return hasClip ? h.replace(/<span class="spk".*$/s, '') : h; };
+  const qline = () => `<div class="qtext" lang="${bcp}" ${web ? 'data-cwat' : ''}>${web ? charweb.wrap(c.front) + (hasClip ? '' : spk(c.front, bcp)) : line()}</div>`;
+  const front = hide ? '<div class="dim">🎧 Nghe rồi nhớ lại câu và nghĩa</div>' : qline();
   const kw = c.wref && store.get('wwords', c.wref), kwOk = kw && !kw.deleted && kw.meaning, shortL = l => (kwOk && l === kw.meaning ? am.mainMean(kw) : l); /* nghĩa nối nhiều chỗ: hiện nghĩa đầu, còn lại ở icon */
   const back = s.flipped ? (c.back || []).map((l, i, a) => `<div class="qback" lang="${bcp}">${esc(shortL(l))}${kwOk && l === kw.meaning ? am.icon(c.lang || 'zh', c.front, am.mainMean(kw)) : ''}</div>`).join('') : '';
   const meta = `${c.weak ? '<span class="bad">câu yếu</span> · ' : ''}${c.reps ? `đã ôn ${c.reps} lần` : 'thẻ mới'}${c.title ? ' · ' + esc(c.title) : ''}`;
   body().innerHTML = `<div class="qprog"><span>Còn ${s.queue.length} thẻ</span><progress max="${s.total}" value="${s.done}"></progress><button class="btn" id="rvEnd">⏹ Kết thúc</button></div>
-    <div class="qcard">
+    <div class="qcard" ${web ? `data-cwhost="${c.lang || 'zh'}"` : ''}>
       <div class="dim">${meta}</div>
-      <div class="row c"><button class="btn big" id="rvPlay">🔊 ${hasClip ? 'Nghe câu' : 'Đọc to'}</button></div>
-      ${front}${s.flipped && hide ? `<div class="qtext" lang="${bcp}">${sayable(c.front, c.lang)}</div>` : ''}${back}
+      ${hasClip ? '<div class="row c"><button class="btn big" id="rvPlay">🔊 Nghe câu</button></div>' : ''}
+      ${front}${s.flipped && hide ? qline() : ''}${back}
       ${s.flipped ? `<div class="grades">${[0, 1, 2, 3].map(g => `<button class="btn g${g}" data-g="${g}"><b>${['Quên', 'Khó', 'Được', 'Dễ'][g]}</b><small>${cards.previewText(c, g)}</small><i>${g + 1}</i></button>`).join('')}</div>`
         : '<div class="row c"><button class="btn primary big" id="rvFlip">Hiện đáp án (Space)</button></div>'}
     </div>`;
-  const play = () => (hasClip ? playClip(c.itemId, c.t0, c.t1, c.lang) : say(c.front, bcp));
-  $('#rvPlay').onclick = play;
+  $('#rvPlay')?.addEventListener('click', () => playClip(c.itemId, c.t0, c.t1, c.lang));
   $('#rvEnd').onclick = endSession;
-  if (hide || s.listen) setTimeout(play, 150);
   $('#rvFlip')?.addEventListener('click', () => { s.flipped = true; renderSession(); });
   $$('.grades [data-g]', body()).forEach(b => b.onclick = () => gradeCard(id, +b.dataset.g));
 }

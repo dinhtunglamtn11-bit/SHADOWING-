@@ -72,7 +72,7 @@ export function createStory(env) {
   // bìa chương: hiện một lần khi mở cảnh đầu của chương
   async function cover(me, ch) {
     box.className = 'port-story cine';
-    box.innerHTML = `<canvas width="320" height="220"></canvas><div class="port-cap tp-u"><b>Chương ${ch}</b><br>${esc(CHAPTERS[ch - 1][0])}</div><div class="port-cutbar"><span></span><button class="port-btn" data-next="1">${tr('Tiếp')}</button></div>`;
+    box.innerHTML = `<canvas width="320" height="220"></canvas><div class="port-cap ch tp-u"><b>Chương ${ch}</b><br>${esc(CHAPTERS[ch - 1][0])}</div><div class="port-cutbar"><span></span><button class="port-btn" data-next="1">${tr('Tiếp')}</button></div>`;
     paintBg(box.querySelector('canvas').getContext('2d'), CHAPTERS[ch - 1][1], 1); S.fanfare();
     await wait(me, done => { me.click = e => { if (e.target.closest('[data-next]')) { me.click = null; done(); } }; });
     stageHtml();
