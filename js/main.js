@@ -207,7 +207,7 @@ bus.on('mute', syncSfx);
 // Thu gọn: chỉ một nút hiện ngôn ngữ đang học; bấm vào mới xổ ra menu 4 ngôn ngữ để chọn
 function renderLangs() {
   const cur = LANGS.find(l => l.id === getLang()) || LANGS[0], nm = l => l.name.replace('Tiếng ', '');
-  $('#langs').innerHTML = `<button class="chip on" id="langCur" aria-haspopup="true" title="Đổi ngôn ngữ đang học">${cur.short}<small class="lname"> ${nm(cur)}</small> ▾</button>` +
+  $('#langs').innerHTML = `<button class="chip on" id="langCur" aria-haspopup="true" title="Đổi ngôn ngữ đang học">${cur.short}<small class="lname"> ${nm(cur)}</small><span class="lcar"> ▾</span></button>` +
     `<div id="langMenu" hidden>${LANGS.map(l => `<button class="chip ${l.id === cur.id ? 'on' : ''}" data-l="${l.id}">${l.short}<small class="lname"> ${nm(l)}</small></button>`).join('')}</div>`;
 }
 const closeLangMenu = () => { const m = $('#langMenu'); if (m) m.hidden = true; };
