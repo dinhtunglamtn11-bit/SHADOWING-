@@ -222,7 +222,7 @@ export function openNews(id) {
       <div class="np-qo" ${show ? '' : 'hidden'}>${Object.entries(ANS_NAME).map(([v, n]) => `<button type="button" class="np-o${pick === v ? ' on' : ''}${done && q.a === v ? ' key' : ''}" data-a="${v}" data-k="${k}" ${done ? 'disabled' : ''}><span class="gt">${n}</span></button>`).join('')}
         ${done ? `<p class="np-why"><span>${ok ? '✓ Đúng' : `✗ Đáp án: ${ANS_NAME[q.a]}`}</span>${q.why ? ` · <span class="gt">${esc(q.why)}</span>` : ''}</p>` : ''}</div></div>`;
   };
-  const secQs = s => (s.qs?.length ? `<div class="np-quiz"><div class="np-qh gt">True · False · Not Given</div>${s.qs.map(q => qHtml(q, at++)).join('')}</div>` : '');
+  const secQs = s => (s.qs?.length ? `<div class="np-quiz"><div class="np-qh gt">Question${s.qs.length > 1 ? 's' : ''} ${at + 1}${s.qs.length > 1 ? `–${at + s.qs.length}` : ''}</div>${s.qs.map(q => qHtml(q, at++)).join('')}</div>` : '');
   const footHtml = () => {
     const y = store.get('mail', id);
     if (!qs.length) return '';
