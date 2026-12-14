@@ -301,6 +301,10 @@ const FX = {
   rip({ n }) { // một nấc giấy rách khi đang kéo cuống vé
     for (let i = 0; i < 4; i++) n({ t: i * 0.016, d: 0.03, f: 2100 + Math.random() * 2200, v: 0.2 + Math.random() * 0.16, q: 1.2 });
   },
+  habsky({ g, n, BELL }) { // xong hết thói quen: sáu nốt đi lên rồi ba tiếng pháo nhỏ
+    [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568].forEach((f, i) => g({ f, t: i * 0.1, d: i === 5 ? 1.2 : 0.5, v: 0.14, p: BELL }));
+    [0.2, 0.95, 1.7].forEach(t => n({ t, d: 0.25, f: 2600, to: 900, v: 0.22, q: 0.7 }));
+  },
   boing({ g }) { g({ f: 180, to: 520, d: 0.16, v: 0.24 }); g({ f: 520, to: 300, t: 0.14, d: 0.22, v: 0.18 }); }, // nhún nhảy
   toss({ n, thock }) { n({ d: 0.35, f: 600, to: 2200, v: 0.18, q: 2, swell: true }); thock(0.62, 300, 0.16); }, // tung đồ lên rồi chụp lại
   // ---- 11 hành động Huyền thoại khi chạm Lame (thời điểm khớp js/rare/actions.js) ----

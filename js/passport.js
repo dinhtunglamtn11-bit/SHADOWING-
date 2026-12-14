@@ -16,6 +16,7 @@ import * as ap from './ap.js';
 import { TITLES, isTitle, studyStats } from './titles.js';
 import { prefs } from './prefs.js';
 import * as sfx from './sfx.js';
+import * as habsky from './habsky.js';
 import { uiLang } from './i18n.js';
 import { WORLD } from './pass-world.js';
 import { BY_ID as RARE_ITEM, isRare } from './rare/data.js';
@@ -29,7 +30,7 @@ const KEY = 'passport:v1', WELCOME = 100;
 const HWV = 2;
 const START_BONUS = 300; // thưởng khởi đầu cố định: cộng cùng WELCOME vào số xu của mọi người chơi (tổng 400 🪙 đầu game)
 let P = load(), root = null, active = false, pushT = 0, dirty = false, hdirty = false;
-const S = { wv: 'cont', group: 1, cc: 'jp', cont: 'as', reg: 'ea', lv: 'world', shopSub: 'Mũ và tóc', habOpen: true, he: '', hn: '', hc: '10' };
+const S = { wv: 'cont', group: 1, cc: 'jp', cont: 'as', reg: 'ea', lv: 'world', shopSub: 'Mũ và tóc', habOpen: false, he: '', hn: '', hc: '10' };
 // CC / CC_CONT / CC_REG lấy từ pass-world.js: chỉ các nước đã có thẻ (có mã) mới vào đây
 const CC = {}, CC_CONT = {}, CC_REG = {};
 for (const ct of WORLD) for (const rg of ct.regions) for (const e of rg.c) { const [vi, en, code] = e.split('|'); if (code) { CC[code] = [vi, en]; CC_CONT[code] = ct.k; CC_REG[code] = rg.k; } }
@@ -378,10 +379,15 @@ function drawCont(cv, k) {
 export function habitHtml() {
   hpull();
   const hl = habList(), hDone = hl.filter(x => habDone(vnDate(), x.id)).length, hToday = habitCoins(vnDate());
-  return `<div class="pp-hab"><button class="pp-hh" data-hab="toggle"><b>✅ ${t('Thói quen hằng ngày', 'Daily habits')}</b><small>${hDone}/${hl.length}</small><span class="grow"></span><small>+${hToday} 🪙</small><span>${S.habOpen ? '▾' : '▸'}</span></button>
-    <div class="pp-hbody" ${S.habOpen ? '' : 'hidden'}>${hl.map(x => `<div class="pp-hr${habDone(vnDate(), x.id) ? ' done' : ''}"><button class="pp-hc" data-hc="${x.id}" aria-label="${t('Đánh dấu hoàn thành', 'Mark done')}">${habDone(vnDate(), x.id) ? '☑' : '☐'}</button><span class="gt grow">${esc(x.name)}</span><b>+${+x.coins || 0} 🪙</b><button class="pp-hi" data-he="${x.id}" aria-label="${t('Sửa', 'Edit')}">✏️</button><button class="pp-hi" data-hd="${x.id}" aria-label="${t('Xóa', 'Delete')}">✕</button></div>`).join('') || `<div class="dim">${t('Chưa có thói quen nào. Thêm thói quen của bạn bên dưới, mỗi lần tick xong sẽ nhận xu bạn đặt.', 'No habits yet. Add your own below; each time you tick one you earn the coins you set.')}</div>`}
+  return `<div class="pp-hab"><button class="pp-hh" data-hab="toggle" aria-expanded="${S.habOpen}"><span class="qg-t"><b>✅ ${t('Thói quen hằng ngày', 'Daily habits')}</b><span class="qg-n">${hDone}/${hl.length} ${t('đã xong', 'done')}</span><span class="rew">🪙 ${hToday}</span></span><span class="prog"><i style="width:${hl.length ? Math.round(100 * hDone / hl.length) : 0}%"></i></span></button>
+    <div class="pp-hbody" ${S.habOpen ? '' : 'hidden'}>${hl.length ? `<canvas class="hab-sky" role="img" aria-label="${t('Chòm sao', 'Constellation')} ${hDone}/${hl.length}"></canvas>` : ''}<div class="pp-hlist">${hl.map(x => `<div class="pp-hr${habDone(vnDate(), x.id) ? ' done' : ''}"><button class="pp-hc" data-hc="${x.id}" aria-label="${t('Đánh dấu hoàn thành', 'Mark done')}">${habDone(vnDate(), x.id) ? '☑' : '☐'}</button><span class="gt grow">${esc(x.name)}</span><b>+${+x.coins || 0} 🪙</b><button class="pp-hi" data-he="${x.id}" aria-label="${t('Sửa', 'Edit')}">✏️</button><button class="pp-hi" data-hd="${x.id}" aria-label="${t('Xóa', 'Delete')}">✕</button></div>`).join('') || `<div class="dim">${t('Chưa có thói quen nào. Thêm thói quen của bạn bên dưới, mỗi lần tick xong sẽ nhận xu bạn đặt.', 'No habits yet. Add your own below; each time you tick one you earn the coins you set.')}</div>`}
       <div class="pp-hf"><input id="habName" class="gt" maxlength="60" placeholder="${t('Tên thói quen (vd: Uống đủ nước)', 'Habit name (e.g. Drink water)')}" value="${esc(S.hn)}"><input id="habCoins" type="number" min="0" max="9999" inputmode="numeric" value="${esc(S.hc)}" aria-label="${t('Xu thưởng', 'Coin reward')}"><span class="dim">🪙</span>
-        <button class="btn primary" data-hab="save">${S.he ? t('Lưu', 'Save') : t('Thêm', 'Add')}</button>${S.he ? `<button class="btn" data-hab="cancel">${t('Hủy', 'Cancel')}</button>` : ''}</div></div></div>`;
+        <button class="btn primary" data-hab="save">${S.he ? t('Lưu', 'Save') : t('Thêm', 'Add')}</button>${S.he ? `<button class="btn" data-hab="cancel">${t('Hủy', 'Cancel')}</button>` : ''}</div></div></div></div>`;
+}
+// sau khi trang Nhiệm vụ vẽ xong: cho khung sao biết hôm nay được bao nhiêu việc (kể cả khi đang thu gọn)
+export function habitSky() {
+  const hl = habList(), d = vnDate();
+  habsky.mount(document.querySelector('canvas.hab-sky'), hl.filter(x => habDone(d, x.id)).length, hl.length);
 }
 
 function drawFlag(cv, cc) { // cờ pixel nhỏ cho ô chọn nước

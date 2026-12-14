@@ -140,6 +140,7 @@ export function todayQ(date = vnDate()) {
   const list = pool(s), had = list.find(x => x.id === s.open?.[date]);
   return { date, done: null, item: had || (list.length ? list[hash('cipher-q:' + date) % list.length] : null) };
 }
+export const opened = date => !!state().open?.[date]; // đã mở thư hôm đó rồi (đồng bộ giữa các máy)
 export function markOpen(date, id) { if (state().open?.[date] !== id) patch({ open: { ...(state().open || {}), [date]: id } }); }
 
 export const grade = (item, pick) => pick.length === item.a.length && [...pick].sort((a, b) => a - b).every((v, i) => v === item.a[i]);

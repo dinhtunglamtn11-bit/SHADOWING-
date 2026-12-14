@@ -74,15 +74,17 @@ export function flight(kind, W, H, bw, bh, rtl = false) {
 // ---------- khí cầu và nhãn nhỏ ở góc ----------
 let balloon = null, chip = null, flownOn = '', timer = 0;
 const waiting = () => { const t = C.todayQ(); return t.item && !t.done ? t : null; };
+// khí cầu và nhãn góc chỉ để báo: đã mở thư một lần trong ngày thì thôi, câu trả lời làm sau trong mục Cipher
+const pending = () => { const t = waiting(); return t && !C.opened(t.date) ? t : null; };
 function clear() { balloon?.remove(); balloon = null; chip?.remove(); chip = null; }
 function showChip() {
-  if (chip || !waiting()) return;
+  if (chip || !pending()) return;
   chip = document.createElement('button');
   chip.type = 'button'; chip.className = 'cph-chip'; chip.dataset.cipher = ''; chip.title = 'Cipher: câu hỏi hôm nay đang chờ';
   chip.setAttribute('aria-label', chip.title); chip.innerHTML = balloonSvg();
   document.body.append(chip);
 }
-export function fly(kind = pathOf(vnDate()), t = waiting()) {
+export function fly(kind = pathOf(vnDate()), t = pending()) {
   if (!t) return null;
   clear(); flownOn = t.date;
   const b = document.createElement('button');
@@ -112,7 +114,7 @@ export function fly(kind = pathOf(vnDate()), t = waiting()) {
 }
 function tick() {
   clearTimeout(timer);
-  const t = waiting();
+  const t = pending();
   if (!t) { clear(); nag(); }
   else if (flownOn !== t.date) {
     if (balloon || chip) clear(); // còn sót của hôm trước
@@ -135,7 +137,7 @@ function dialog() {
   if (dlg?.open) return dlg;
   dlg = document.createElement('dialog'); dlg.className = 'cph-dlg'; document.body.append(dlg); dlg.showModal();
   const d = dlg;
-  d.addEventListener('close', () => { d.remove(); if (dlg === d) dlg = null; if (waiting() && !balloon) showChip(); });
+  d.addEventListener('close', () => { d.remove(); if (dlg === d) dlg = null; if (!balloon) showChip(); });
   return d;
 }
 const head = (title, sub = '', back = false) => `<div class="cph-hd">${back ? '<button type="button" class="btn" data-back aria-label="Quay lại">←</button>' : ''}<b>${title}</b>${sub ? `<span class="gt">${sub}</span>` : ''}<span class="grow"></span><button type="button" class="btn" data-x aria-label="Đóng">✕</button></div>`;
@@ -269,7 +271,7 @@ export function panel(el) {
 export function init() {
   document.addEventListener('click', e => { if (e.target.closest('[data-cipher]')) openCipher(); });
   panel(document.getElementById('cipherImport'));
-  bus.on('store', c => { if (c === 'cipher' || c === '*') { if (!waiting()) clear(); } });
+  bus.on('store', c => { if (c === 'cipher' || c === '*') { if (!pending()) clear(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { clearTimeout(timer); timer = setTimeout(tick, 4000); } });
   timer = setTimeout(tick, 12000 + Math.random() * 18000);
 }

@@ -706,7 +706,20 @@ body.vx-on #cueList { display: none; }
 .pp-cb.on .dim { color: #2b1d3a; opacity: .75; }
 .pp-hab { border: 4px solid var(--line); background: var(--panel); margin: 8px 0; }
 .pp-hh { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; background: transparent; border: 0; color: var(--text); font: inherit; cursor: pointer; text-align: left; }
-.pp-hbody { padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+.pp-hab { container-type: inline-size; }
+.pp-hh { flex-direction: column; align-items: stretch; gap: 8px; }
+.pp-hh[aria-expanded="true"] .qg-t b::before { content: '▾ '; }
+.pp-hh .prog { display: block; }
+.pp-hh .prog i { display: block; height: 100%; }
+.pp-hbody { padding: 4px 12px 12px; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.pp-hbody[hidden] { display: none; }
+.hab-sky { display: block; width: 100%; height: 250px; image-rendering: pixelated; border: 3px solid #0c0720; box-sizing: border-box; background: #0e0826; }
+.pp-hlist { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+@container (min-width: 560px) {
+  .pp-hbody { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .hab-sky { height: 400px; position: sticky; top: 8px; }
+  .pp-hlist:only-child { grid-column: 1 / -1; }
+}
 .pp-hr { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 3px solid var(--line); }
 .pp-hr.done { border-color: #5fb85a; opacity: .8; }
 .pp-hr.done > span { text-decoration: line-through; }
@@ -1383,7 +1396,9 @@ button.sb-day.fut { opacity: .4; cursor: default; }
 #updBar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 60; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 20px); padding: 8px 12px; background: #fff6dc; color: #2d1f47; border: 3px solid #2d1f47; box-sizing: border-box; }
 
 /* ---------- thử thách tuần: ô bốc và máy capsule ---------- */
-.wk-box { margin: 10px 0; padding: 10px; background: #fff6dc; color: #2d1f47; border: 3px solid #2d1f47; display: grid; gap: 8px; }
+.wk-box { margin: 10px 0; padding: 10px; background: #fff6dc; color: #2d1f47; border: 3px solid #2d1f47; }
+.wk-box > .quests, .wk-box > .gc-picks { margin-top: 8px; }
+.wk-box > summary .prog { margin-top: 8px; }
 .wk-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--pf); font-size: 20px; }
 .wk-head .rew { margin-left: auto; }
 .wk-box .quests { color: var(--text); }
