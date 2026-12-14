@@ -2666,3 +2666,29 @@ button.np-card.np-wk.np-cn { border:3px solid; border-radius:14px; outline:2px d
 #questBody .qgroup[data-qg="week"] { --qc: #5cc8ff; }
 #questBody .qgroup[data-qg="habit"] { --qc: #5fd88a; }
 #questBody .qgroup[data-qg] > summary .prog i { background: var(--qc); }
+
+/* Passport: hàng Hôm nay, 4 thẻ, Khám phá hai cột, Bộ sưu tập */
+.pp-today { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px; background: var(--panel); border: 4px solid var(--line); }
+.pp-tdh { font-family: var(--pf); font-size: 21px; }
+.pp-td { display: flex; align-items: center; gap: 8px; }
+.pp-td .btn { padding: 3px 12px; }
+.pp-temfc { margin-top: 12px; }
+.pp-red { display: inline-block; width: 10px; height: 10px; margin-left: 6px; border-radius: 50%; background: #ff4a5a; border: 2px solid #fff; vertical-align: top; }
+.pp-conts { display: flex; flex-wrap: wrap; gap: 6px; }
+.pp-cont1 { display: inline-flex; align-items: center; gap: 6px; font: inherit; color: var(--text); background: var(--panel); border: 3px solid var(--line); padding: 3px 10px; cursor: pointer; }
+.pp-cont1 canvas { width: 32px; height: 24px; image-rendering: pixelated; }
+.pp-cont1.on { background: var(--hl, #ffd84d); color: #2b1d3a; border-color: var(--ink, #2b1d3a); }
+.pp-explore { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.pp-mapcol, .pp-listcol { min-width: 0; }
+.pp-listcol { display: flex; flex-direction: column; gap: 8px; }
+.pp-listcol .pp-cl { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.pp-ch { margin: 6px 0 0; font-size: 18px; }
+.pp-rh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+@media (min-width: 960px) {
+  .pp-explore { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+  .pp-mapcol { position: sticky; top: 8px; }
+  .pp-listcol .pp-cl { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+}
+.pp-rarelist { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; margin: 8px 0; }
+.pp-rarelist .pp-rare { margin: 0; }
+.pp-rarecc { align-self: flex-start; font: inherit; font-size: 13px; color: var(--text); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; box-shadow: none; clip-path: none; }

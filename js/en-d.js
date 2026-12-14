@@ -495,7 +495,7 @@ export default {
   "Mọt sách": "Bookworm", "Số tài liệu, ghi chú, bài đã đọc": "Documents, notes and articles read",
   "Thính tai": "Sharp ears", "Số câu chép chính tả": "Dictation sentences",
   "Giọng nói": "Voice", "Số câu luyện nói": "Speaking sentences",
-  "Nét chữ": "Calligrapher", "Số chữ đã viết": "Characters written",
+  "Nét chữ": "Calligrapher", "Số chữ đã viết": "Characters written", "Thợ săn bầu trời": "Sky hunter", "món": "items", "Số món vật thể lạ khác nhau từng bắt được (Sổ bầu trời có {} món)": "Different strange objects ever caught (the Sky log holds {1})",
   "Ngôi sao nhiệm vụ": "Quest star", "Số ngày làm xong hết nhiệm vụ trong ngày": "Days with all daily quests done",
   "Thăng cấp": "Level up", "Cấp độ đạt được": "Level reached",
   "bài": "items", "chữ": "characters", "thẻ": "cards",

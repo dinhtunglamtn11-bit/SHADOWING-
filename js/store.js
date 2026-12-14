@@ -2,6 +2,7 @@
 // - Tài liệu (items, folders, days, prefs): đồng bộ, bản nào mới hơn (trường u) thì thắng.
 // - File (video, PDF, âm thanh): chỉ lưu trong máy này, không đồng bộ.
 import { bus, vnDate, addDays } from './util.js';
+import { merge as mergeSky } from './sky-data.js';
 
 const COLS = ['items', 'folders', 'days', 'prefs', 'cards', 'sets', 'hw', 'wsets', 'articles', 'wfolders', 'tests', 'mistakes', 'wwords', 'posts', 'stories', 'chapters', 'events', 'hwwords', 'topics', 'topiclogs', 'mail', 'visits', 'cipher'];
 const mem = Object.fromEntries(COLS.map(c => [c, new Map()]));
@@ -281,6 +282,12 @@ export function setUser(user, fb) {
             const m = { ...win, [f]: map, u: Math.max(r.u || 0, l.u || 0) + 1 };
             mem[c].set(id, m); saveLocal(c, id, m); push(c, id, m); changed = true; return;
           }
+        }
+        if (c === 'prefs' && id.startsWith('sky_') && l) { // sổ vật thể lạ: gộp theo hợp, không để bản nào đè mất bản kia
+          const m = mergeSky(l, r);
+          if (!same(m, mergeSky(r))) { const d = { ...m, u: Math.max(r.u || 0, l.u || 0) + 1 }; mem[c].set(id, d); saveLocal(c, id, d); push(c, id, d); changed = true; }
+          else if (!same(m, mergeSky(l))) { mem[c].set(id, r); saveLocal(c, id, r); changed = true; }
+          return;
         }
         if (((c === 'prefs' && (id === 'port' || id === 'ap')) || (c === 'cipher' && id === 'state')) && l && (r.u || 0) !== (l.u || 0)) {
           const rNew = (r.u || 0) > (l.u || 0), win = rNew ? r : l, m = mergePort(rNew ? l : r, win);

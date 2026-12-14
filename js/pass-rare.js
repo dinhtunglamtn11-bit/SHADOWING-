@@ -72,11 +72,14 @@ export function art(cc, colored = true) {
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // chèn khung thẻ hiếm ngay trước dãy tab của màn một nước
-export function mount(root, cc, { vi, open, onBought }) {
-  const tabs = root.querySelector('.pp-tabs'), c = RARE[cc];
-  if (!tabs || !c) return;
+export function mount(root, cc, o) {
+  const tabs = root.querySelector('.pp-tabs');
+  if (!tabs || !RARE[cc]) return;
   root.querySelector('.pp-rare')?.remove();
-  const t = (a, b) => (vi ? a : b), has = owned(cc), can = open && ap.balance() >= PRICE;
+  tabs.before(card(cc, o));
+}
+export function card(cc, { vi, open, onBought }) {
+  const c = RARE[cc], t = (a, b) => (vi ? a : b), has = owned(cc), can = open && ap.balance() >= PRICE;
   const box = document.createElement('div'); box.className = 'pp-rare' + (has ? ' own' : '');
   box.innerHTML = `<span class="cv"></span><span class="tx"><small>✦ ${t('Thẻ hiếm', 'Rare card')}</small><b class="gt">${esc(vi ? c[0] : c[1])}</b>`
     + (has ? `<span class="gt">${esc(vi ? c[2] : c[3])}</span></span>`
@@ -86,5 +89,5 @@ export function mount(root, cc, { vi, open, onBought }) {
     if (!await ask(t(`Mua thẻ hiếm này với ${PRICE} AP?`, `Buy this rare card for ${PRICE} AP?`))) return;
     if (buy(cc, open)) onBought();
   });
-  tabs.before(box);
+  return box;
 }

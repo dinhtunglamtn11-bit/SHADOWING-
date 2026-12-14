@@ -63,6 +63,7 @@ export async function createMap(box, opts) {
       trace(c); ctx.fillStyle = t >= 0 ? col.tier[t] : col.land; ctx.fill(); ctx.stroke();
       if (t === 4) glowers.push(c);
     }
+    if (col.hot) { ctx.strokeStyle = col.hot; ctx.lineWidth = 1.5; for (const c of world) if (c.iso in opts.tiers) { trace(c); ctx.stroke(); } } // viền vàng: nước bấm vào được
     if (glowers.length) { ctx.save(); ctx.shadowColor = col.glow; ctx.shadowBlur = 14; ctx.fillStyle = col.tier[4]; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; for (const c of glowers) { trace(c); ctx.fill(); ctx.stroke(); } ctx.restore(); }
     for (const c of [sel, hov]) if (c) { trace(c); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
     // mã nước: chỉ hiện khi nước đủ rộng trên màn hình
@@ -85,7 +86,7 @@ export async function createMap(box, opts) {
     if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, p);
     if (pinch && ptrs.size >= 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, pinch.k * d / (pinch.d || 1)); moved = 99; return; }
     if (drag && ptrs.size === 1) { const dx = p[0] - drag.x, dy = p[1] - drag.y; moved += Math.abs(dx) + Math.abs(dy); if (moved > 6) { ox += dx; oy += dy; clamp(); redraw(); } drag = { x: p[0], y: p[1] }; }
-    else if (e.pointerType === 'mouse' && !ptrs.size) { const c = hit(p[0], p[1]); if (c !== hov) { hov = c; opts.onInfo?.(c, true); redraw(); } }
+    else if (e.pointerType === 'mouse' && !ptrs.size) { const c = hit(p[0], p[1]); if (c !== hov) { hov = c; cv.style.cursor = c && c.iso in opts.tiers ? 'pointer' : ''; opts.onInfo?.(c, true); redraw(); } }
   });
   const up = e => {
     const p = rel(e); const wasTap = ptrs.size === 1 && moved <= 6 && Date.now() - t0 < 500; ptrs.delete(e.pointerId);
@@ -99,5 +100,11 @@ export async function createMap(box, opts) {
   ctl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (b.dataset.z === 'reset') { k = 1; ox = oy = 0; clamp(); redraw(); } else zoomAt(W / 2, H / 2, k * (b.dataset.z === 'in' ? 1.6 : 0.625)); });
   size(); draw();
   const ro = new ResizeObserver(() => { const w = Math.round(box.getBoundingClientRect().width); if (w && w !== W) { size(); redraw(); } }); ro.observe(box);
-  return { destroy() { ro.disconnect(); cancelAnimationFrame(raf); }, world };
+  // phóng tới một vùng kinh vĩ độ [tây, nam, đông, bắc]; không đưa gì thì về toàn cảnh
+  function view(lon0, lat0, lon1, lat1) {
+    if (lon0 === undefined) { k = 1; ox = oy = 0; }
+    else { k = Math.max(1, Math.min(14, Math.min(360 / (lon1 - lon0), (LAT0 - LAT1) / (lat1 - lat0)))); ox = W / 2 - ((lon0 + lon1) / 2 - LON0) * scale(); oy = H / 2 - (LAT0 - (lat0 + lat1) / 2) * scale(); }
+    clamp(); redraw();
+  }
+  return { destroy() { ro.disconnect(); cancelAnimationFrame(raf); }, world, view, redraw, zoom: () => k };
 }

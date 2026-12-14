@@ -6,6 +6,7 @@ import * as combo from './combo.js';
 import { addDays, vnDate } from './util.js';
 import { rngOf, shuffle } from './quiz.js';
 import { prefs } from './prefs.js';
+import { BY_ID } from './sky-data.js';
 
 export const blankDay = date => ({ date, sec: 0, s: 0, r: 0, w: 0, d: 0, k: 0, c: 0, q: 0, qc: 0, x: 0, n: 0, t: 0, tp: 0, tl: 0, cm: 0, st: 0, h: {}, l: {} });
 const KEYS = ['sec', 's', 'r', 'w', 'd', 'k', 'c', 'q', 'qc', 'x', 'n', 't', 'tp', 'tl', 'cm', 'st'];
@@ -152,12 +153,22 @@ export const ACHIEVEMENTS = [
   A('burst', 'flame', 'Ngày bùng nổ', 'Số câu và thẻ nhiều nhất trong một ngày', 'câu', [50, 150, 300, 500, 1000], t => t.bestQ, false, 'stamp'),
   A('marathon', 'time', 'Ngày đường dài', 'Số phút học nhiều nhất trong một ngày', 'phút', [30, 60, 120, 150, 210], t => t.bestMin, false, 'stamp'),
   A('combo', 'flame', 'Chuỗi combo', 'Số câu đúng liên tiếp cao nhất', 'câu', [5, 10, 20, 30, 50], t => t.combo, false, 'stamp'),
+  A('sky', 'ufo', 'Thợ săn bầu trời', 'Số món vật thể lạ khác nhau từng bắt được (Sổ bầu trời có 160 món)', 'món', [5, 20, 50, 100, 160], t => t.sky),
 ];
+
+// ngày bắt được lần đầu của từng món khác nhau (bán hay ghép rồi vẫn tính), xếp từ sớm tới muộn
+function skyDays() {
+  let got = {};
+  try { got = JSON.parse(localStorage.getItem('sky:v1') || 'null')?.got || {}; } catch { /* chưa có sổ */ }
+  const first = new Map();
+  for (const [k, , at] of Object.values(got)) if (BY_ID[k] && !(first.get(k) <= at)) first.set(k, at);
+  return [...first.values()].sort((a, b) => a - b).map(at => vnDate(at));
+}
 
 // Quét nhật ký theo thời gian: ngày nào lần đầu đạt từng mốc thì ghi lại. Trả về { list, totals, got, total }
 export function computeAchievements(m) {
   const dates = [...m.keys()].sort(), goal = (prefs.goalMin || 15) * 60;
-  const t = { ...blankDay(''), days: 0, streak: 0, cups: 0, level: 1, xp: 0, kinds: 0, longDays: 0, wq: 0, mq: 0, st1: 0, st2: 0, st3: 0, st4: 0, st5: 0, stars: 0, perfect: 0, wkend: 0, chal: 0, chalAll: 0, seals: 0, rest: 0, bestQ: 0, bestMin: 0, combo: 0 };
+  const t = { ...blankDay(''), days: 0, streak: 0, cups: 0, level: 1, xp: 0, kinds: 0, longDays: 0, wq: 0, mq: 0, st1: 0, st2: 0, st3: 0, st4: 0, st5: 0, stars: 0, perfect: 0, wkend: 0, chal: 0, chalAll: 0, seals: 0, rest: 0, bestQ: 0, bestMin: 0, combo: 0, sky: 0 };
   const when = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, TIERS.map(() => null)]));
   let run = 0, prevGoal = '', xp = 0;
   const rest = freeze.calc(m, goal, vnDate()).frozen; // ngày đã dùng vé nghỉ không làm đứt chuỗi
@@ -191,6 +202,9 @@ export function computeAchievements(m) {
     xp += xpOf(x); t.xp = xp; t.level = levelOf(xp).L;
     for (const a of ACHIEVEMENTS) { const v = a.stat(t); a.tiers.forEach((th, i) => { if (when[a.id][i] == null && v >= th) when[a.id][i] = d; }); }
   }
+  const sky = skyDays(); // vật thể lạ tính theo sổ của nó, không theo nhật ký học
+  t.sky = sky.length;
+  when.sky = when.sky.map((_, i) => sky[ACHIEVEMENTS.find(a => a.id === 'sky').tiers[i] - 1] || null);
   const list = ACHIEVEMENTS.map(a => {
     const value = a.stat(t), got = when[a.id].filter(Boolean).length;
     return { def: a, value, got, next: a.tiers[got] ?? null, prev: got ? a.tiers[got - 1] : 0, when: when[a.id] };

@@ -373,6 +373,7 @@ const GLYPH = {
   phones: ['.ggggg.', 'g.....g', 'g.....g', 'g.....g', 'ggg.ggg', 'ggg.ggg', '.......'],
   trophy: ['ggggggg', 'g.ggg.g', 'g.ggg.g', '.ggggg.', '..ggg..', '..ggg..', '.ggggg.'],
   up: ['...g...', '..ggg..', '.ggggg.', '...g...', '...g...', '...g...', '...g...'],
+  ufo: ['.......', '..ggg..', '.ggggg.', 'g.g.g.g', '.ggggg.', '.......', '.g.g.g.'],
   news: ['ggggggg', 'g.g.ggg', 'ggg.g.g', 'g.g.ggg', 'ggggggg', '.......', '.......'],
 };
 export const glyphNames = () => Object.keys(GLYPH);

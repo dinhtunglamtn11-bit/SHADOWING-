@@ -551,7 +551,7 @@ export default {
   "Bookworm": "书虫", "Documents, notes and articles read": "读过的文档、笔记和文章数",
   "Sharp ears": "好耳力", "Dictation sentences": "听写句数",
   "Voice": "好声音", "Speaking sentences": "口语练习句数",
-  "Calligrapher": "书法家", "Characters written": "写过的字数",
+  "Calligrapher": "书法家", "Characters written": "写过的字数", "Sky hunter": "天空猎人", "Different strange objects ever caught (the Sky log holds {1})": "抓到过的不同奇异物体（天空图鉴共{1}种）",
   "Quest star": "任务之星", "Days with all daily quests done": "完成全部每日任务的天数",
   "Level up": "升级", "Level reached": "达到的等级",
   "items": "项", "characters": "个字", "cards": "张卡片",

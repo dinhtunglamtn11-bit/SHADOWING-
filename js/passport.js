@@ -21,6 +21,7 @@ import { uiLang } from './i18n.js';
 import { WORLD } from './pass-world.js';
 import { BY_ID as RARE_ITEM, isRare } from './rare/data.js';
 import { CC2ISO } from './pass-iso.js';
+import { coinsOf as skyCoinsOf } from './sky-data.js';
 let COUNT = {}; // số thẻ từng nước (nạp riêng để thiếu file này không làm hỏng cả app)
 import('./pass-count.js').then(m => { COUNT = m.COUNT; if (active && K) draw(); }).catch(() => { /* bỏ qua: số thẻ sẽ được đếm khi nạp nước đó */ });
 import { ask } from './ask.js';
@@ -30,11 +31,10 @@ const KEY = 'passport:v1', WELCOME = 100;
 const HWV = 2;
 const START_BONUS = 300; // thưởng khởi đầu cố định: cộng cùng WELCOME vào số xu của mọi người chơi (tổng 400 🪙 đầu game)
 let P = load(), root = null, active = false, pushT = 0, dirty = false, hdirty = false;
-const S = { wv: 'cont', group: 1, cc: 'jp', cont: 'as', reg: 'ea', lv: 'world', shopSub: 'Mũ và tóc', habOpen: false, he: '', hn: '', hc: '10' };
+const S = { wv: 'explore', group: 1, cc: 'jp', cont: '', lv: 'world', shopSub: 'Mũ và tóc', habOpen: false, he: '', hn: '', hc: '10' };
 // CC / CC_CONT / CC_REG lấy từ pass-world.js: chỉ các nước đã có thẻ (có mã) mới vào đây
 const CC = {}, CC_CONT = {}, CC_REG = {};
 for (const ct of WORLD) for (const rg of ct.regions) for (const e of rg.c) { const [vi, en, code] = e.split('|'); if (code) { CC[code] = [vi, en]; CC_CONT[code] = ct.k; CC_REG[code] = rg.k; } }
-const firstIn = rk => Object.keys(CC).find(c => CC_REG[c] === rk); // nước đầu tiên đã có thẻ trong một khu vực
 const kk = (cc, x) => (cc === 'jp' ? x : cc + ':' + x); // khóa câu chuyện: Nhật giữ khóa cũ, nước khác thêm tiền tố
 const mine = () => K.items.filter(i => i.cc === S.cc);
 const t = (vi, en) => (uiLang === 'vi' ? vi : en);
@@ -107,7 +107,7 @@ function dayParts(date, d) {
 function earned() {
   if (!P.since) return 0;
   const m = tracker.byDate(), today = vnDate();
-  let sum = WELCOME + START_BONUS + (P.extra || 0) + titleCoins() + rankCoins() + scmCoins() + tlCoins() + bonus.total() + rewards.weekCoins(m, (prefs.goalMin || 15) * 60, today) + rewards.monthCoins(m, (prefs.goalMin || 15) * 60, today); // bonus: sổ xu nhiệm vụ thêm; extra: xu từ rương, đố vui, thử thách tuần, tem; rankCoins: thưởng dấu hạng (tính từ hạng đã đạt)
+  let sum = WELCOME + START_BONUS + (P.extra || 0) + titleCoins() + rankCoins() + scmCoins() + tlCoins() + skyCoins() + bonus.total() + rewards.weekCoins(m, (prefs.goalMin || 15) * 60, today) + rewards.monthCoins(m, (prefs.goalMin || 15) * 60, today); // bonus: sổ xu nhiệm vụ thêm; extra: xu từ rương, đố vui, thử thách tuần, tem; rankCoins: thưởng dấu hạng (tính từ hạng đã đạt)
   for (const d of Object.keys(HB.days)) if (d <= today) sum += habitCoins(d);
   for (const [d, x] of m) if (d >= P.since && d <= today) { const b = dayParts(d, x).reduce((n, [, v]) => n + v, 0); sum += b + streakBonus(m, d, b); }
   for (let s = A.weekStart(P.since); s <= today; s = addDays(s, 7)) { const e = addDays(s, 6); sum += A.weeklyFor(s).filter(q => A.isDone(q, A.aggregate(m, s, e < today ? e : today))).length * 30; }
@@ -156,7 +156,7 @@ function curPrice(it) {
 // Phần theo ngày hôm nay (v), thử thách tuần (wv), và các nguồn cộng dồn không gắn với hôm nay (s): rương, đố vui, tem,
 // dấu hạng, SCM, TEALAB, nhiệm vụ tuần / tháng, dấu tháng.
 function sideCoins(m, today) {
-  const k = { extra: P.extra || 0, rank: rankCoins(), scm: scmCoins(), tea: tlCoins(), seal: rewards.monthCoins(m, (prefs.goalMin || 15) * 60, today), wq: 0, mq: 0 };
+  const k = { extra: P.extra || 0, rank: rankCoins(), scm: scmCoins(), tea: tlCoins(), sky: skyCoins(), seal: rewards.monthCoins(m, (prefs.goalMin || 15) * 60, today), wq: 0, mq: 0 };
   for (let s = A.weekStart(P.since); s <= today; s = addDays(s, 7)) { const e = addDays(s, 6); k.wq += A.weeklyFor(s).filter(q => A.isDone(q, A.aggregate(m, s, e < today ? e : today))).length * 30; }
   for (let s = A.monthStart(P.since); s <= today; s = addDays(A.monthEnd(s), 1)) { const e = A.monthEnd(s); k.mq += A.monthlyFor(s).filter(q => A.isDone(q, A.aggregate(m, s, e < today ? e : today))).length * 100; }
   return k;
@@ -180,7 +180,9 @@ function settle() {
   const gain = Object.entries(side).reduce((n, [k, v]) => n + Math.max(0, v - (sv[k] || 0)), 0);
   const stuck = P.hw > e || spent() > e; // số tính lại đang thấp hơn mức đang giữ (hoặc thấp hơn số đã tiêu)
   let hw = Math.max(P.hw, e);
+  const skyGain = typeof old.s === 'object' && old.s ? Math.max(0, side.sky - (sv.sky || 0)) : 0;
   if (stuck) hw = Math.max(hw, spent()) + Math.max(0, day - dv) + Math.max(0, week - wv) + gain;
+  hw = Math.max(hw, P.hw + skyGain); // bán vật thể lạ: xu phải cộng thêm ngay cả khi đang giữ mức cao hơn số tính lại
   const td = { d: today, v: Math.max(day, dv), w: ws, wv: Math.max(week, wv), s: maxKeys(sv, side) };
   if (hw !== P.hw || JSON.stringify(td) !== JSON.stringify(P.td)) { P.hw = hw; P.td = td; saveSoon(); }
   return hw;
@@ -240,7 +242,7 @@ function habSave() {
 async function habDel(id) { const x = HB.list.find(y => y.id === id); if (!x || !await ask(t(`Xóa thói quen "${x.name}"? Xu đã nhận vẫn được giữ.`, `Delete the habit "${x.name}"? Coins already earned are kept.`))) return; x.del = true; x.t = Date.now(); hsave(); habRedraw(); }
 
 // ---------- cơ chế vui: rương ngày, đố vui văn hóa, thử thách tuần, tem bộ đồ ----------
-const QZ_MAX = 3, WK_GOAL = 5; // đố vui tối đa 3 lượt/ngày; thử thách tuần: mua 5 thẻ của nước được chọn
+const QZ_MAX = 3; // đố vui tối đa 3 lượt/ngày
 const goalDone = () => { const d = tracker.byDate().get(vnDate()); return !!d && (d.sec || 0) >= (prefs.goalMin || 15) * 60; };
 const chestReady = () => goalDone() && P.chestD !== vnDate();
 const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
@@ -264,20 +266,6 @@ async function openChest() {
   save(); // chốt phần thưởng trước khi diễn: đóng giữa chừng cũng không bốc lại được
   await gacha.play(prize, 0);
   draw();
-}
-function weekNow() { // nước của thử thách tuần chọn cố định theo tuần nên mọi máy đều giống nhau
-  const ws = A.weekStart(vnDate()), ccs = Object.keys(CC);
-  if (!P.wk || P.wk.k !== ws) P.wk = { k: ws, cc: ccs[Math.floor(Date.parse(ws) / 6048e5) % ccs.length], n: 0, claimed: false };
-  const open = ccs.filter(isOpen); // tuần rơi vào nước chưa mở (và chưa mua thẻ nào) thì đổi sang một nước đã mở
-  if (open.length && !isOpen(P.wk.cc) && !P.wk.n && !P.wk.claimed) P.wk = { ...P.wk, cc: open[Math.floor(Date.parse(ws) / 6048e5) % open.length] };
-  return P.wk;
-}
-async function claimWeek() {
-  const w = weekNow(); if (w.claimed || w.n < WK_GOAL) return;
-  w.claimed = true; P.extra = (P.extra || 0) + 60;
-  await loadCC(w.cc).catch(() => {});
-  const c = giveFree(K.items.filter(i => i.cc === w.cc && !own(i.id)));
-  save(); sfx.play('reward'); toast(c ? t(`🎯 Hoàn thành! +60 🪙 và thẻ ${name(c)}`, `🎯 Done! +60 🪙 and the card ${name(c)}`) : t('🎯 Hoàn thành! +60 🪙', '🎯 Done! +60 🪙'), 4000); draw();
 }
 function checkStamps() { // mặc đủ ≥3 món của cùng một nước thì được tem + 30 🪙 (một lần mỗi nước)
   if (!K) return; const cnt = {};
@@ -312,17 +300,24 @@ function quizHtml() {
     <div class="row">${z.pick !== null ? `<button class="btn primary" data-fun="qnext">${z.i + 1 >= z.qs.length ? t('Xem kết quả', 'See result') : t('Tiếp →', 'Next →')}</button>` : ''}<button class="btn" data-fun="qclose">${t('Thoát', 'Quit')}</button></div></div>`;
 }
 function funHtml() {
-  const w = weekNow(), cn = CC[w.cc][uiLang === 'vi' ? 0 : 1], left = QZ_MAX - quizToday(), st = P.stamps || [];
+  const left = QZ_MAX - quizToday();
   const chest = chestReady() ? `<button class="btn primary" data-fun="chest">${t('Mở rương', 'Open')}</button>` : `<small class="dim">${P.chestD === vnDate() ? t('Đã mở hôm nay ✓', 'Opened today ✓') : t('Đạt mục tiêu ngày để mở', 'Reach today’s goal to open')}</small>`;
-  const wk = w.claimed ? `<small class="dim">${t('Đã nhận thưởng ✓', 'Reward claimed ✓')}</small>` : w.n >= WK_GOAL ? `<button class="btn primary" data-fun="claimwk">${t('Nhận thưởng', 'Claim')}</button>` : `<small class="dim">${w.n}/${WK_GOAL}</small>`;
-  return `<div class="pp-fun">
-    <div class="pp-fc pp-shopfc"><b>🛍 ${t('Cửa hàng trang trí', 'Decor shop')}</b><span class="dim">${t('Mũ, kính, đồ chơi, thú cưng, trang phục vui, nền và khung cho Passport…', 'Hats, glasses, toys, pets, fun outfits, themes and frames…')}</span><button class="btn primary" data-fun="shop">${t('Vào cửa hàng', 'Enter shop')}</button></div>
-    <div class="pp-fc"><b>🎁 ${t('Rương mỗi ngày', 'Daily chest')}</b><span class="dim">${t('Xu ngẫu nhiên, đôi khi tặng thẻ', 'Random coins, sometimes a card')}</span>${chest}</div>
-    <div class="pp-fc"><b>❓ ${t('Đố vui văn hóa', 'Culture quiz')}</b><span class="dim">${t('3 câu về thẻ bạn đã mua, +5 🪙 mỗi câu đúng (+10 nếu đúng cả 3)', '3 questions on cards you own, +5 per correct (+10 for 3/3)')}</span>${left > 0 ? `<button class="btn" data-fun="quiz">${t('Chơi', 'Play')} (${left})</button>` : `<small class="dim">${t('Hết lượt hôm nay', 'Done for today')}</small>`}</div>
-    <div class="pp-fc"><b>🎯 ${t('Thử thách tuần', 'Weekly challenge')}: ${esc(cn)}</b><span class="dim">${t(`Mua ${WK_GOAL} thẻ của ${cn} trong tuần: +60 🪙 và 1 thẻ miễn phí`, `Buy ${WK_GOAL} ${cn} cards this week: +60 🪙 and a free card`)}</span>${wk}</div>
-    <div class="pp-fc"><b>🛂 ${t('Tem hộ chiếu', 'Passport stamps')}</b><span class="dim">${t('Cho Lame mặc đủ 3 món của cùng một nước để được tem (+30 🪙)', 'Dress Lame in 3 items from one country to earn its stamp (+30 🪙)')}</span>${st.length ? `<span class="pp-stamps">${st.map(c => `<canvas class="ppFlag" data-cc="${c}" width="64" height="48" title="${esc(CC[c][uiLang === 'vi' ? 0 : 1])}"></canvas>`).join('')}</span>` : `<small class="dim">${t('Chưa có tem', 'No stamps yet')}</small>`}</div>
-  </div>`;
+  return `<div class="pp-today"><b class="pp-tdh">${t('Hôm nay', 'Today')}</b>
+    <div class="pp-td" title="${t('Xu ngẫu nhiên, đôi khi tặng thẻ', 'Random coins, sometimes a card')}"><b>🎁 ${t('Rương', 'Chest')}</b>${chest}</div>
+    <div class="pp-td" title="${t('3 câu về thẻ bạn đã mua, +5 🪙 mỗi câu đúng (+10 nếu đúng cả 3)', '3 questions on cards you own, +5 per correct (+10 for 3/3)')}"><b>❓ ${t('Đố vui', 'Quiz')}</b>${left > 0 ? `<button class="btn" data-fun="quiz">${t('Chơi', 'Play')} (${left})</button>` : `<small class="dim">${t('Hết lượt hôm nay', 'Done for today')}</small>`}</div></div>`;
 }
+// tem hộ chiếu (mặc đủ 3 món cùng một nước): nằm ở thẻ Hộ chiếu
+function outfitStampsHtml() {
+  const st = (P.stamps || []).filter(c => CC[c]);
+  return `<div class="pp-fc pp-temfc"><b>🛂 ${t('Tem hộ chiếu', 'Passport stamps')}</b><span class="dim">${t('Cho Lame mặc đủ 3 món của cùng một nước để được tem (+30 🪙)', 'Dress Lame in 3 items from one country to earn its stamp (+30 🪙)')}</span>${st.length ? `<span class="pp-stamps">${st.map(c => `<canvas class="ppFlag" data-cc="${c}" width="64" height="48" title="${esc(CC[c][uiLang === 'vi' ? 0 : 1])}"></canvas>`).join('')}</span>` : `<small class="dim">${t('Chưa có tem', 'No stamps yet')}</small>`}</div>`;
+}
+const TABS_PP = [['explore', '🌍', 'Khám phá', 'Explore'], ['pass', '🛂', 'Hộ chiếu', 'Passport'], ['coll', '💎', 'Bộ sưu tập', 'Collection'], ['shop', '🛍', 'Cửa hàng', 'Shop']];
+const skyNew = () => { try { return JSON.parse(localStorage.getItem('sky:new') || '[]').length > 0; } catch { return false; } };
+function tabsHtml() {
+  const cur = S.lv === 'shop' ? 'shop' : S.wv;
+  return `<div class="pp-wtabs">${TABS_PP.map(([k, ic, vi, en]) => `<button class="pp-wt${cur === k ? ' on' : ''}" data-wv="${k}">${ic} ${t(vi, en)}${k === 'coll' && skyNew() ? '<i class="pp-red"></i>' : ''}</button>`).join('')}</div>`;
+}
+
 // ---------- vẽ ----------
 const gray = g => g.map(row => row.map(c => { if (!c) return null; const n = parseInt(c.slice(1), 16), r = n >> 16, gg = (n >> 8) & 255, b = n & 255, y = Math.round(0.3 * r + 0.59 * gg + 0.11 * b), v = Math.max(28, Math.round(y * 0.62)); return '#' + [v, v, v].map(x => x.toString(16).padStart(2, '0')).join(''); }));
 const cache = new Map();
@@ -524,35 +519,36 @@ function draw() {
   const apHow = `<div class="pp-aphow">${ap.icon()} <b>${t(`AVION Points hôm nay: ${apToday}/${ap.CAP}`, `AVION Points today: ${apToday}/${ap.CAP}`)}</b>${ap.parts(apDay).map(p => `<div class="ppr"><span>${esc(t(...p.label))}</span><b>${p.got}/${p.max}</b></div>`).join('')}<div class="dim">${t('Làm đủ ba loại việc trong ngày thêm 3 AP. Rương ngày và một số lá thư có thêm AP (ngoài mức 35). AP dùng để mở nước: nước đầu miễn phí, rồi 60, 100, 150, từ nước thứ năm là 200.', 'Doing three kinds of work in a day adds 3 AP. The daily chest and some letters give extra AP (outside the 35 limit). AP opens countries: the first is free, then 60, 100, 150, and 200 from the fifth.')}</div></div>`;
   h.push(`<div class="pp-how" id="ppHowBox" ${openHow ? '' : 'hidden'}>${apHow}<b>${t(`Hôm nay đã kiếm được ${todayTot} 🪙`, `Earned today: ${todayTot} 🪙`)}</b>${today.map(([k, n]) => `<div class="ppr"><span>${esc(t(k, EARN[k] || k))}</span><b>+${n}</b></div>`).join('')}
     <div class="dim">${t('Đạt danh hiệu (Cửa hàng trang trí › Danh hiệu) được thưởng thêm xu, mỗi danh hiệu một lần.', 'Earning a title (Decor shop › Titles) gives a one-time coin reward.')}</div>
-    <div class="dim">${t('Xu tính từ việc học thật: phút học, thẻ ôn, câu trả lời đúng, nhiệm vụ ngày (+8 mỗi nhiệm vụ, +20 khi xong hết), đạt mục tiêu ngày (+15), nhiệm vụ tuần (+30), nhiệm vụ tháng (+100), nhiệm vụ thêm ở mục Nhiệm vụ (mỗi thẻ ghi rõ số xu) và thói quen do bạn tự đặt. Không có mức tối đa. Học liên tiếp nhiều ngày được thưởng thêm 10% xu mỗi ngày liên tiếp (tối đa +50%), và thẻ cuối còn lại của một mục nhỏ được giảm nửa giá. Đọc bài ở Thế giới: +15 🪙 mỗi bài đọc xong lần đầu, +10 🪙 khi làm bài đạt từ 80% lần đầu, và thời gian đọc được tính như thời gian học. Thêm xu từ rương mỗi ngày, đố vui văn hóa, thử thách tuần, tem hộ chiếu và dấu hạng của từng nước (Đồng 25% +15, Bạc 50% +30, Vàng 75% +50, Kim cương 100% +100).', 'Coins come from real study: study minutes, card reviews, correct answers, daily quests (+8 each, +20 when all are done), reaching the daily goal (+15), weekly quests (+30), monthly quests (+100), the bonus quests in Quests (each card shows its coins) and your own habits. There is no cap. Studying on consecutive days adds 10% per day in a row (up to +50%), and the last remaining card of a sub-section is half price. Reading in World: +15 🪙 per article finished for the first time, +10 when you score 80%+ for the first time, and reading time counts as study time. More coins come from the daily chest, culture quiz, weekly challenge, passport stamps and the rank stamps of each country (Bronze 25% +15, Silver 50% +30, Gold 75% +50, Diamond 100% +100).')}</div></div>`);
+    <div class="dim">${t('Xu tính từ việc học thật: phút học, thẻ ôn, câu trả lời đúng, nhiệm vụ ngày (+8 mỗi nhiệm vụ, +20 khi xong hết), đạt mục tiêu ngày (+15), nhiệm vụ tuần (+30), nhiệm vụ tháng (+100), nhiệm vụ thêm ở mục Nhiệm vụ (mỗi thẻ ghi rõ số xu) và thói quen do bạn tự đặt. Không có mức tối đa. Thẻ cuối còn lại của một mục nhỏ được giảm nửa giá. Đọc bài ở Thế giới: +15 🪙 mỗi bài đọc xong lần đầu, +10 🪙 khi làm bài đạt từ 80% lần đầu, và thời gian đọc được tính như thời gian học. Thêm xu từ rương mỗi ngày, đố vui văn hóa, tem hộ chiếu và dấu hạng của từng nước (Đồng 25% +15, Bạc 50% +30, Vàng 75% +50, Kim cương 100% +100). Bán bản thừa trong Sổ bầu trời (Bộ sưu tập) cũng được xu.', 'Coins come from real study: study minutes, card reviews, correct answers, daily quests (+8 each, +20 when all are done), reaching the daily goal (+15), weekly quests (+30), monthly quests (+100), the bonus quests in Quests (each card shows its coins) and your own habits. There is no cap. The last remaining card of a sub-section is half price. Reading in World: +15 🪙 per article finished for the first time, +10 when you score 80%+ for the first time, and reading time counts as study time. More coins come from the daily chest, culture quiz, passport stamps and the rank stamps of each country (Bronze 25% +15, Silver 50% +30, Gold 75% +50, Diamond 100% +100). Selling duplicates in the Sky log (Collection) also pays coins.')}</div></div>`);
   const ctryBtn = c => { const a = { n: cown(c), t: ctot(c) }; return `<button class="pp-ctry${c === S.cc ? ' on' : ''}${full(c) ? ' gf' : ''}" data-cc="${c}">${full(c) ? corners(c) : ''}<canvas class="ppFlag" data-cc="${c}" width="64" height="48"></canvas><span><b>${CC[c][uiLang === 'vi' ? 0 : 1]}</b><span class="dim">${isOpen(c) ? '' : '🔒 '}${a.n}/${a.t}${a.n === a.t ? ' ⭐' : ''}</span></span>${stampHtml(c, true)}</button>`; };
   const contStat = k => { let n = 0, tt = 0; for (const c of Object.keys(CC)) if (CC_CONT[c] === k) { n += cown(c); tt += ctot(c); } return { n, t: tt }; };
   const regStat = rg => { let n = 0, tt = 0; for (const e of rg.c) { const code = e.split('|')[2]; if (code) { n += cown(code); tt += ctot(code); } } return { n, t: tt }; };
-  const curCont = WORLD.find(x => x.k === S.cont) || WORLD[0], curReg = curCont.regions.find(r => r.k === S.reg) || null;
   const nameOf = e => { const [vi, en] = e.split('|'); return uiLang === 'vi' ? vi : en; };
   const countStat = ct => { const a = contStat(ct.k); return a.t ? `${a.n}/${a.t}${a.n === a.t ? ' ⭐' : ''}` : '—'; };
   const regHave = rg => rg.c.filter(e => e.split('|')[2]).length;
   const offBtn = e => `<div class="pp-ctry off"><span class="ppNoFlag"></span><span><b>${esc(nameOf(e))}</b><span class="dim">${t('Sắp có', 'Coming soon')}</span></span></div>`;
-  // chọn từng lớp: Thế giới → Châu → Khu vực → Nước → thẻ
-  const lv = S.lv === 'shop' ? 'shop' : S.lv === 'ctry' && CC[S.cc] && curReg ? 'ctry' : S.lv === 'reg' && curReg ? 'reg' : S.lv === 'cont' || S.lv === 'reg' ? 'cont' : 'world';
-  const crumbs = [['world', '🌍 ' + t('Thế giới', 'World')]];
-  if (lv === 'shop') crumbs.push(['shop', '🛍 ' + t('Cửa hàng trang trí', 'Decor shop')]);
-  else if (lv !== 'world') crumbs.push(['cont', t(curCont.vi, curCont.en)]);
-  if (lv === 'reg' || lv === 'ctry') crumbs.push(['reg', t(curReg.vi, curReg.en)]);
-  if (lv === 'ctry') crumbs.push(['ctry', CC[S.cc][uiLang === 'vi' ? 0 : 1]]);
-  h.push(`<div class="pp-crumb">${crumbs.map(([k, n], i) => (i === crumbs.length - 1 ? `<b>${esc(n)}</b>` : `<button data-nav="${k}">${esc(n)}</button><span class="dim">›</span>`)).join('')}</div>`);
-  if (lv === 'shop') { shopDraw(h); return; }
-  if (lv === 'world' && S.quiz) { h.push(quizHtml()); root.innerHTML = h.join(''); return; }
-  if (lv === 'world') h.push(`<div class="pp-wtabs">${[['cont', '🌍', t('Châu lục', 'Continents')], ['map', '🗺️', t('Bản đồ', 'Map')], ['pass', '🛂', t('Hộ chiếu', 'Passport')]].map(([k, ic, n]) => `<button class="pp-wt${S.wv === k ? ' on' : ''}" data-wv="${k}">${ic} ${n}</button>`).join('')}</div>`);
-  if (lv === 'world' && S.wv === 'map') { h.push(`<div id="ppMapWrap">${mapSummary()}<div class="pp-map" id="ppMapBox"><div class="dim pp-maploading">${t('Đang vẽ bản đồ…', 'Drawing the map…')}</div></div><div class="pp-mapinfo dim" id="ppMapInfo" aria-live="polite"></div>${mapLegend()}</div>`); root.innerHTML = h.join(''); import('./pass-map.js').then(M => { if (active && S.lv === 'world' && S.wv === 'map') fillMap(M); }); return; }
-  if (lv === 'world' && S.wv === 'pass') { h.push(passHtml()); root.innerHTML = h.join(''); $$('.ppFlag', root).forEach(cv => drawFlag(cv, cv.dataset.cc)); return; }
-  if (lv === 'world') h.push(funHtml());
+  const lv = S.lv === 'shop' ? 'shop' : S.lv === 'ctry' && CC[S.cc] ? 'ctry' : 'world';
+  const flags = () => { $$('.ppFlag', root).forEach(cv => drawFlag(cv, cv.dataset.cc)); $$('.ppCont', root).forEach(cv => drawCont(cv, cv.dataset.k)); };
   if (lv !== 'ctry') {
-    if (lv === 'world') h.push(`<div class="pp-world">${WORLD.map(ct => `<button class="pp-wc" data-ct="${ct.k}"><canvas class="ppCont" data-k="${ct.k}" width="64" height="48"></canvas><b>${t(ct.vi, ct.en)}</b><small class="dim">${countStat(ct)}</small></button>`).join('')}</div>`);
-    else if (lv === 'cont') h.push(curCont.regions.length ? `<div class="pp-reglist">${curCont.regions.map(rg => { const a = regStat(rg); return `<button class="pp-rc" data-rg="${rg.k}"><b>${t(rg.vi, rg.en)}</b><small class="dim">${regHave(rg)}/${rg.c.length} ${t('nước có thẻ', 'countries with cards')}${a.t ? ` · ${a.n}/${a.t}` : ''}</small></button>`; }).join('')}</div>` : `<div class="pp-empty dim">${t(curCont.note ? curCont.note[0] : '', curCont.note ? curCont.note[1] : '')}</div>`);
-    else h.push(`<div class="pp-cl">${curReg.c.map(e => { const code = e.split('|')[2]; return code ? ctryBtn(code) : offBtn(e); }).join('')}</div>`);
-    root.innerHTML = h.join(''); $$('.ppFlag', root).forEach(cv => drawFlag(cv, cv.dataset.cc)); $$('.ppCont', root).forEach(cv => drawCont(cv, cv.dataset.k)); return;
+    h.push(funHtml(), tabsHtml());
+    if (S.quiz) { h.push(quizHtml()); root.innerHTML = h.join(''); return; }
+    if (lv === 'shop') { shopDraw(h); return; }
+    if (S.wv === 'pass') { h.push(passHtml(), outfitStampsHtml()); root.innerHTML = h.join(''); flags(); return; }
+    if (S.wv === 'coll') { h.push(`<div id="ppSky"></div><div id="ppRare"></div>`); root.innerHTML = h.join(''); fillColl(); return; }
+    // Khám phá: nút châu (phóng bản đồ tới và lọc), bản đồ và danh sách nước; màn rộng thì hai cột
+    const chosen = WORLD.find(x => x.k === S.cont) || null;
+    h.push(mapSummary(), `<div class="pp-conts"><button class="pp-cont1${chosen ? '' : ' on'}" data-ct="">🌍 <b>${t('Tất cả', 'All')}</b></button>${WORLD.map(ct => `<button class="pp-cont1${ct === chosen ? ' on' : ''}" data-ct="${ct.k}"><canvas class="ppCont" data-k="${ct.k}" width="64" height="48"></canvas><b>${t(ct.vi, ct.en)}</b><small>${countStat(ct)}</small></button>`).join('')}</div>`);
+    const list = (chosen ? [chosen] : WORLD).map(ct => {
+      const regs = ct.regions.filter(rg => chosen || regHave(rg));
+      if (!regs.length) return chosen ? `<div class="pp-empty dim">${t(ct.note ? ct.note[0] : '', ct.note ? ct.note[1] : '')}</div>` : '';
+      return `${chosen ? '' : `<h4 class="pp-ch">${t(ct.vi, ct.en)} <small class="dim">${countStat(ct)}</small></h4>`}${regs.map(rg => { const a = regStat(rg); return `<div class="pp-rh"><b>${t(rg.vi, rg.en)}</b><small class="dim">${regHave(rg)}/${rg.c.length} ${t('nước có thẻ', 'countries with cards')}${a.t ? ` · ${a.n}/${a.t}` : ''}</small></div><div class="pp-cl">${rg.c.filter(e => chosen || e.split('|')[2]).map(e => { const code = e.split('|')[2]; return code ? ctryBtn(code) : offBtn(e); }).join('')}</div>`; }).join('')}`;
+    }).join('');
+    h.push(`<div class="pp-explore"><div class="pp-mapcol"><div id="ppMapSlot"></div><div class="pp-mapinfo dim" id="ppMapInfo" aria-live="polite"></div>${mapLegend()}</div><div class="pp-listcol">${list}</div></div>`);
+    root.innerHTML = h.join(''); flags(); placeMap();
+    return;
   }
+  const ct = WORLD.find(x => x.k === CC_CONT[S.cc]);
+  h.push(`<div class="pp-crumb"><button data-nav="world">${S.wv === 'pass' ? '🛂 ' + t('Hộ chiếu', 'Passport') : S.wv === 'coll' ? '💎 ' + t('Bộ sưu tập', 'Collection') : '🌍 ' + t('Khám phá', 'Explore')}</button><span class="dim">›</span>${S.wv === 'explore' ? `<button data-nav="cont">${t(ct.vi, ct.en)}</button><span class="dim">›</span>` : ''}<b>${esc(CC[S.cc][uiLang === 'vi' ? 0 : 1])}</b></div>`);
   h.push(rankBar(S.cc));
   if (!isOpen(S.cc)) h.push(lockHtml(S.cc));
   h.push(`<div class="pp-tabs">${Object.keys(GROUP).map(g => { const s = stat(mine().filter(i => i.gr === +g)); return `<button class="pp-tab${+g === S.group ? ' on' : ''}" data-g="${g}"><span class="ic">${GROUP[g][2]}</span><span class="tn">${esc(gName(+g))}</span><small>${s.n}/${s.t}</small></button>`; }).join('')}</div>`);
@@ -706,7 +702,7 @@ function openCard(id) {
 function buy(id) {
   const it = K.byId[id]; const price = curPrice(it); if (isTitle(id) || own(id) || balance() < price || !isOpen(ccOf(id))) return;
   if (isRare(id) && !(RS && RS.eligible(id, rareState()))) return; // hàng Hiếm: phải đủ điều kiện mới mua được
-  if (price !== priceOf(it)) (P.paid ||= {})[id] = price; P.own.push(id); { const w = weekNow(); if (!w.claimed && it.cc === w.cc) w.n++; } save(); clearTimeout(pushT); pushP(); store.flushPush(); $('#passDlg').close(); toast(t(`Đã mua: ${name(it)} ✓`, `Bought: ${name(it)} ✓`), 2200);
+  if (price !== priceOf(it)) (P.paid ||= {})[id] = price; P.own.push(id); save(); clearTimeout(pushT); pushP(); store.flushPush(); $('#passDlg').close(); toast(t(`Đã mua: ${name(it)} ✓`, `Bought: ${name(it)} ✓`), 2200);
   if (it.deco && !P.deco?.[it.deco]) { P.deco = { ...(P.deco || {}), [it.deco]: id }; P.decoT = Date.now(); save(); clearTimeout(pushT); pushP(); store.flushPush(); if (it.deco === 'skin') bus.emit('skin'); } // món trang trí mới mua dùng luôn nếu ô đó đang trống
   burst(decoOf('fx')?.val); bus.emit('lamefx', 'buy'); checkRanks(); checkTitles();
   const sub = it.shop || it.flag ? [] : K.items.filter(i => i.cc === it.cc && i.sub === it.sub), grp = it.shop || it.flag ? [] : K.items.filter(i => i.cc === it.cc && i.gr === it.gr && !i.flag);
@@ -746,6 +742,7 @@ const tierNow = c => { const p = pctOf(c); return ctot(c) ? RANKS.filter(r => p 
 const tierOf = c => Math.max((P.rk || {})[c] || 0, tierNow(c)); // hạng không bao giờ tụt, kể cả khi nước thêm thẻ mới
 const tlCoins = () => { try { return Math.max(0, Math.floor(+localStorage.getItem('tealab:coins') || 0)); } catch { return 0; } }; // xu từ game TEALAB (sao cột mốc + lợi nhuận, có trần mỗi ngày)
 const scmCoins = () => { try { const o = JSON.parse(localStorage.getItem('scm:v1') || 'null'); return Object.entries((o && o.best) || {}).reduce((n, [c, v]) => n + (({ 1: [0, 200, 500, 1000], 2: [0, 400, 1000, 2000], 3: [0, 800, 2000, 4000] }[+String(c).charAt(1)] || [0])[v] || 0), 0); } catch { return 0; } }; // xu thưởng từ sao của mục SCM
+const skyCoins = () => { try { return skyCoinsOf(JSON.parse(localStorage.getItem('sky:v1') || '{}')); } catch { return 0; } }; // xu bán vật thể lạ: tính từ sổ nên hai máy bán cùng một bản chỉ được một lần
 const rankCoins = () => Object.values(P.rk || {}).reduce((n, k) => n + RANKS.slice(0, k).reduce((m, r) => m + r.coins, 0), 0);
 const rname = r => t(r.vi, r.en);
 function checkRanks() {
@@ -766,25 +763,59 @@ function rankBar(c) {
     <small class="dim">${nx ? t(`Còn ${need} thẻ nữa tới dấu ${rname(nx)} (+${nx.coins} 🪙)`, `${need} more cards for the ${rname(nx)} stamp (+${nx.coins} 🪙)`) : t('Đã đủ thẻ: dấu cao nhất 💎', 'Complete: the top stamp 💎')}</small><i class="pp-rb"><b style="width:${pct}%"></b></i></div></div>`;
 }
 const mapTiers = () => Object.keys(CC).map(tierOf);
-function mapSummary() { const tr = mapTiers(), lit = tr.filter(k => k === 4).length; return `<div class="pp-mapsum"><b>🗺️ ${t(`${lit}/${tr.length} nước đã sáng`, `${lit}/${tr.length} countries lit`)}</b><small class="dim">${t('Đủ thẻ thì cả nước sáng lên 💎. Chạm vào nước đã tô màu để vào; kéo để di chuyển, lăn chuột hoặc dùng hai ngón để thu phóng, phóng to sẽ thấy mã nước 3 chữ cái.', 'Collect every card to light a whole country up 💎. Tap a colored country to open it; drag to pan, scroll or pinch to zoom, and zoom in to see 3-letter country codes.')}</small></div>`; }
+function mapSummary() { const tr = mapTiers(), lit = tr.filter(k => k === 4).length; return `<div class="pp-mapsum"><b>🗺️ ${t(`${lit}/${tr.length} nước đã sáng`, `${lit}/${tr.length} countries lit`)}</b><small class="dim">${t('Đủ thẻ thì cả nước sáng lên 💎. Chạm vào nước có viền vàng để vào; kéo để di chuyển, lăn chuột hoặc dùng hai ngón để thu phóng, phóng to sẽ thấy mã nước 3 chữ cái.', 'Collect every card to light a whole country up 💎. Tap a country with a yellow outline to open it; drag to pan, scroll or pinch to zoom, and zoom in to see 3-letter country codes.')}</small></div>`; }
 function mapLegend() { return `<div class="pp-legend"><span><i class="lg t0"></i>${t('Chưa có dấu', 'No stamp')}</span>${RANKS.map((r, i) => `<span><i class="lg t${i + 1}"></i>${r.ic} ${rname(r)} ${r.pct}%</span>`).join('')}</div>`; }
-async function fillMap(M) {
-  const box = $('#ppMapBox', root); if (!box) return;
-  const tiers = {}, byIso = {}; for (const c of Object.keys(CC)) { const iso = CC2ISO[c]; if (iso) { tiers[iso] = tierOf(c); byIso[iso] = c; } }
-  const info = $('#ppMapInfo', root), nm = c => (byIso[c.iso] ? CC[byIso[c.iso]][uiLang === 'vi' ? 0 : 1] : c.name);
-  const show = (c, hover) => {
-    if (!info) return; if (!c) { if (!hover) info.textContent = ''; return; }
-    const cc = byIso[c.iso], k = cc ? tierOf(cc) : 0;
-    info.textContent = `${nm(c)}${c.iso ? ' · ' + c.iso : ''} — ${cc ? `${cown(cc)}/${ctot(cc)} ${t('thẻ', 'cards')} · ${pctOf(cc)}%${k ? ' · ' + RANKS[k - 1].ic + ' ' + rname(RANKS[k - 1]) : ''}` : t('sắp có', 'coming soon')}`;
-  };
-  try { await M.createMap(box, { tiers, colors: { land: '#565c92', border: 'rgba(18,14,46,.65)', glow: '#5be0ff', tier: ['#d9c8ef', '#cd7f32', '#c9d1e2', '#ffd84d', '#5be0ff'] }, onInfo: show, onPick: iso => openCountry(byIso[iso]) }); }
-  catch { box.innerHTML = `<div class="dim pp-maploading">${t('Không tải được dữ liệu bản đồ. Hãy kiểm tra mạng rồi thử lại.', 'Could not load the map data. Check your connection and try again.')}</div>`; }
+let mapEl = null, mapApi = null, mapCont = null;
+const mapTierTable = {};
+const BOUNDS = { as: [26, -11, 150, 58], af: [-20, -36, 52, 38], eu: [-25, 35, 45, 71], am: [-168, -56, -32, 74], oc: [110, -48, 180, 2] };
+const byIso = iso => Object.keys(CC).find(c => CC2ISO[c] === iso);
+// bản đồ tạo một lần rồi chuyển vào khung mới sau mỗi lần vẽ lại, nên giữ được mức phóng đang xem
+function placeMap() {
+  const slot = $('#ppMapSlot', root); if (!slot) return;
+  for (const c of Object.keys(CC)) { const iso = CC2ISO[c]; if (iso) mapTierTable[iso] = tierOf(c); }
+  if (mapEl) { slot.replaceWith(mapEl); mapApi?.redraw(); zoomCont(); return; }
+  mapEl = document.createElement('div'); mapEl.className = 'pp-map'; mapEl.id = 'ppMapBox';
+  mapEl.innerHTML = `<div class="dim pp-maploading">${t('Đang vẽ bản đồ…', 'Drawing the map…')}</div>`;
+  slot.replaceWith(mapEl);
+  import('./pass-map.js').then(fillMap);
 }
-function openCountry(cc) { if (!CC[cc]) return; S.cc = cc; S.cont = CC_CONT[cc]; S.reg = CC_REG[cc]; S.group = 1; S.lv = 'ctry'; go(); window.scrollTo(0, 0); }
+function zoomCont() {
+  if (!mapApi || mapCont === S.cont) return;
+  mapCont = S.cont; const b = BOUNDS[S.cont];
+  if (b) mapApi.view(...b); else mapApi.view();
+}
+async function fillMap(M) {
+  const show = (c, hover) => {
+    const info = $('#ppMapInfo', root); if (!info) return; if (!c) { if (!hover) info.textContent = ''; return; }
+    const cc = byIso(c.iso), k = cc ? tierOf(cc) : 0, nm = cc ? CC[cc][uiLang === 'vi' ? 0 : 1] : c.name;
+    info.textContent = `${nm}${c.iso ? ' · ' + c.iso : ''} — ${cc ? `${cown(cc)}/${ctot(cc)} ${t('thẻ', 'cards')} · ${pctOf(cc)}%${k ? ' · ' + RANKS[k - 1].ic + ' ' + rname(RANKS[k - 1]) : ''}` : t('sắp có', 'coming soon')}`;
+  };
+  try { mapApi = await M.createMap(mapEl, { tiers: mapTierTable, colors: { land: '#565c92', border: 'rgba(18,14,46,.65)', glow: '#5be0ff', hot: '#ffe45c', tier: ['#d9c8ef', '#cd7f32', '#c9d1e2', '#ffd84d', '#5be0ff'] }, onInfo: show, onPick: iso => openCountry(byIso(iso)) }); mapCont = ''; zoomCont(); }
+  catch { mapEl.innerHTML = `<div class="dim pp-maploading">${t('Không tải được dữ liệu bản đồ. Hãy kiểm tra mạng rồi thử lại.', 'Could not load the map data. Check your connection and try again.')}</div>`; mapEl = null; }
+}
+// Bộ sưu tập: Sổ bầu trời và thẻ hiếm của các nước
+function fillColl() {
+  import('./sky-book.js').then(m => { const el = $('#ppSky', root); if (el) m.mount(el); });
+  import('./pass-rare.js').then(m => {
+    const el = $('#ppRare', root); if (!el) return;
+    const all = Object.keys(CC).filter(c => m.RARE[c]), shown = all.filter(c => m.owned(c) || isOpen(c)).sort((a, b) => m.owned(b) - m.owned(a));
+    el.innerHTML = `<h4 class="pp-ch">✦ ${t('Thẻ hiếm', 'Rare cards')} <small class="dim">${all.filter(c => m.owned(c)).length}/${all.length}</small></h4>
+      <div class="pp-rarelist"></div><div class="dim">${all.length > shown.length ? t(`Còn ${all.length - shown.length} thẻ ở các nước chưa mở.`, `${all.length - shown.length} more in countries you haven't opened.`) : ''}</div>`;
+    for (const c of shown) {
+      const card = m.card(c, { vi: uiLang === 'vi', open: isOpen(c), onBought: () => { store.flushPush(); sfx.play('unlock'); burst(decoOf('fx')?.val); draw(); } });
+      const go = document.createElement('button'); go.type = 'button'; go.className = 'pp-rarecc'; go.dataset.cc = c; go.textContent = `${CC[c][uiLang === 'vi' ? 0 : 1]} ›`;
+      card.querySelector('.tx').prepend(go);
+      $('.pp-rarelist', el).append(card);
+    }
+  });
+}
+function openCountry(cc) { if (!CC[cc]) return; S.cc = cc; S.group = 1; S.lv = 'ctry'; S.quiz = null; go(); window.scrollTo(0, 0); }
 function passHtml() {
   const ccs = Object.keys(CC), have = ccs.reduce((n, c) => n + tierOf(c), 0);
+  const started = ccs.filter(c => cown(c) > 0);
   return `<div class="pp-mapsum"><b>🛂 ${t('Hộ chiếu của bạn', 'Your passport')}: ${have}/${ccs.length * 4} ${t('dấu', 'stamps')}</b><small class="dim">${t(`Đã nhận ${rankCoins()} 🪙 từ dấu hạng. Mỗi nước có 4 dấu: Đồng 25%, Bạc 50%, Vàng 75%, Kim cương 100%.`, `${rankCoins()} 🪙 earned from rank stamps. Each country has 4 stamps: Bronze 25%, Silver 50%, Gold 75%, Diamond 100%.`)}</small></div>
-    <div class="pp-pg">${ccs.map(c => { const k = tierOf(c); return `<button class="pp-pc t${k}${full(c) ? ' gf' : ''}" data-cc="${c}">${full(c) ? corners(c) + `<em class="gf-name">${esc(motifName(c))}</em>` : ''}<canvas class="ppFlag" data-cc="${c}" width="64" height="48"></canvas><b>${esc(CC[c][uiLang === 'vi' ? 0 : 1])}</b><span class="pp-lad">${RANKS.map((r, i) => `<i class="${k > i ? 'on t' + (i + 1) : ''}">${r.ic}</i>`).join('')}</span><small class="dim">${cown(c)}/${ctot(c)} · ${pctOf(c)}%</small></button>`; }).join('')}</div>`;
+    ${started.length ? '' : `<div class="pp-empty dim">${t('Chưa có nước nào. Mua thẻ đầu tiên ở thẻ Khám phá, nước đó sẽ hiện ở đây.', 'No country yet. Buy your first card in Explore and the country appears here.')}</div>`}
+    <div class="pp-pg">${started.map(c => { const k = tierOf(c); return `<button class="pp-pc t${k}${full(c) ? ' gf' : ''}" data-cc="${c}">${full(c) ? corners(c) + `<em class="gf-name">${esc(motifName(c))}</em>` : ''}<canvas class="ppFlag" data-cc="${c}" width="64" height="48"></canvas><b>${esc(CC[c][uiLang === 'vi' ? 0 : 1])}</b><span class="pp-lad">${RANKS.map((r, i) => `<i class="${k > i ? 'on t' + (i + 1) : ''}">${r.ic}</i>`).join('')}</span><small class="dim">${cown(c)}/${ctot(c)} · ${pctOf(c)}%</small></button>`; }).join('')}</div>`;
 }
 // ---------- khởi tạo ----------
 const LOADED = new Set(), LOADING = new Map();
@@ -866,6 +897,8 @@ export function init() {
     if (b.id === 'rvContGo') { const v = lastVideo(); if (v) import('./player.js').then(m => m.openItem(v.id)); }
     else if (b.id === 'rvContLib') bus.emit('nav', 'library');
   });
+  bus.on('skychange', () => { if (!P.since) return; settle(); if (active && K) draw(); }); // bán vật thể lạ: cộng xu ngay
+  bus.on('skyopen', k => { S.lv = 'world'; S.wv = 'coll'; S.quiz = null; bus.emit('nav', 'passport'); import('./sky-book.js').then(m => { m.show(k); if (active && K) draw(); }); }); // chạm vào báo “bắt được”
   bus.on('flush', () => { clearTimeout(pushT); clearTimeout(habPushT); if (dirty) pushP(); if (hdirty) hpush(); store.flushPush(); }); // trước khi sao lưu: đẩy nốt dữ liệu còn chờ vào kho
   bus.on('passRemote', r => { pull(r); catchUp(r); }); // bản trên mạng vừa về: gộp rồi đẩy lại phần máy này đang có thêm
   bus.on('store', c => { if ((c === 'days' || c === '*') && !document.hidden) ap.keep(); });
@@ -879,19 +912,14 @@ export function init() {
     if (!active || !root || !root.contains(e.target)) return;
     const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'ppHow') { $('#ppHowBox').hidden = !$('#ppHowBox').hidden; return; }
-    if (b.dataset.fun) { const f = b.dataset.fun; if (f === 'chest') openChest(); else if (f === 'quiz') startQuiz(); else if (f === 'claimwk') claimWeek(); else if (f === 'qa') quizAnswer(+b.dataset.k); else if (f === 'qnext') quizNext(); else if (f === 'qclose') { S.quiz = null; draw(); } else if (f === 'shop') openShop(); return; }
+    if (b.dataset.fun) { const f = b.dataset.fun; if (f === 'chest') openChest(); else if (f === 'quiz') startQuiz(); else if (f === 'qa') quizAnswer(+b.dataset.k); else if (f === 'qnext') quizNext(); else if (f === 'qclose') { S.quiz = null; draw(); } return; }
     if (b.dataset.ssub) { S.shopSub = b.dataset.ssub; draw(); return; }
-    if (b.dataset.wv) { S.wv = b.dataset.wv; draw(); return; }
-    if (b.dataset.ct) { // chọn châu: sang khu vực đầu tiên có nước đã làm (nếu không có thì khu vực đầu tiên)
-      const ct = WORLD.find(x => x.k === b.dataset.ct), rg = ct.regions.find(r => firstIn(r.k)) || ct.regions[0];
-      S.cont = ct.k; S.reg = ''; S.lv = 'cont'; draw(); window.scrollTo(0, 0); return;
-    }
-    if (b.dataset.rg) { // chọn khu vực: nếu đang xem nước ở khu vực khác thì chuyển sang nước đầu tiên của khu vực này
-      S.reg = b.dataset.rg; S.lv = 'reg'; draw(); window.scrollTo(0, 0); return;
-    }
+    if (b.dataset.sky) { import('./sky-book.js').then(m => m.tap(b)); return; }
+    if (b.dataset.wv) { S.quiz = null; if (b.dataset.wv === 'shop') { openShop(); return; } S.wv = b.dataset.wv; S.lv = 'world'; draw(); return; }
+    if (b.dataset.ct !== undefined) { S.cont = b.dataset.ct; draw(); return; } // chọn châu: lọc danh sách và phóng bản đồ tới đó
     if (b.dataset.unlock) { unlock(b.dataset.unlock); return; }
     if (b.dataset.cc) { openCountry(b.dataset.cc); return; }
-    if (b.dataset.nav) { S.lv = b.dataset.nav; draw(); window.scrollTo(0, 0); return; }
+    if (b.dataset.nav) { if (b.dataset.nav === 'cont') { S.wv = 'explore'; S.cont = CC_CONT[S.cc]; } S.lv = 'world'; draw(); window.scrollTo(0, 0); return; }
     if (b.dataset.g) { S.group = +b.dataset.g; draw(); return; }
     if (b.dataset.story) { openStory(b.dataset.story); return; }
     if (b.classList.contains('pp-card')) openCard(b.dataset.id);
@@ -916,7 +944,7 @@ export function init() {
 // ---------- cho nút Back chung: Passport đi theo lớp Thế giới → Châu → Khu vực → Nước, không có nút “←” riêng ----------
 export function navState() {
   if (!K) return '';
-  return JSON.stringify({ lv: S.lv, cont: S.cont, reg: S.reg, cc: S.cc, wv: S.wv, group: S.group });
+  return JSON.stringify({ lv: S.lv, cont: S.cont, cc: S.cc, wv: S.wv, group: S.group });
 }
 export function navRestore(json) {
   try { Object.assign(S, JSON.parse(json)); } catch { return; }
@@ -935,19 +963,3 @@ export const skinCur = () => P.deco?.skin || '';
 export function skinSet(id) { P.deco = { ...(P.deco || {}), skin: id }; P.decoT = Date.now(); save(); clearTimeout(pushT); pushP(); store.flushPush(); bus.emit('skin'); } /* đẩy lên mạng ngay, không đợi 2 giây: đổi giao diện rồi tắt app liền thì máy kia vẫn nhận */
 export const getEq = () => ({ ...(P.eq || {}) });
 export function setEq(eq) { P.eq = { ...eq }; P.eqT = Date.now(); checkStamps(); save(); bus.emit('lame'); }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

@@ -37,8 +37,13 @@ export function mount(cv, done, total) {
   k = done; n = total; seen = true;
   if (!cv) return;
   if (fresh) { setTimeout(() => sfx.fx('habsky'), 250); setTimeout(reveal, 250); }
-  if (!raf) raf = requestAnimationFrame(loop);
+  start();
 }
+// chỉ vẽ khi khung đang mở và đang ở trang Nhiệm vụ; không thấy thì dừng hẳn vòng vẽ để đỡ tốn pin
+const visible = cv => !!cv && cv.closest('details')?.open !== false && cv.offsetParent !== null;
+export const running = () => !!raf;
+function start() { if (!raf && visible(document.querySelector('canvas.hab-sky'))) raf = requestAnimationFrame(loop); }
+document.addEventListener('toggle', e => { if (e.target.matches?.('.pp-hab') && e.target.open) start(); }, true);
 export function reset() { k = n = v = D = 0; seen = false; meteors = []; bits = []; }
 
 function reveal() { // đang ở cuối danh sách thì cuộn lên xem khung sao (chỉ cuộn khung của trang, không cuộn cả tài liệu)
@@ -50,7 +55,7 @@ function reveal() { // đang ở cuối danh sách thì cuộn lên xem khung sa
 
 function loop(now) {
   const cv = document.querySelector('canvas.hab-sky');
-  if (!cv) { raf = 0; return; }
+  if (!visible(cv)) { raf = 0; return; }
   raf = requestAnimationFrame(loop);
   if (now - last < 30 || !cv.clientWidth || !onScreen(cv) || document.hidden) return;
   last = now; T++;
