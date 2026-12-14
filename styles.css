@@ -465,8 +465,6 @@ dialog .bd { padding:8px; overflow-y:auto; max-height:64vh; }
 .qgroup > summary::-webkit-details-marker { display:none; }
 .qg-t { display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; }
 .qg-t b { font-family:var(--pf); font-size:22px; font-weight:400; }
-.qg-t b::before { content:'▸ '; }
-.qgroup[open] .qg-t b::before { content:'▾ '; }
 .qg-n { color:var(--dim); font-size:14px; }
 .qg-t .rew { margin-left:auto; }
 .qgroup > summary .prog { display:block; }

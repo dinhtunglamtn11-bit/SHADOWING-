@@ -159,7 +159,7 @@ function stampWeek(m, today, goalMin) {
   const cards = open.map(q => questCard({ icon: q.icon, name: q.name, goal: q.goal, val: () => q.v, show: v => `${v}/${q.goal}` }, null, `+${q.coins} ${xu()}`)).join('');
   const slots = list.slice(n).map(() => '<button type="button" class="gc-pick" data-draw><span>🎁</span><b>Bốc thử thách</b></button>').join('');
   return `<details class="qgroup wk-box" data-qg="week" ${openG.has('week') ? 'open' : ''}><summary>
-      <span class="qg-t"><b>⭐ Thử thách tuần</b><span class="qg-n">${done}/${list.length} đã xong${n < list.length ? ` · còn ${list.length - n} lượt bốc` : ''}</span><span class="rew">🪙 ${got}</span></span>
+      <span class="qg-t"><b>🏆 Thử thách tuần</b><span class="qg-n">${done}/${list.length} đã xong${n < list.length ? ` · còn ${list.length - n} lượt bốc` : ''}</span><span class="rew">🪙 ${got}</span></span>
       <span class="prog"><i style="width:${list.length ? Math.round(100 * done / list.length) : 0}%"></i></span></summary>
     ${cards ? `<div class="quests">${cards}</div>` : ''}${slots ? `<div class="gc-picks">${slots}</div>` : ''}</details>`;
 }

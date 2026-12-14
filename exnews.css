@@ -704,17 +704,14 @@ body.vx-on #cueList { display: none; }
 .pp-cb { display: flex; align-items: baseline; gap: 8px; padding: 6px 14px; cursor: pointer; font: inherit; color: var(--text); background: var(--panel); border: 4px solid var(--line); }
 .pp-cb.on { border-color: var(--hl, #ffd84d); background: var(--hl, #ffd84d); color: #2b1d3a; }
 .pp-cb.on .dim { color: #2b1d3a; opacity: .75; }
-.pp-hab { border: 4px solid var(--line); background: var(--panel); margin: 8px 0; }
-.pp-hh { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; background: transparent; border: 0; color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+
 .pp-hab { container-type: inline-size; }
-.pp-hh { flex-direction: column; align-items: stretch; gap: 8px; }
-.pp-hh[aria-expanded="true"] .qg-t b::before { content: '▾ '; }
-.pp-hh .prog { display: block; }
-.pp-hh .prog i { display: block; height: 100%; }
-.pp-hbody { padding: 4px 12px 12px; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); align-items: start; }
-.pp-hbody[hidden] { display: none; }
+.pp-hbody { padding: 2px 0 12px; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+
 .hab-sky { display: block; width: 100%; height: 250px; image-rendering: pixelated; border: 3px solid #0c0720; box-sizing: border-box; background: #0e0826; }
-.pp-hlist { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pp-hlist { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-family: var(--pf); }
+.pp-hlist .pp-hr > span, .pp-hlist .pp-hr > b { font-family: var(--pf); font-size: 20px; font-weight: 400; }
+.pp-hlist .pp-hf .btn, .pp-hlist .pp-hf input { font-family: var(--pf); font-size: 18px; }
 @container (min-width: 560px) {
   .pp-hbody { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
   .hab-sky { height: 400px; position: sticky; top: 8px; }
@@ -1396,12 +1393,7 @@ button.sb-day.fut { opacity: .4; cursor: default; }
 #updBar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 60; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 20px); padding: 8px 12px; background: #fff6dc; color: #2d1f47; border: 3px solid #2d1f47; box-sizing: border-box; }
 
 /* ---------- thử thách tuần: ô bốc và máy capsule ---------- */
-.wk-box { margin: 10px 0; padding: 10px; background: #fff6dc; color: #2d1f47; border: 3px solid #2d1f47; }
-.wk-box > .quests, .wk-box > .gc-picks { margin-top: 8px; }
-.wk-box > summary .prog { margin-top: 8px; }
-.wk-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--pf); font-size: 20px; }
-.wk-head .rew { margin-left: auto; }
-.wk-box .quests { color: var(--text); }
+.wk-box > .gc-picks { margin-bottom: 12px; }
 .gc-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
 button.gc-pick, button.gc-pick:hover { display: grid; justify-items: center; gap: 4px; padding: 14px 6px; margin: 0; background: repeating-linear-gradient(45deg, #7b5bd6 0 10px, #6c4cc6 10px 20px); color: #fff; border: 3px solid #2d1f47; box-shadow: none; clip-path: none; cursor: pointer; font-family: var(--pf); font-size: 18px; }
 button.gc-pick span { font-size: 30px; line-height: 1; }
@@ -2614,7 +2606,6 @@ dialog.am-dlg[open] { display: block; }
 :root:not([data-theme=night]) .pp-coins, :root:not([data-theme=night]) .pp-coins.pp-ap { color: #8a5a00; }
 :root:not([data-theme=night]) .pp-new { color: #17692c; }
 :root:not([data-theme=night]) .jl-count.bad { color: #b3261e; }
-.wk-head .qg-n { color: inherit; opacity: .8; }
 :root[data-theme=night] .row > .btn.on { color: #1b1430; text-shadow: none; }
 /* câu True / False / Not Given dưới mỗi mục báo */
 .np-quiz { clear:both; margin-top:10px; border-top:3px double currentColor; padding-top:6px; }
@@ -2667,3 +2658,11 @@ button.np-card.np-wk { border:6px double currentColor; }
 .np.np-cn .np-wkend { padding-top:24px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='22'%3E%3Cpath d='M0 11q16-10 32 0t32 0' fill='none' stroke='%234f7d4a' stroke-width='1.6'/%3E%3Cpath d='M9 7q2-7 9-6-1 7-9 6zM41 15q2 7 9 6-1-7-9-6z' fill='%236f9e5c'/%3E%3Cg fill='%23d9687f'%3E%3Ccircle cx='32' cy='7' r='3'/%3E%3Ccircle cx='32' cy='15' r='3'/%3E%3Ccircle cx='28' cy='11' r='3'/%3E%3Ccircle cx='36' cy='11' r='3'/%3E%3C/g%3E%3Ccircle cx='32' cy='11' r='2.4' fill='%23f2c14e'/%3E%3C/svg%3E") center top repeat-x; }
 .np.np-cn .np-wkend span { border:2px solid; border-radius:20px; box-shadow:none; }
 button.np-card.np-wk.np-cn { border:3px solid; border-radius:14px; outline:2px dotted currentColor; outline-offset:-8px; }
+
+/* Nhiệm vụ: viền phong bì hàng không, mỗi loại khung một màu */
+#questBody .qgroup[data-qg] { --qc: #ff6a6a; border: 5px solid transparent !important; border-image: none !important;
+  background: linear-gradient(var(--panel), var(--panel)) padding-box, repeating-linear-gradient(45deg, var(--qc) 0 8px, #f4eeff 8px 16px) border-box !important; }
+#questBody .qgroup[data-qg$="-more"] { --qc: #ffc94d; }
+#questBody .qgroup[data-qg="week"] { --qc: #5cc8ff; }
+#questBody .qgroup[data-qg="habit"] { --qc: #5fd88a; }
+#questBody .qgroup[data-qg] > summary .prog i { background: var(--qc); }

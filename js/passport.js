@@ -379,10 +379,10 @@ function drawCont(cv, k) {
 export function habitHtml() {
   hpull();
   const hl = habList(), hDone = hl.filter(x => habDone(vnDate(), x.id)).length, hToday = habitCoins(vnDate());
-  return `<div class="pp-hab"><button class="pp-hh" data-hab="toggle" aria-expanded="${S.habOpen}"><span class="qg-t"><b>✅ ${t('Thói quen hằng ngày', 'Daily habits')}</b><span class="qg-n">${hDone}/${hl.length} ${t('đã xong', 'done')}</span><span class="rew">🪙 ${hToday}</span></span><span class="prog"><i style="width:${hl.length ? Math.round(100 * hDone / hl.length) : 0}%"></i></span></button>
-    <div class="pp-hbody" ${S.habOpen ? '' : 'hidden'}>${hl.length ? `<canvas class="hab-sky" role="img" aria-label="${t('Chòm sao', 'Constellation')} ${hDone}/${hl.length}"></canvas>` : ''}<div class="pp-hlist">${hl.map(x => `<div class="pp-hr${habDone(vnDate(), x.id) ? ' done' : ''}"><button class="pp-hc" data-hc="${x.id}" aria-label="${t('Đánh dấu hoàn thành', 'Mark done')}">${habDone(vnDate(), x.id) ? '☑' : '☐'}</button><span class="gt grow">${esc(x.name)}</span><b>+${+x.coins || 0} 🪙</b><button class="pp-hi" data-he="${x.id}" aria-label="${t('Sửa', 'Edit')}">✏️</button><button class="pp-hi" data-hd="${x.id}" aria-label="${t('Xóa', 'Delete')}">✕</button></div>`).join('') || `<div class="dim">${t('Chưa có thói quen nào. Thêm thói quen của bạn bên dưới, mỗi lần tick xong sẽ nhận xu bạn đặt.', 'No habits yet. Add your own below; each time you tick one you earn the coins you set.')}</div>`}
+  return `<details class="qgroup pp-hab" data-qg="habit" ${S.habOpen ? 'open' : ''}><summary><span class="qg-t"><b>✅ ${t('Thói quen hằng ngày', 'Daily habits')}</b><span class="qg-n">${hDone}/${hl.length} ${t('đã xong', 'done')}</span><span class="rew">🪙 ${hToday}</span></span><span class="prog"><i style="width:${hl.length ? Math.round(100 * hDone / hl.length) : 0}%"></i></span></summary>
+    <div class="pp-hbody">${hl.length ? `<canvas class="hab-sky" role="img" aria-label="${t('Chòm sao', 'Constellation')} ${hDone}/${hl.length}"></canvas>` : ''}<div class="pp-hlist">${hl.map(x => `<div class="pp-hr${habDone(vnDate(), x.id) ? ' done' : ''}"><button class="pp-hc" data-hc="${x.id}" aria-label="${t('Đánh dấu hoàn thành', 'Mark done')}">${habDone(vnDate(), x.id) ? '☑' : '☐'}</button><span class="gt grow">${esc(x.name)}</span><b>+${+x.coins || 0} 🪙</b><button class="pp-hi" data-he="${x.id}" aria-label="${t('Sửa', 'Edit')}">✏️</button><button class="pp-hi" data-hd="${x.id}" aria-label="${t('Xóa', 'Delete')}">✕</button></div>`).join('') || `<div class="dim">${t('Chưa có thói quen nào. Thêm thói quen của bạn bên dưới, mỗi lần tick xong sẽ nhận xu bạn đặt.', 'No habits yet. Add your own below; each time you tick one you earn the coins you set.')}</div>`}
       <div class="pp-hf"><input id="habName" class="gt" maxlength="60" placeholder="${t('Tên thói quen (vd: Uống đủ nước)', 'Habit name (e.g. Drink water)')}" value="${esc(S.hn)}"><input id="habCoins" type="number" min="0" max="9999" inputmode="numeric" value="${esc(S.hc)}" aria-label="${t('Xu thưởng', 'Coin reward')}"><span class="dim">🪙</span>
-        <button class="btn primary" data-hab="save">${S.he ? t('Lưu', 'Save') : t('Thêm', 'Add')}</button>${S.he ? `<button class="btn" data-hab="cancel">${t('Hủy', 'Cancel')}</button>` : ''}</div></div></div></div>`;
+        <button class="btn primary" data-hab="save">${S.he ? t('Lưu', 'Save') : t('Thêm', 'Add')}</button>${S.he ? `<button class="btn" data-hab="cancel">${t('Hủy', 'Cancel')}</button>` : ''}</div></div></div></details>`;
 }
 // sau khi trang Nhiệm vụ vẽ xong: cho khung sao biết hôm nay được bao nhiêu việc (kể cả khi đang thu gọn)
 export function habitSky() {
@@ -898,13 +898,14 @@ export function init() {
   });
   document.addEventListener('click', e => { // thói quen hằng ngày: hiện ở mục Nhiệm vụ nên bắt sự kiện trên cả trang
     const b = e.target.closest('.pp-hab button'); if (!b) return;
-    if (b.dataset.hab === 'toggle') { S.habOpen = !S.habOpen; habRedraw(); return; }
+
     if (b.dataset.hab === 'save') { habSave(); return; }
     if (b.dataset.hab === 'cancel') { S.he = ''; S.hn = ''; S.hc = '10'; habRedraw(); return; }
     if (b.dataset.hc) { habToggle(b.dataset.hc); return; }
     if (b.dataset.he) { const x = HB.list.find(y => y.id === b.dataset.he); if (x) { S.he = x.id; S.hn = x.name; S.hc = String(x.coins ?? 0); habRedraw(); setTimeout(() => $('#habName')?.focus(), 0); } return; }
     if (b.dataset.hd) habDel(b.dataset.hd);
   });
+  document.addEventListener('toggle', e => { if (e.target.matches?.('.pp-hab')) S.habOpen = e.target.open; }, true); // nhớ đang mở hay đóng khi trang vẽ lại
   document.addEventListener('input', e => { if (e.target.id === 'habName') S.hn = e.target.value; else if (e.target.id === 'habCoins') S.hc = e.target.value; }); // giữ chữ đang gõ khi trang vẽ lại
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'habName' || e.target.id === 'habCoins')) { e.preventDefault(); habSave(); } });
   $('#pdClose')?.addEventListener('click', () => $('#passDlg').close());
