@@ -225,7 +225,7 @@ function toys(G) {
   const { S } = G, tool = G.tank.view.tool;
   return `<div class="aq-grid">${TOOLS.map(([id, name, note]) => `<div class="aq-card"><b>${name}</b><small>${note}</small>${btn('tool', tool === id ? 'Đang cầm' : 'Cầm', { id }, tool === id ? 'primary' : '')}</div>`).join('')}
     <div class="aq-card"><b>😗 Huýt sáo</b><small>cả đàn bơi lại</small>${btn('whistle', 'Huýt', {}, 'primary')}</div></div>
-    <h4>Bể</h4><div class="aq-row wrap">${btn('arrange', '🧱 Sắp xếp', {}, 'primary')}${btn('photo', '📷 Chụp ảnh')}${btn('full', '⛶ Ngắm bể')}${btn('trails', S.opt.trails === false ? '✨ Bật đuôi' : '✨ Tắt đuôi')}${S.cups ? btn('cup', S.tanks[S.cur].cup ? '🏆 Cất cúp' : '🏆 Bày cúp') : ''}</div>`;
+    <h4>Bể</h4><div class="aq-row wrap">${btn('arrange', '🧱 Sắp xếp', {}, 'primary')}${btn('photo', '📷 Chụp ảnh')}${btn('full', '⛶ Ngắm bể')}<button class="btn" type="button" data-pop="focus">🎯 Tập trung</button>${btn('trails', S.opt.trails === false ? '✨ Bật đuôi' : '✨ Tắt đuôi')}${S.cups ? btn('cup', S.tanks[S.cur].cup ? '🏆 Cất cúp' : '🏆 Bày cúp') : ''}</div>`;
 }
 
 export const PANELS = { food: ['Cho ăn', food], toys: ['Đồ chơi', toys], shop: ['Cửa hàng', shop], fishes: ['Cá và ao', fishList], fish: ['Thẻ cá', fishCard], trade: ['Khách và chợ', orders], quests: ['Nhiệm vụ', quests], book: ['Sổ', book] };

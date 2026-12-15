@@ -311,7 +311,6 @@ function build() {
       <div class="aq-empty" hidden>Bể đang trống. Vào <b>Mua</b> để mua cá.</div>
       <div class="aq-arrange" hidden><button class="btn" data-arr="flip" disabled>⇋ Lật</button><button class="btn" data-arr="del" disabled>Cất</button><button class="btn primary" data-arr="done">✓ Xong</button></div>
       <button class="btn aq-unfull" data-pop="unfull">✕</button>
-      <button class="btn aq-focusbtn" data-pop="focus">🎯 Tập trung</button>
       <div class="aq-focus" hidden><button class="btn aq-ftime" data-pop="ftime" title="Đổi số phút hẹn"></button><button class="btn aq-fx" data-pop="fstop" title="Thoát tập trung">✕</button><div class="aq-fmsg" hidden></div></div>
     </div>
     <nav class="aq-bar">${BAR.map(([id, ic, name]) => `<button class="btn" data-bar="${id}"><span>${ic}</span><small>${name}</small></button>`).join('')}</nav>
