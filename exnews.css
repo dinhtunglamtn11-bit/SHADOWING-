@@ -892,8 +892,12 @@ body.vx-on #cueList { display: none; }
 .pp-ctry { cursor: pointer; text-align: left; font: inherit; color: var(--text); }
 .pp-ctry canvas { width: 48px; height: 36px; }
 .pp-ctry > span { display: flex; flex-direction: column; }
-.pp-ctry.on { border-color: var(--hl, #ffd84d); }
-.pp-ctry:not(.on) { border-color: var(--line); opacity: .85; }
+/* màu khung thẻ nước theo dấu hạng (cùng bộ màu với bản đồ); chưa mở khóa thì xám tím; chọn hay không đều như nhau */
+.pp-ctry.lock { border-color: var(--line); opacity: .85; }
+.pp-ctry.k0 { --k: #43d65a; } .pp-ctry.k1 { --k: #ff6a1f; } .pp-ctry.k2 { --k: #ffffff; } .pp-ctry.k3 { --k: #ffd000; } .pp-ctry.k4 { --k: #ff3ec8; }
+.pp-ctry[class*=" k"] { border-color: var(--k); }
+.pp-ctry.k2 { box-shadow: 0 0 0 2px rgba(20, 16, 40, .6), inset 0 0 0 2px rgba(20, 16, 40, .35); } /* trắng cần viền tối để thấy trên nền sáng */
+.pp-ctry.gf[class*=" k"] { border-color: var(--k) !important; outline-color: #12102e; box-shadow: inset 0 0 0 2px #12102e, 0 0 12px var(--k); }
 /* chừa chỗ dưới cùng để cuộn nội dung lên khỏi nhân vật Lame ở rìa màn hình */
 :root:not([data-lame=off]) body:not([data-view=player]):not([data-view=doc]) .view { padding-bottom: 96px; }
 
