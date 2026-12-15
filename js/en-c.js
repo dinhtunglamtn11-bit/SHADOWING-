@@ -208,6 +208,8 @@ export default {
   // ===== Cài đặt (hộp thoại mới) =====
   "Cài đặt": "Settings",
   "Ngôn ngữ giao diện": "Interface language",
+  "Chưa đăng nhập": "Not signed in",
+  "Đăng xuất": "Sign out",
   "Chỉ đổi chữ của giao diện. Nội dung học (phụ đề, thẻ, ghi chú) giữ nguyên.": "Only the interface text changes. Your study content (subtitles, cards, notes) stays as it is.",
   "Màu sắc": "Colors",
   "Chủ đề": "Theme",

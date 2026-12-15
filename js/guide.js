@@ -15,7 +15,7 @@ const S = [
   ['Nút ngôn ngữ', 'Đổi ngôn ngữ đang học.', ''],
   ['🍵 TEALAB', 'Game quản lý tiệm trà. Cách chơi nằm trong Menu của game.', ''],
   ['🔊 Âm thanh, 🌙 Ngày / đêm, ⚙ Cài đặt', 'Tắt bật tiếng, đổi giao diện, mở cài đặt.', ''],
-  ['Đăng nhập', 'Đồng bộ chữ và tiến độ giữa các máy. File video, PDF, ảnh, ghi âm KHÔNG đồng bộ, mỗi máy phải thêm file riêng.', 'Đăng nhập cùng một tài khoản trên máy tính và điện thoại.'],
+  ['Đăng nhập', 'Đồng bộ chữ và tiến độ giữa các máy. File video, PDF, ảnh, ghi âm KHÔNG đồng bộ, mỗi máy phải thêm file riêng.', 'Bấm ⚙ Cài đặt, nút Đăng nhập ở dòng đầu; dùng cùng một tài khoản trên máy tính và điện thoại. Chấm đỏ trên ⚙ nghĩa là chưa đăng nhập.'],
   ['Lame', 'Nhân vật đứng ở mép màn hình, mặc đồ bạn mua ở Passport. Chạm vào Lame để nghe câu thoại và xem nhào lộn; chạm đúng thú đi cùng hoặc đồ đang cầm thì món đó diễn riêng.', 'Chỉnh ở Cài đặt → Nhân vật Lame.'],
   ['Lame và đồ Hiếm / Huyền thoại', 'Đồ hạng cao được vẽ nét mượt và chuyển động; phương tiện đỡ Lame đi, bay. Khi đã mua “Hành động”, chạm vào Lame thì Lame diễn một hành động trong số đã có (đọc sách, ảo thuật, đánh đàn…), mỗi lần một kiểu, kèm tiếng riêng theo nút Âm thanh.', 'Tắt mọi hiệu ứng ở Cài đặt → Hiệu ứng vật phẩm Hiếm. Hiệu ứng cũng tự dừng khi không nhìn thấy.'],
 ]],

@@ -234,7 +234,9 @@ $('#btnUser').onclick = async () => {
   catch (err) { toast('Đăng nhập lỗi: ' + (err.code || err.message), 5000); }
 };
 function onUser(u) {
-  $('#btnUser').textContent = u ? '👤 ' + (u.displayName || u.email || 'OK').split(' ').pop() : 'Đăng nhập';
+  $('#accName').textContent = u ? (u.displayName || u.email || 'OK').split(' ').pop() : 'Chưa đăng nhập';
+  $('#btnUser').textContent = u ? 'Đăng xuất' : 'Đăng nhập';
+  $('#btnSettings').classList.toggle('nouser', !u);
   $('#btnUser').classList.toggle('in', !!u);
   store.setUser(u, fb);
 }

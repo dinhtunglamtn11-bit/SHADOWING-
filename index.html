@@ -55,7 +55,6 @@
   <button id="btnSound" class="btn" title="Tắt / bật toàn bộ âm thanh (nhạc nền và tiếng nút bấm)">🔊</button>
   <button id="btnTheme" class="btn" title="Đổi giao diện ngày / đêm"><span data-ic="moon"></span></button>
   <button id="btnSettings" class="btn" title="Cài đặt giao diện và ngôn ngữ">⚙</button>
-  <button id="btnUser" class="btn">Đăng nhập</button>
 </header>
 
 <div id="bkBar" class="subhint topbar" hidden></div>
@@ -508,6 +507,7 @@
 <dialog id="uiDlg">
   <div class="hd"><span class="grow">⚙ Cài đặt</span><button class="btn" id="uiClose">✕</button></div>
   <div class="bd">
+    <div class="uirow uiacc"><span>👤</span><b class="grow" id="accName">Chưa đăng nhập</b><button id="btnUser" class="btn">Đăng nhập</button></div>
     <div class="uirow uitop"><span>🌐 Ngôn ngữ giao diện</span><div class="seg uiseg" data-k="lang"><button data-v="vi">Tiếng Việt</button><button data-v="en">English</button><button data-v="zh">中文</button></div></div>
     <details class="uigrp" id="guideGrp"><summary>📖 Hướng dẫn sử dụng</summary><div class="uigb"><small class="dim" id="guideNote" hidden>Hướng dẫn hiện chỉ có tiếng Việt.</small><div id="guideBody" class="gt" lang="vi"></div></div></details>
     <details class="uigrp"><summary>🎨 Giao diện</summary><div class="uigb"><h4>Màu sắc</h4>

@@ -337,8 +337,11 @@ button, .btn, .chip, a, summary, select, input, label, [role=button], [role=tab]
   #langs .chip { padding: 3px 6px 1px; }
   #btnBack { min-width: 34px; padding: 0 6px 2px; font-size: 22px; }
   #btnSound { padding: 2px 4px 4px; font-size: 17px; }
-  #btnUser { max-width: clamp(66px, calc(100vw - 276px), 120px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+/* Nút tài khoản nằm trong Cài đặt; chấm đỏ trên ⚙ khi chưa đăng nhập */
+#btnSettings { position: relative; }
+#btnSettings.nouser::after { content: ''; position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; background: #ff3b4e; border: 2px solid #241f33; }
+#uiDlg .uiacc b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ===== Ghi âm khi học shadowing: nút 🎙 ở thanh điều khiển, thanh trạng thái, nút nghe lại ở đầu câu ===== */
 #bar #bRec { --c: #ff7b88; --cl: #ffc0c7; --cd: #c2354a; }
