@@ -63,7 +63,7 @@ export async function createMap(box, opts) {
       trace(c); ctx.fillStyle = t >= 0 ? col.tier[t] : col.land; ctx.fill(); ctx.stroke();
       if (t === 4) glowers.push(c);
     }
-    if (col.hot) { ctx.strokeStyle = col.hot; ctx.lineWidth = 1.5; for (const c of world) if (c.iso in opts.tiers) { trace(c); ctx.stroke(); } } // viền vàng: nước bấm vào được
+    if (col.hot) { ctx.strokeStyle = col.hot; ctx.lineWidth = 1.5; for (const c of world) if (c.iso in opts.tiers) { trace(c); ctx.stroke(); } } // viền tối quanh nước bấm vào được
     if (glowers.length) { ctx.save(); ctx.shadowColor = col.glow; ctx.shadowBlur = 14; ctx.fillStyle = col.tier[4]; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; for (const c of glowers) { trace(c); ctx.fill(); ctx.stroke(); } ctx.restore(); }
     for (const c of [sel, hov]) if (c) { trace(c); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
     // mã nước: chỉ hiện khi nước đủ rộng trên màn hình

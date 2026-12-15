@@ -763,7 +763,7 @@ function rankBar(c) {
     <small class="dim">${nx ? t(`Còn ${need} thẻ nữa tới dấu ${rname(nx)} (+${nx.coins} 🪙)`, `${need} more cards for the ${rname(nx)} stamp (+${nx.coins} 🪙)`) : t('Đã đủ thẻ: dấu cao nhất 💎', 'Complete: the top stamp 💎')}</small><i class="pp-rb"><b style="width:${pct}%"></b></i></div></div>`;
 }
 const mapTiers = () => Object.keys(CC).map(tierOf);
-function mapSummary() { const tr = mapTiers(), lit = tr.filter(k => k === 4).length; return `<div class="pp-mapsum"><b>🗺️ ${t(`${lit}/${tr.length} nước đã sáng`, `${lit}/${tr.length} countries lit`)}</b><small class="dim">${t('Đủ thẻ thì cả nước sáng lên 💎. Chạm vào nước có viền vàng để vào; kéo để di chuyển, lăn chuột hoặc dùng hai ngón để thu phóng, phóng to sẽ thấy mã nước 3 chữ cái.', 'Collect every card to light a whole country up 💎. Tap a country with a yellow outline to open it; drag to pan, scroll or pinch to zoom, and zoom in to see 3-letter country codes.')}</small></div>`; }
+function mapSummary() { const tr = mapTiers(), lit = tr.filter(k => k === 4).length; return `<div class="pp-mapsum"><b>🗺️ ${t(`${lit}/${tr.length} nước đã sáng`, `${lit}/${tr.length} countries lit`)}</b><small class="dim">${t('Đủ thẻ thì cả nước sáng lên 💎. Chạm vào nước đang tô màu tươi để vào; kéo để di chuyển, lăn chuột hoặc dùng hai ngón để thu phóng, phóng to sẽ thấy mã nước 3 chữ cái.', 'Collect every card to light a whole country up 💎. Tap a brightly coloured country to open it; drag to pan, scroll or pinch to zoom, and zoom in to see 3-letter country codes.')}</small></div>`; }
 function mapLegend() { return `<div class="pp-legend"><span><i class="lg t0"></i>${t('Chưa có dấu', 'No stamp')}</span>${RANKS.map((r, i) => `<span><i class="lg t${i + 1}"></i>${r.ic} ${rname(r)} ${r.pct}%</span>`).join('')}</div>`; }
 let mapEl = null, mapApi = null, mapCont = null;
 const mapTierTable = {};
@@ -790,7 +790,7 @@ async function fillMap(M) {
     const cc = byIso(c.iso), k = cc ? tierOf(cc) : 0, nm = cc ? CC[cc][uiLang === 'vi' ? 0 : 1] : c.name;
     info.textContent = `${nm}${c.iso ? ' · ' + c.iso : ''} — ${cc ? `${cown(cc)}/${ctot(cc)} ${t('thẻ', 'cards')} · ${pctOf(cc)}%${k ? ' · ' + RANKS[k - 1].ic + ' ' + rname(RANKS[k - 1]) : ''}` : t('sắp có', 'coming soon')}`;
   };
-  try { mapApi = await M.createMap(mapEl, { tiers: mapTierTable, colors: { land: '#565c92', border: 'rgba(18,14,46,.65)', glow: '#5be0ff', hot: '#ffe45c', tier: ['#d9c8ef', '#cd7f32', '#c9d1e2', '#ffd84d', '#5be0ff'] }, onInfo: show, onPick: iso => openCountry(byIso(iso)) }); mapCont = ''; zoomCont(); }
+  try { mapApi = await M.createMap(mapEl, { tiers: mapTierTable, colors: { land: '#565c92', border: 'rgba(18,14,46,.65)', glow: '#ff3ec8', hot: '#12102e', tier: ['#43d65a', '#ff6a1f', '#ffffff', '#ffd000', '#ff3ec8'] }, onInfo: show, onPick: iso => openCountry(byIso(iso)) }); mapCont = ''; zoomCont(); }
   catch { mapEl.innerHTML = `<div class="dim pp-maploading">${t('Không tải được dữ liệu bản đồ. Hãy kiểm tra mạng rồi thử lại.', 'Could not load the map data. Check your connection and try again.')}</div>`; mapEl = null; }
 }
 // Bộ sưu tập: Sổ bầu trời và thẻ hiếm của các nước
