@@ -173,15 +173,15 @@ function quests(G) {
   R.ensureQuests(S, E);
   const lv = R.maxTankLv(S), t = S.tanks[S.cur];
   const row = (q, i, kind) => {
-    const d = R.questDef(q.id), done = q.p >= d.n, full = kind === 'daily' && R.claimedDaily(S) >= S.daily.choose;
-    const act = q.got ? '<b class="ok">✓</b>' : done ? btn('claim', 'Nhận', { k: kind, i }, full ? '' : 'primary', full) : !full && WAY[d.ev] ? btn('doit', 'Làm', { ev: d.ev }) : '<i></i>';
+    const d = R.questDef(q.id), done = q.p >= d.n;
+    const act = q.got ? '<b class="ok">✓</b>' : done ? btn('claim', 'Nhận', { k: kind, i }, 'primary') : WAY[d.ev] ? btn('doit', 'Làm', { ev: d.ev }) : '<i></i>';
     return `<div class="aq-quest${q.got ? ' got' : ''}"><span>${d.text}</span>${bar(q.p, d.n, done ? '#5fbf6a' : '#6ab8ff')}<small>${q.p}/${d.n}</small>${act}</div>`;
   };
   const bonds = Object.entries(S.bonds);
   return h`<p class="aq-note">Bể ${C.TANK[S.cur].name} cấp ${t.lv}${t.lv < 20 ? ` · còn ${t.lv * 2 - t.qp} nhiệm vụ nữa lên cấp` : ' (tối đa)'}</p>
   ${R.claimable(S) > 1 ? `<div class="aq-row">${btn('claimAll', `Nhận hết (${R.claimable(S)})`, {}, 'primary')}</div>` : ''}
-  <h4>Việc hôm nay: chọn ${S.daily.choose}/${S.daily.list.length} · mỗi việc ${S.daily.pay} vỏ</h4>${S.daily.list.map((q, i) => row(q, i, 'daily'))}
-  <small class="aq-note">Đủ ${S.daily.choose} việc được rương ${S.daily.pay * 2} vỏ${S.daily.choose >= 5 ? ' và 1 vé quay' : ''}. ${S.daily.chest ? '✓ đã mở' : ''}</small>
+  <h4>Việc hôm nay: làm hết ${S.daily.list.length} việc · mỗi việc ${S.daily.pay} vỏ</h4>${S.daily.list.map((q, i) => row(q, i, 'daily'))}
+  <small class="aq-note">Đủ ${S.daily.choose} việc được rương ${S.daily.pay * 2} vỏ${S.daily.choose >= 5 ? ' và 1 vé quay' : ''}. ${S.daily.chest ? '✓ đã mở' : ''} Làm thêm vẫn nhận vỏ, nhưng chỉ ${S.daily.choose} việc đầu mỗi ngày tính lên cấp bể.</small>
   <h4>Việc tuần · 200 vỏ</h4>${S.weekly.list.map((q, i) => row(q, i, 'weekly'))}
   <h4>Việc nhanh · 10 vỏ</h4>${R.quickResting(S, { now: Date.now() }) ? `<small class="aq-note">Xong rồi. Việc mới sau ${Math.ceil((S.quick.at - Date.now()) / 60000)} phút.</small>` : S.quick ? (d => `<div class="aq-quest"><span>${d.text}</span>${bar(S.quick.p, d.n, '#ffb02e')}<small>${S.quick.p}/${d.n}</small>${WAY[d.ev] ? btn('doit', 'Làm', { ev: d.ev }) : '<i></i>'}</div>`)(R.questDef(S.quick.id)) : '<small class="aq-note">Mở ở bể cấp 2.</small>'}
   ${bonds.length ? `<h4>Kết thân</h4>${bonds.map(([sp, b]) => { const st = b.steps[b.i]; return st ? `<div class="aq-quest">${pic(sp)}<span>${BY_ID[sp].name}: ${st[2]} (bước ${b.i + 1}/${b.steps.length})</span>${bar(b.n, st[1], '#ff5c8a')}<small>${b.n}/${st[1]}</small></div>` : ''; }).join('')}` : ''}

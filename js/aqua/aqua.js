@@ -146,7 +146,7 @@ function header() {
   const list = R.fishList(S, S.cur), hungry = list.filter(f => f.fedDay !== E.day).length, low = list.filter(f => f.hearts <= 1).length;
   $('[data-bar="food"]').classList.toggle('dot', hungry > 0);
   $('[data-bar="fishes"]').classList.toggle('dot', low > 0);
-  $('[data-bar="quests"]').classList.toggle('dot', (S.daily?.list || []).some(x => !x.got && x.p >= R.questDef(x.id).n) && R.claimedDaily(S) < S.daily.choose);
+  $('[data-bar="quests"]').classList.toggle('dot', (S.daily?.list || []).some(x => !x.got && x.p >= R.questDef(x.id).n));
   $('.aq-empty').hidden = list.length > 0;
 }
 function renderSheet() {

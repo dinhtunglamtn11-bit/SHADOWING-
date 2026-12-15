@@ -911,7 +911,7 @@ export function tankFor(S, E, ev) {
 }
 export function claimable(S) {
   const done = set => (set?.list || []).filter(q => !q.got && q.p >= questDef(q.id).n).length;
-  return done(S.weekly) + (S.daily ? Math.max(0, Math.min(done(S.daily), S.daily.choose - claimedDaily(S))) : 0);
+  return done(S.weekly) + (S.daily ? done(S.daily) : 0);
 }
 export function claimAll(S, E) {
   let pay = 0, chest = 0;
@@ -922,11 +922,11 @@ export function claimAll(S, E) {
 export function claim(S, E, kind, i) {
   const set = kind === 'weekly' ? S.weekly : S.daily, q = set?.list[i];
   if (!q || q.got || q.p < questDef(q.id).n) return { err: 'Chưa xong' };
-  if (kind === 'daily' && claimedDaily(S) >= S.daily.choose) return { err: `Hôm nay chỉ nhận ${S.daily.choose} việc` };
+  const counts = kind === 'weekly' || claimedDaily(S) < S.daily.choose; // làm hết mọi việc đều được nhận; chỉ ${choose} việc đầu mỗi ngày tính lên cấp bể
   q.got = true;
   const pay = kind === 'weekly' ? 200 : S.daily.pay;
   S.shell += pay; S.stats.quests++;
-  tankQuest(S, S.cur);
+  if (counts) tankQuest(S, S.cur);
   bump(S, E, kind === 'weekly' ? 'weekly' : 'daily');
   let chest = 0;
   if (kind === 'daily' && !S.daily.chest && claimedDaily(S) >= S.daily.choose) { S.daily.chest = true; chest = S.daily.pay * 2; S.shell += chest; S.tickets += S.daily.choose >= 5 ? 1 : 0; }
