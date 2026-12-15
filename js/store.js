@@ -45,6 +45,7 @@ function notify(c) {
 }
 
 export const get = (c, id) => mem[c].get(id);
+export const synced = c => !sync || sync.ready.has(c); // đã nhận bản của máy chủ (hoặc không đăng nhập)
 export const list = c => [...mem[c]].filter(([, d]) => !d.deleted).map(([id, d]) => ({ id, ...d }));
 
 // Ghi lại bản cũ của mọi tài liệu mà fn (đồng bộ) đổi, để “Hoàn tác” (js/ask.js) đưa về như trước.

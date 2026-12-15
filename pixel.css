@@ -565,7 +565,7 @@ body.lookup #now .l1, body.lookup #cueList .cue .m, body.lookup .qtext, body.loo
 #top #langs { flex: none; }
 @media (max-width: 800px) { #langCur .lcar { display: none; } #top #langs #langCur { box-sizing: border-box; width: 38px; height: 36px; padding: 0; } }
 /* máy rất hẹp (320px): thu bốn nút biểu tượng để nút tài khoản không bị ép */
-@media (max-width: 340px) { #top { gap: 2px; padding-left: 4px; padding-right: 4px; } #top #btnTeaLab, #top #btnPort, #top #btnJet, #top #langs #langCur { width: 32px; } }
+@media (max-width: 340px) { #top { gap: 2px; padding-left: 4px; padding-right: 4px; } #top #btnTeaLab, #top #btnPort, #top #btnJet, #top #btnAqua, #top #langs #langCur { width: 32px; } }
 @media (max-width: 520px) { #top .chip { padding: 3px 5px 1px; } }
 /* tải sẵn để dùng offline */
 .offrow { display: grid; grid-template-columns: 24px 1fr auto; gap: 8px; align-items: center; padding: 5px 2px; border-bottom: 2px dashed var(--line); cursor: pointer; }
@@ -603,9 +603,9 @@ body.tapread #nPreview, body.tapread #docBody .txt { cursor: pointer; }
 #lkHanzii { text-decoration: none; display: inline-flex; align-items: center; }
 #lkHanzii[hidden] { display: none; }
 /* v393: màn hẹp thì nút TeaLab và nút cảng chỉ còn biểu tượng, ẩn chữ logo AVION, để thanh đầu không tràn */
-@media (max-width: 800px) { #btnTeaLab .tlx, #btnPort .tlx, #btnJet .tlx { display: none; } }
+@media (max-width: 800px) { #btnTeaLab .tlx, #btnPort .tlx, #btnJet .tlx, #btnAqua .tlx { display: none; } }
 @media (max-width: 700px) { #top .logo { display: none; } }
 @media (min-width: 520.02px) and (max-width: 600px) { #top { gap: 4px; padding-left: 6px; padding-right: 6px; } }
 @media (min-width: 520.02px) { #btnUser { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 /* v399: hai nút chỉ còn biểu tượng thì khung bằng nhau */
-@media (max-width: 800px) { #btnTeaLab, #btnPort, #btnJet { box-sizing: border-box; width: 38px; flex: none; padding-left: 0; padding-right: 0; display: inline-flex; align-items: center; justify-content: center; gap: 0; } }
+@media (max-width: 800px) { #btnTeaLab, #btnPort, #btnJet, #btnAqua { box-sizing: border-box; width: 38px; flex: none; padding-left: 0; padding-right: 0; display: inline-flex; align-items: center; justify-content: center; gap: 0; } }

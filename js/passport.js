@@ -25,6 +25,7 @@ import { coinsOf as skyCoinsOf } from './sky-data.js';
 let COUNT = {}; // số thẻ từng nước (nạp riêng để thiếu file này không làm hỏng cả app)
 import('./pass-count.js').then(m => { COUNT = m.COUNT; if (active && K) draw(); }).catch(() => { /* bỏ qua: số thẻ sẽ được đếm khi nạp nước đó */ });
 import { ask } from './ask.js';
+import { aqCoins, aqSpent } from './aqua/ledger.js';
 
 let K = null, ST = null; // K: kho thẻ (nạp khi mở lần đầu), ST: câu chuyện
 const KEY = 'passport:v1', WELCOME = 100;
@@ -107,7 +108,7 @@ function dayParts(date, d) {
 function earned() {
   if (!P.since) return 0;
   const m = tracker.byDate(), today = vnDate();
-  let sum = WELCOME + START_BONUS + (P.extra || 0) + titleCoins() + rankCoins() + scmCoins() + tlCoins() + skyCoins() + bonus.total() + rewards.weekCoins(m, (prefs.goalMin || 15) * 60, today) + rewards.monthCoins(m, (prefs.goalMin || 15) * 60, today); // bonus: sổ xu nhiệm vụ thêm; extra: xu từ rương, đố vui, thử thách tuần, tem; rankCoins: thưởng dấu hạng (tính từ hạng đã đạt)
+  let sum = WELCOME + START_BONUS + (P.extra || 0) + titleCoins() + rankCoins() + scmCoins() + tlCoins() + skyCoins() + aqCoins() + bonus.total() + rewards.weekCoins(m, (prefs.goalMin || 15) * 60, today) + rewards.monthCoins(m, (prefs.goalMin || 15) * 60, today); // bonus: sổ xu nhiệm vụ thêm; extra: xu từ rương, đố vui, thử thách tuần, tem; rankCoins: thưởng dấu hạng (tính từ hạng đã đạt)
   for (const d of Object.keys(HB.days)) if (d <= today) sum += habitCoins(d);
   for (const [d, x] of m) if (d >= P.since && d <= today) { const b = dayParts(d, x).reduce((n, [, v]) => n + v, 0); sum += b + streakBonus(m, d, b); }
   for (let s = A.weekStart(P.since); s <= today; s = addDays(s, 7)) { const e = addDays(s, 6); sum += A.weeklyFor(s).filter(q => A.isDone(q, A.aggregate(m, s, e < today ? e : today))).length * 30; }
@@ -118,7 +119,8 @@ const titleCoins = () => Object.keys(P.tt || {}).reduce((a, id) => a + (TITLES[i
 // danh hiệu không còn bán: bản đã mua trước đây không tính vào xu đã tiêu (xu được trả lại), muốn có phải đạt điều kiện
 const rawSpent = () => P.own.filter(id => !isTitle(id)).reduce((n, id) => n + (P.paid?.[id] ?? (K?.byId[id] ? priceOf(K.byId[id]) : 0)), 0); // giá đã trả lúc mua (có thể được giảm)
 const teaSpent = () => Object.values(P.tea?.own || {}).reduce((a, v) => a + (+v || 0), 0); // đồ trang trí quán TEALAB
-const spent = () => Math.max(0, rawSpent() - (P.forgive || 0)) + teaSpent(); // forgive: xóa khoản nợ do đợt thu hồi xu thử nghiệm
+const spent = () => Math.max(0, rawSpent() - (P.forgive || 0)) + teaSpent() + aqSpent(); // forgive: xóa khoản nợ do đợt thu hồi xu thử nghiệm; aqSpent: cá, thức ăn, trang trí ở AQUA
+export const stampOf = cc => (P.rk || {})[cc] || 0; // hạng dấu đã đạt của một nước (0..4)
 
 // ---------- đồ trang trí quán TEALAB: mua bằng xu chung, lưu và đồng bộ cùng Passport ----------
 const teaOf = () => (P.tea ||= { own: {}, on: {}, found: {}, t: 0 });
@@ -156,7 +158,7 @@ function curPrice(it) {
 // Phần theo ngày hôm nay (v), thử thách tuần (wv), và các nguồn cộng dồn không gắn với hôm nay (s): rương, đố vui, tem,
 // dấu hạng, SCM, TEALAB, nhiệm vụ tuần / tháng, dấu tháng.
 function sideCoins(m, today) {
-  const k = { extra: P.extra || 0, rank: rankCoins(), scm: scmCoins(), tea: tlCoins(), sky: skyCoins(), seal: rewards.monthCoins(m, (prefs.goalMin || 15) * 60, today), wq: 0, mq: 0 };
+  const k = { extra: P.extra || 0, rank: rankCoins(), scm: scmCoins(), tea: tlCoins(), sky: skyCoins(), aq: aqCoins(), seal: rewards.monthCoins(m, (prefs.goalMin || 15) * 60, today), wq: 0, mq: 0 };
   for (let s = A.weekStart(P.since); s <= today; s = addDays(s, 7)) { const e = addDays(s, 6); k.wq += A.weeklyFor(s).filter(q => A.isDone(q, A.aggregate(m, s, e < today ? e : today))).length * 30; }
   for (let s = A.monthStart(P.since); s <= today; s = addDays(A.monthEnd(s), 1)) { const e = A.monthEnd(s); k.mq += A.monthlyFor(s).filter(q => A.isDone(q, A.aggregate(m, s, e < today ? e : today))).length * 100; }
   return k;
@@ -897,6 +899,7 @@ export function init() {
     if (b.id === 'rvContGo') { const v = lastVideo(); if (v) import('./player.js').then(m => m.openItem(v.id)); }
     else if (b.id === 'rvContLib') bus.emit('nav', 'library');
   });
+  bus.on('aqchange', () => { if (P.since) settle(); }); // mua bán ở AQUA: tính lại xu ngay
   bus.on('skychange', () => { if (!P.since) return; settle(); if (active && K) draw(); }); // bán vật thể lạ: cộng xu ngay
   bus.on('skyopen', k => { S.lv = 'world'; S.wv = 'coll'; S.quiz = null; bus.emit('nav', 'passport'); import('./sky-book.js').then(m => { m.show(k); if (active && K) draw(); }); }); // chạm vào báo “bắt được”
   bus.on('flush', () => { clearTimeout(pushT); clearTimeout(habPushT); if (dirty) pushP(); if (hdirty) hpush(); store.flushPush(); }); // trước khi sao lưu: đẩy nốt dữ liệu còn chờ vào kho

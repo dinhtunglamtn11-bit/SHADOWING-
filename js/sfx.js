@@ -352,4 +352,14 @@ export function test(k) {
   else if (k === 'ans') { play('right', true); setTimeout(() => play('wrong', true), 600); }
   else if (k === 'fx') play('stamp1', true);
   else if (k === 'jl') fx('jl_ding', null, true);
+  else if (k === 'aq') import('./aqua/sound.js').then(m => m.preview());
+}
+// Đầu ra cho tiếng AQUA (js/aqua/sound.js tự tổng hợp tiếng nước, tiếng cá): âm lượng loại 'aq', theo công tắc tiếng
+export function aquaBus(force = false) {
+  if ((!force && (muted() || !prefs.sfx)) || !ctx()) return null;
+  if (ac.state === 'suspended') ac.resume();
+  const vol = Math.max(0, Math.min(1, +prefs.sfxVol));
+  if (!vol || !volOf('aq')) return null;
+  master.gain.value = 0.5 * Math.pow(vol, 1.5);
+  return { ac, out: master, level: Math.pow(volOf('aq'), 1.5) };
 }

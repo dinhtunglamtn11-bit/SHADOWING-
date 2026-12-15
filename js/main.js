@@ -1,5 +1,6 @@
 import { vnDate, $, $$, bus, LANGS, getLang, setLang, toast, loadSimplifier } from './util.js';
 import './logo.js'; // logo AVION ở thanh đầu trang
+import './aqua/dot.js'; // chấm đỏ trên nút AQUA khi cá chưa được ăn
 import * as store from './store.js';
 import { loadPrefs, prefs, savePrefs, volOf } from './prefs.js';
 import * as player from './player.js';
@@ -81,6 +82,9 @@ $('#nav').addEventListener('click', e => { const b = e.target.closest('button');
 // Cảng AVION (nút máy bay): game phủ toàn màn hình, không phải một mục; chỉ nạp khi bấm vào
 $('#btnPort').onclick = () => import('./port/port.js').then(m => m.open()).catch(e => { console.error('Không nạp được Cảng', e); toast('Không mở được Cảng: kiểm tra mạng rồi thử lại', 5000); });
 
+// AQUA (nút bể cá): cũng là game phủ toàn màn hình, chỉ nạp khi bấm vào
+$('#btnAqua').onclick = () => import('./aqua/aqua.js').then(m => m.open()).catch(e => { console.error('Không nạp được AQUA', e); toast('Không mở được AQUA: kiểm tra mạng rồi thử lại', 5000); });
+
 // ---------- nút Back chung (cả nút Back của Android / trình duyệt) ----------
 // Mỗi lần bấm Back lùi MỘT bước, theo thứ tự: hộp thoại đang mở → khung tra từ → khung video bên cạnh →
 // nút “←” của trang con đang hiện (ví dụ bài đọc về danh sách) → trang đã xem trước đó.
@@ -158,10 +162,11 @@ function undoStep() { // lùi một bước tab trong mục đang mở; bỏ qua
 }
 const hasStep = () => !!steps[curView()]?.length;
 bus.on('steps-reset', v => { delete steps[v]; }); // mục tự đóng một dải tab: bỏ các bước lùi đã nhớ của nó
-const canBack = () => !!(topDialog() || focusmode.on() || lookupOpen() || sideOpen() || pageBack() || hasStep() || trail.length);
+const canBack = () => !!(topDialog() || $('#aqua') || focusmode.on() || lookupOpen() || sideOpen() || pageBack() || hasStep() || trail.length);
 function goBack() {
   const d = topDialog();
   if (d) { d.close(); return true; }
+  if ($('#aqua')) { dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return true; } // AQUA: đóng hộp → bảng → rời game
   if (focusmode.on()) { focusmode.exit(); return true; }
   if (lookupOpen()) { $('#lkClose').click(); return true; }
   if (sideOpen()) { $('#sClose').click(); return true; }
@@ -291,7 +296,10 @@ const loadAllLater = () => { for (const f of loadLater) f(); lazyPrompts().then(
 lazyMod('TEALAB', './tealab.js', 'tealab'); // game: chỉ nạp khi bấm vào 🍵 TEALAB (không nằm trong gói tải đầu)
 $('#btnTeaLab').onclick = () => show('tealab');
 const idle = f => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 6000 }) : setTimeout(f, 3000));
-idle(() => { loadAllLater(); idle(() => { loadWorld(); idle(loadScm); }); });
+// bốn mục chỉ mở khi bấm (AQUA, Cảng, JETLAG, TEALAB): tải sẵn mã, mỗi lần rảnh một mục, chưa chạy gì; bấm vào là mở ngay
+const WARM = ['./aqua/aqua.js', './jetlag.js', './port/port.js', './tealab.js'];
+const warm = i => { if (i < WARM.length) import(WARM[i]).catch(() => {}).then(() => idle(() => warm(i + 1))); };
+idle(() => { loadAllLater(); idle(() => { loadWorld(); idle(() => { loadScm(); idle(() => warm(0)); }); }); });
 show('library');
 initFirebase();
 import('./contentstats.js').then(m => m.init()).catch(e => console.warn('Thống kê nội dung không tải được:', e)); // nạp riêng: thiếu file này thì chỉ mất bảng thống kê, app vẫn chạy

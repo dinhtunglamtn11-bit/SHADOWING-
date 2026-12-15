@@ -40,6 +40,10 @@ select, input[type=number], input:not([type]), input[type=text] { background:var
 #btnJet svg { display:block; flex:none; }
 #btnTeaLab { display:inline-flex; align-items:center; gap:4px; }
 #btnTeaLab svg { display:block; flex:none; }
+#btnAqua { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; background:#a8ecf0; color:#241f33; }
+#btnAqua svg { display:block; flex:none; }
+#btnAqua { position:relative; }
+#btnAqua.hungry::after { content:""; position:absolute; top:1px; right:1px; width:8px; height:8px; background:#e8303a; border:2px solid #241f33; border-radius:50%; }
 /* đang mở JETLAG (body.jl-on do review.js bật): ẩn các hàng nút của trang Ôn tập, chỉ còn game */
 body.jl-on #vReview :is(#rvCont, #rvGroups, #rvTabs, #rvMode, .ttsrate) { display:none; }
 :root[data-port=off] #btnPort { display:none; }
