@@ -803,7 +803,7 @@ function fillColl() {
     const el = $('#ppRare', root); if (!el) return;
     const all = Object.keys(CC).filter(c => m.RARE[c]), shown = all.filter(c => m.owned(c) || isOpen(c)).sort((a, b) => m.owned(b) - m.owned(a));
     const nOwn = all.filter(c => m.owned(c)).length;
-    el.innerHTML = `<button type="button" class="sky-entry pp-rhead" aria-expanded="${rareOpen}"><span class="sky-eico">✦</span><span class="grow"><b>${t('Thẻ hiếm', 'Rare cards')}</b><small class="dim">${t('Mỗi nước một thẻ hiếm, mua bằng 80 AP.', 'One rare card per country, 80 AP each.')}</small></span><b class="sky-num">${nOwn}/${all.length}</b><span class="sky-arrow">${rareOpen ? '▴' : '▾'}</span></button>
+    el.innerHTML = `<button type="button" class="sky-entry pp-rhead" aria-expanded="${rareOpen}"><span class="sky-eico">💎</span><span class="grow"><b>${t('Thẻ hiếm', 'Rare cards')}</b><small class="dim">${t('Mỗi nước một thẻ hiếm, mua bằng 80 AP.', 'One rare card per country, 80 AP each.')}</small></span><b class="sky-num">${nOwn}/${all.length}</b><span class="sky-arrow">${rareOpen ? '▴' : '▾'}</span></button>
       <div class="pp-rbody"${rareOpen ? '' : ' hidden'}><div class="pp-rarelist"></div><div class="dim">${all.length > shown.length ? t(`Còn ${all.length - shown.length} thẻ ở các nước chưa mở.`, `${all.length - shown.length} more in countries you haven't opened.`) : ''}</div></div>`;
     $('.pp-rhead', el).onclick = e => { rareOpen = !rareOpen; e.currentTarget.setAttribute('aria-expanded', rareOpen); $('.sky-arrow', e.currentTarget).textContent = rareOpen ? '▴' : '▾'; $('.pp-rbody', el).hidden = !rareOpen; };
     for (const c of shown) {
