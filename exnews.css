@@ -1334,6 +1334,8 @@ body.vx-on #cueList { display: none; }
 .keep { position: relative; }
 .keep-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 56px; padding-right: 96px; }
 .keep-date { font-weight: 800; font-size: 24px; line-height: 1; color: #c4001d; }
+.keep, .keep .keep-l, .keep .keep-l span, .keep .keep-date { font-family: var(--pf); } /* cả khung mục tiêu ngày dùng chữ pixel */
+.keep .keep-l { font-size: 20px; }
 
 /* ---------- ô vuông trên banner mở trang riêng ---------- */
 button.avatar { position: relative; padding: 0; margin: 0; min-height: 0; cursor: pointer; color: inherit; }
