@@ -796,13 +796,16 @@ async function fillMap(M) {
   catch { mapEl.innerHTML = `<div class="dim pp-maploading">${t('Không tải được dữ liệu bản đồ. Hãy kiểm tra mạng rồi thử lại.', 'Could not load the map data. Check your connection and try again.')}</div>`; mapEl = null; }
 }
 // Bộ sưu tập: Sổ bầu trời và thẻ hiếm của các nước
+let rareOpen = false; // khung Thẻ hiếm thu gọn được như Sổ bầu trời
 function fillColl() {
   import('./sky-book.js').then(m => { const el = $('#ppSky', root); if (el) m.mount(el); });
   import('./pass-rare.js').then(m => {
     const el = $('#ppRare', root); if (!el) return;
     const all = Object.keys(CC).filter(c => m.RARE[c]), shown = all.filter(c => m.owned(c) || isOpen(c)).sort((a, b) => m.owned(b) - m.owned(a));
-    el.innerHTML = `<h4 class="pp-ch">✦ ${t('Thẻ hiếm', 'Rare cards')} <small class="dim">${all.filter(c => m.owned(c)).length}/${all.length}</small></h4>
-      <div class="pp-rarelist"></div><div class="dim">${all.length > shown.length ? t(`Còn ${all.length - shown.length} thẻ ở các nước chưa mở.`, `${all.length - shown.length} more in countries you haven't opened.`) : ''}</div>`;
+    const nOwn = all.filter(c => m.owned(c)).length;
+    el.innerHTML = `<button type="button" class="sky-entry pp-rhead" aria-expanded="${rareOpen}"><span class="sky-eico">✦</span><span class="grow"><b>${t('Thẻ hiếm', 'Rare cards')}</b><small class="dim">${t('Mỗi nước một thẻ hiếm, mua bằng 80 AP.', 'One rare card per country, 80 AP each.')}</small></span><b class="sky-num">${nOwn}/${all.length}</b><span class="sky-arrow">${rareOpen ? '▴' : '▾'}</span></button>
+      <div class="pp-rbody"${rareOpen ? '' : ' hidden'}><div class="pp-rarelist"></div><div class="dim">${all.length > shown.length ? t(`Còn ${all.length - shown.length} thẻ ở các nước chưa mở.`, `${all.length - shown.length} more in countries you haven't opened.`) : ''}</div></div>`;
+    $('.pp-rhead', el).onclick = e => { rareOpen = !rareOpen; e.currentTarget.setAttribute('aria-expanded', rareOpen); $('.sky-arrow', e.currentTarget).textContent = rareOpen ? '▴' : '▾'; $('.pp-rbody', el).hidden = !rareOpen; };
     for (const c of shown) {
       const card = m.card(c, { vi: uiLang === 'vi', open: isOpen(c), onBought: () => { store.flushPush(); sfx.play('unlock'); burst(decoOf('fx')?.val); draw(); } });
       const go = document.createElement('button'); go.type = 'button'; go.className = 'pp-rarecc'; go.dataset.cc = c; go.textContent = `${CC[c][uiLang === 'vi' ? 0 : 1]} ›`;

@@ -235,6 +235,7 @@ export default {
   "Phụ đề đang chạy": "Running subtitles",
   "Học tập": "Study",
   "Mục tiêu mỗi ngày (phút)": "Daily goal (minutes)",
+  "Hoặc làm đủ số câu và thẻ (0 = chỉ tính phút)": "Or complete this many questions and cards (0 = minutes only)",
   "Thẻ mới mỗi ngày": "New cards per day",
   "Dữ liệu": "Data",
   "Sao lưu và khôi phục…": "Backup and restore…",

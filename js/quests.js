@@ -206,8 +206,7 @@ function todayTab(m, today) {
     ${stampWeek(m, today, goalMin)}
     ${habitHtml()}
     ${done === ds.length ? '<div class="allDone">🎉 Hoàn thành hết nhiệm vụ hôm nay!</div>' : ''}
-    <div class="row"><label class="dim">Mục tiêu mỗi ngày <input id="goalMin" type="number" min="1" max="600" value="${goalMin}" style="width:64px"> phút</label>
-      <label class="dim">hoặc làm đủ <input id="goalQ" type="number" min="0" max="999" value="${freeze.qGoal()}" style="width:64px" title="Số câu bài tập cộng thẻ ôn. 0 = chỉ tính phút"> câu và thẻ</label></div>`;
+  `;
 }
 
 function periodTab(m, today, kind) {

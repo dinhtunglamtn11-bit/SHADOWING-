@@ -37,6 +37,7 @@ function markSegs(u) {
   $$('#uiDlg .uiseg').forEach(sg => $$('button', sg).forEach(b => b.classList.toggle('on', String(cur[sg.dataset.k]) === b.dataset.v)));
   $('#uiSort').value = prefs.sortBy || 'name';
   $('#uiGoal').value = prefs.goalMin || 15;
+  $('#uiGoalQ').value = Math.max(0, Math.round(+(prefs.goalQ ?? 20) || 0));
   $('#uiNew').value = prefs.newPerDay || 10;
   $('#sfxVol').value = Math.round((prefs.sfxVol ?? 0.6) * 100);
   $$('#uiDlg input[data-vol]').forEach(markVol);
@@ -98,6 +99,7 @@ export function init() {
     $('#guideNote').hidden = document.documentElement.lang === 'vi';
   });
   $('#uiGoal').onchange = e => { prefs.goalMin = Math.max(1, Math.min(600, +e.target.value || 15)); savePrefs(); bus.emit('prefs'); };
+  $('#uiGoalQ').onchange = e => { prefs.goalQ = Math.max(0, Math.min(999, Math.round(+e.target.value || 0))); savePrefs(); bus.emit('prefs'); };
   $('#uiNew').onchange = e => { prefs.newPerDay = Math.max(1, Math.min(200, +e.target.value || 10)); savePrefs(); bus.emit('prefs'); };
   $('#uiReset').onclick = () => {
     const u = { ...UI_DEFAULTS, lang: getUi().lang };
