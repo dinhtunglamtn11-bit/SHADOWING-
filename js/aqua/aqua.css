@@ -26,6 +26,8 @@
 .aq-root.full .aq-unfull { display: block !important; }
 .aq-bar { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; padding: 4px; background: #132f52; }
 .aq-bar .btn { display: flex; flex-direction: column; align-items: center; padding: 3px 0; min-width: 0; position: relative; }
+/* không nhấc nút khi trỏ vào: trên máy tính bảng nút bị kẹt trạng thái này và rung khi con trỏ nằm ở mép */
+.aq-root .btn:hover:not(:disabled):not(:active) { transform: none; }
 .aq-bar span { font-size: 18px; line-height: 1.3; }
 .aq-bar small { font-size: 11px; }
 .aq-bar .btn.dot::after { content: ''; position: absolute; top: 3px; right: 18%; width: 8px; height: 8px; border-radius: 50%; background: #ff5c6a; box-shadow: 0 0 0 2px #241f33; }
