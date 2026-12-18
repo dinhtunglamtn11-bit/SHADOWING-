@@ -7,6 +7,7 @@ import { GARDEN } from './sky-art4.js';
 import { TOY } from './sky-art5.js';
 import { WEATHER } from './sky-art6.js';
 import { CRITTER } from './sky-art7.js';
+import { SPORT, MUSIC, GEM, GADGET } from './sky-art8.js';
 
 export const W = 64, H = 48, FRAMES = 8;
 export const INK = '#2b1d3a';
@@ -130,7 +131,7 @@ export class Pix {
   }
 }
 
-export const ART = { ...SEA, ...MYTH, ...SPACE, ...RIDE, ...STRAY, ...FOOD, ...GARDEN, ...TOY, ...WEATHER, ...CRITTER };
+export const ART = { ...SEA, ...MYTH, ...SPACE, ...RIDE, ...STRAY, ...FOOD, ...GARDEN, ...TOY, ...WEATHER, ...CRITTER, ...SPORT, ...MUSIC, ...GEM, ...GADGET };
 
 const memo = new Map();
 export function grid(k, frame = 0) {

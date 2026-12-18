@@ -11,7 +11,7 @@ import { grabChip } from './dnd.js';
 import * as mistakes from './mistakes.js';
 import * as sfx from './sfx.js';
 import { KIND_LABEL, kindKey, sheetOk } from './exparse.js';
-import { newState, mountWrite, gradeWrite, recordWrite, written } from './exwrite.js';
+import { newState, mountWrite, gradeWrite, recordWrite, written, overrideHtml, wireOverride, reviseWrite } from './exwrite.js';
 import { ask } from './ask.js';
 
 // ---------- ô chọn giới hạn thời gian (dùng ở màn soạn bài kiểm tra) ----------
@@ -40,6 +40,7 @@ export function runSheet(box, o) {
   const st = qs.map(q => initState(q, L));
   let busy = false; // đang chấm phần viết chữ (cần tải dữ liệu nét)
   let res = null; // sau khi nộp: [{ ok, each }]
+  let lastTop = { used: 0, force: false };
   const t0 = Date.now(), limit = (o.timeLimit || 0) * 60000, deadline = limit ? t0 + limit : 0;
   let tick = null;
   const chip = (b, cls, off) => `<button class="wchip ${cls}" data-b="${b.id}" ${off ? 'disabled' : ''}>${esc(b.t)}</button>`;
@@ -105,7 +106,7 @@ export function runSheet(box, o) {
     let fb = '';
     if (g) {
       const full = fullOf(q, L);
-      fb = `<div class="qfb ${r.ok ? 'ok' : 'bad'}">${q.kind === 'stroke' ? (r.ok ? '✅ Đạt' : '❌ Chưa đạt (cần từ 70%)') : r.ok ? '✅ Đúng rồi' : '❌ Chưa đúng'}</div>` + (full ? `<div class="qexp" lang="${bcp}">${sayable(full, L)}</div>` : '') + (q.explain ? `<div class="qexp dim">${esc(q.explain)}</div>` : '');
+      fb = `<div class="qfb ${r.ok ? 'ok' : 'bad'}">${q.kind === 'stroke' ? (r.ok ? '✅ Đạt' : '❌ Chưa đạt (cần từ 70%)') : r.ok ? '✅ Đúng rồi' : '❌ Chưa đúng'}</div>` + (full ? `<div class="qexp" lang="${bcp}">${sayable(full, L)}</div>` : '') + (q.explain ? `<div class="qexp dim">${esc(q.explain)}</div>` : '') + (q.kind === 'stroke' && r.wr && written(s) ? overrideHtml(r.pick) : '');
     }
     return `<section class="sq ${g ? (r.ok ? 'ok' : 'bad') : ''}" data-i="${i}"><div class="sqn">${i + 1}</div><div class="sqb">${b}${fb}</div></section>`;
   }
@@ -143,6 +144,7 @@ export function runSheet(box, o) {
   function wire(i) {
     const q = qs[i], s = st[i], n = el(i);
     if (n && q.kind === 'stroke') mountWrite($('.vnhost', n), { q, lang: L, st: s, result: res ? res[i].wr : null, onInput: count });
+    if (n && res && q.kind === 'stroke' && res[i]?.wr && written(s)) wireOverride(n, (nowOk, pick) => reviseStroke(i, nowOk, pick));
     if (!n || res) { if (n) wireSay(n, i); return; }
     $$('[data-o]', n).forEach(b => b.onclick = () => { s.sel = +b.dataset.o; redo(i); });
     $$('[data-tf]', n).forEach(b => b.onclick = () => { s.sel = b.dataset.tf === '1'; redo(i); });
@@ -229,11 +231,21 @@ export function runSheet(box, o) {
     const btn = $('#shSubmit', box); if (btn) { btn.disabled = true; btn.textContent = 'Đang chấm…'; }
     const wr = await Promise.all(qs.map((q, i) => (q.kind === 'stroke' ? gradeWrite(q, L, st[i]) : null))).finally(() => { busy = false; });
     if (!box.isConnected || res) return;
-    res = qs.map((q, i) => (wr[i] ? { ok: written(st[i]) && wr[i].ok, wr: wr[i] } : grade(i)));
+    res = qs.map((q, i) => { const r = wr[i] ? { ok: written(st[i]) && wr[i].ok, wr: wr[i] } : grade(i); r.base = r.ok; return r; });
     qs.forEach((q, i) => { if (wr[i]) recordWrite(L, st[i], wr[i]); });
     res.forEach((r, i) => { if (answered(i)) tracker.quiz(r.ok, { silent: true }); mistakes.record(qs[i], r.ok, L, o.src || o.title || ''); });
-    const ok = res.filter(r => r.ok).length, pct = Math.round(100 * ok / qs.length), wrong = qs.filter((_, i) => !res[i].ok), kt = kindTable();
     draw();
+    const { ok, pct, wrong, kt } = showTop(used, force);
+    $('#shTop', box).scrollIntoView({ block: 'start', behavior: 'smooth' });
+    setTimeout(() => sfx.play(pct >= 60 ? 'ok' : 'bad'), 160); // sau tiếng bấm nút nộp bài
+    o.onDone?.({ ok, total: qs.length, pct, wrong, by: kt.by, used });
+    celebrate({ ok, total: qs.length });
+  }
+
+  // khung điểm đầu bài đã nộp: vẽ lại được khi bạn tự đổi đúng / sai một câu viết chữ
+  function showTop(used, force) {
+    lastTop = { used, force };
+    const ok = res.filter(r => r.ok).length, pct = Math.round(100 * ok / qs.length), wrong = qs.filter((_, i) => !res[i].ok), kt = kindTable();
     $('#shTop', box).innerHTML = `<div class="qcard sheetscore"><div class="score ${pct >= 80 ? 'ok' : pct >= 50 ? 'miss' : 'bad'}">${ok}/${qs.length} đúng · ${pct}%</div>
       <div class="dim">⏱ Thời gian làm bài: ${clock(used)}${force ? ' (hết giờ)' : ''}${deadline ? ` · giới hạn ${o.timeLimit} phút` : ''}</div>
       <div class="dim">${wrong.length ? `${wrong.length} câu chưa đúng: xem đáp án và giải thích ngay bên dưới từng câu. Các câu sai đã vào Sổ lỗi.` : '🎉 Hoàn hảo!'}</div>${kt.html}
@@ -245,10 +257,22 @@ export function runSheet(box, o) {
     });
     $$('[data-x]', box).forEach(b => b.onclick = () => o.extra[+b.dataset.x].fn());
     $('#shExit', box)?.addEventListener('click', () => o.onExit());
-    $('#shTop', box).scrollIntoView({ block: 'start', behavior: 'smooth' });
-    setTimeout(() => sfx.play(pct >= 60 ? 'ok' : 'bad'), 160); // sau tiếng bấm nút nộp bài
-    o.onDone?.({ ok, total: qs.length, pct, wrong, by: kt.by, used });
-    celebrate({ ok, total: qs.length });
+    return { ok, pct, wrong, kt };
+  }
+
+  // bạn tự quyết đúng / sai cho câu viết chữ sau khi nộp: đổi kết quả đúng một lần (xu, Sổ lỗi), đổi ý thì cộng / trừ lại chênh lệch
+  function reviseStroke(i, nowOk, pick) {
+    const r = res?.[i], q = qs[i]; if (!r || !r.wr) return;
+    r.pick = pick;
+    if (nowOk !== r.ok) {
+      r.ok = nowOk; r.ov = nowOk !== r.base;
+      reviseWrite(L, st[i], r.wr, nowOk, r.base);
+      mistakes.revise(q, nowOk, L, o.src || o.title || '');
+      sfx.answer(nowOk);
+      const t = showTop(lastTop.used, lastTop.force);
+      o.onRevise?.({ ok: t.ok, total: qs.length, pct: t.pct, wrong: t.wrong, by: t.kt.by, used: lastTop.used });
+    }
+    redo(i);
   }
 
   draw();

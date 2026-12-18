@@ -14,6 +14,7 @@ import { playClip, canPlay, stopClip } from './clip.js';
 import { sayable, withSpeaker } from './tts.js';
 import { zhText } from './prefs.js';
 import { askable, checkPinyin, toMarks, allHan, PY_HINT } from './pyin.js';
+import * as qsave from './qsave.js';
 
 const N = 10;
 const LETTER = /[\p{L}\p{N}]/u;
@@ -239,7 +240,8 @@ function draw() {
   const prog = state.free
     ? `<div class="qprog"><span style="flex:1">🎲 Đã làm ${state.n} câu · đúng ${state.ok}${state.n ? ` (${Math.round(100 * state.ok / state.n)}%)` : ''}</span><button class="btn" id="qEnd">⏹ Kết thúc</button></div>`
     : `<div class="qprog"><span>Câu ${i + 1}/${qs.length}</span><progress max="${qs.length}" value="${done}"></progress><button class="btn" id="qEnd">⏹ Kết thúc</button></div>`;
-  box.innerHTML = `${prog}<div class="qcard">${body}${fb}</div>`;
+  box.innerHTML = `${prog}<div class="qcard">${qsave.btnHtml(qsave.isSaved(q.lang, qsave.fromQuiz(q)))}${body}${fb}</div>`;
+  qsave.wire($('.qcard', box), q.lang, () => qsave.fromQuiz(state.qs[state.i]), state.free ? 'Luyện ngẫu nhiên' : 'Đề hôm nay');
 
   $('#qPlay', box)?.addEventListener('click', async () => { if (!(await playClip(q.audio.itemId, q.audio.t0, q.audio.t1, q.lang))) toast('Không phát được: video chưa có file trên máy này'); });
   if (q.type === 'mc-listen' && !answered) setTimeout(() => $('#qPlay', box)?.click(), 200);

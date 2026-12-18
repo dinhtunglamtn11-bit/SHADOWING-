@@ -9,9 +9,11 @@ import { racePanel, RACE_ACTIONS, raceFrame, raceAbandon, racing } from './race-
 import * as state from './state.js';
 import { startFocus, stopFocus, nextTime, focusing } from './focus.js';
 import { sfx, ambient, stopAmbient } from './sound.js';
+import { SF_ACTIONS, sfChange } from './sf.js';
 
 const panels = { ...PANELS, race: ['Đua cá', racePanel] };
-const actions = { ...ACTIONS, ...RACE_ACTIONS };
+const actions = { ...ACTIONS, ...RACE_ACTIONS, ...SF_ACTIONS };
+const MUST_CHANGE = new Set(['buyFish', 'buyDecor', 'putDecor', 'delDecor', 'buyTank', 'upgrade', 'look', 'buyAid', 'buyTicket', 'buyTrail', 'rename', 'roll', 'keepRoll', 'work', 'breed', 'move', 'album', 'sell', 'deliver', 'haggle', 'reject', 'swap', 'claim', 'claimAll', 'setTrail']);
 const BAR = [['food', '🍤', 'Ăn'], ['toys', '🧸', 'Chơi'], ['shop', '🛒', 'Mua'], ['fishes', '🐟', 'Cá'], ['race', '🏁', 'Đua'], ['trade', '📦', 'Khách'], ['quests', '📋', 'Việc'], ['book', '📖', 'Sổ']];
 
 let root = null, tank = null, timer = 0, raf = 0, opening = false, popQ = [], tagT = 0, hintT = 0;
@@ -29,11 +31,12 @@ const G = {
   close: () => closeSheet(),
   show(panel) { openSheet(panel); },
   goto(to, d) {
-    if (to === 'fish') { G.ui.shop = 'fish'; G.ui.rank = BY_ID[d.id]?.rank || 'C'; return; }
-    if (to === 'decor') { G.ui.shop = 'decor'; G.ui.fx = 'all'; return; }
+    if (to === 'fish') { G.ui.shop = 'fish'; G.ui.rank = BY_ID[d.id]?.rank || 'C'; G.ui.hl = d.id; return; }
+    if (to === 'decor') { G.ui.shop = 'decor'; G.ui.fx = 'all'; G.ui.hl = d.id; return; }
+    const back = { panel: G.ui.panel, shop: G.ui.shop, rank: G.ui.rank, fx: G.ui.fx };
     close();
-    if (to === 'lame') import('../passport.js').then(m => m.shopAt('wear'));
-    else bus.emit('nav', 'passport');
+    backBar(back);
+    import('../passport.js').then(m => (d.cc ? m.showCountry(d.cc) : m.showItem(d.id)));
   },
   switchTank(id) {
     if (!state.S.tanks[id]) return;
@@ -158,6 +161,7 @@ function renderSheet() {
   body.innerHTML = draw(G);
   body.dataset.p = p;
   body.scrollTop = had ? top : 0;
+  if (G.ui.hl) { const el = body.querySelector(`[data-hl="${G.ui.hl}"]`); G.ui.hl = ''; if (el) { el.classList.add('hl'); el.scrollIntoView({ block: 'center' }); setTimeout(() => el.classList.remove('hl'), 3200); } }
   const fx = body.querySelector('[data-sel="fx"]'); if (fx) fx.value = G.ui.fx || 'all';
   const bait = body.querySelector('[data-sel="bait"]'); if (bait) bait.value = G.ui.bait || 'f';
 }
@@ -323,7 +327,8 @@ function build() {
     if (!b || b.disabled) return;
     if (b.dataset.a) {
       const d = { ...b.dataset };
-      act(() => actions[d.a]?.(G, d)).then(res => { if (res !== false && root && G.ui.panel) renderSheet(); });
+      const before = MUST_CHANGE.has(d.a) ? JSON.stringify(state.S) : null; // việc cần đổi gì đó: im lặng không đổi nghĩa là thất bại, phải báo
+      act(() => actions[d.a]?.(G, d)).then(res => { if (before && res === undefined && root && JSON.stringify(state.S) === before) G.say('Chưa làm được việc này.'); if (res !== false && root && G.ui.panel) renderSheet(); });
     } else if (b.dataset.bar) { const p = b.dataset.bar; if (G.ui.panel === p) { closeSheet(); tank.refresh(state.S); } else openSheet(p); }
     else if (b.dataset.pop) popAction(b);
     else if (b.dataset.arr) {
@@ -335,6 +340,7 @@ function build() {
   });
   root.addEventListener('change', e => {
     const el = e.target, k = el.dataset.sel;
+    if (sfChange(G, el)) { sfx('bubble'); renderSheet(); return; }
     if (!k) return;
     G.ui[k] = el.type === 'checkbox' ? el.checked : el.value;
     if (k === 'fx' || k === 'trick') renderSheet();
@@ -353,7 +359,22 @@ function key(e) {
   if (focusing()) stopFocus(); else if (!$('.aq-pop').hidden) closePop(); else if (G.ui.panel) closeSheet(); else if (root.classList.contains('full')) G.full(false); else close();
 }
 
+// nút nổi “Về AQUA”: hiện khi bạn bấm một điều kiện dẫn sang tab khác (Passport...), bấm là quay lại đúng bảng cũ
+function backBar(back) {
+  document.getElementById('aqBack')?.remove();
+  const el = document.createElement('div'); el.id = 'aqBack'; el.className = 'aq-back';
+  el.innerHTML = '<button type="button" class="btn primary" data-b="go">↩ Về AQUA</button><button type="button" class="btn" data-b="x" aria-label="Đóng">✕</button>';
+  el.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    el.remove();
+    if (b.dataset.b !== 'go') return;
+    await open();
+    if (back.shop) { G.ui.shop = back.shop; G.ui.rank = back.rank; G.ui.fx = back.fx; openSheet(back.panel || 'shop'); }
+  };
+  document.body.append(el);
+}
 export async function open() {
+  document.getElementById('aqBack')?.remove();
   if (root || opening) return;
   opening = true;
   try {

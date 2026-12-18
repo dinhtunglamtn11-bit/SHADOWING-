@@ -299,14 +299,17 @@ function runTest(id) {
   box.innerHTML = `<div class="row"><button class="btn" id="trBack">← ${esc(tree.pathLabel(t.folder, l) || 'Bài học')}</button></div><div id="trSheet"></div>`;
   const back = () => { runner = null; view = 'browse'; drawBrowse(); scrollTo(0, 0); };
   $('#trBack', box).onclick = back;
+  let prevBest;
   runner = runSheet($('#trSheet', box), {
     qs, lang: l, title: t.title, src: t.title, submitLabel: 'Hoàn thành & nộp bài', timeLimit: t.time || 0,
     intro: `<div class="dim">${qs.length} câu hỏi · ${t.mode === 'group' ? 'theo nhóm' : 'ngẫu nhiên'}</div>${t.time ? '<div class="dim">Có giới hạn thời gian: hết giờ bài tự nộp.</div>' : ''}<div class="dim">Làm hết rồi bấm nút nộp bài ở cuối trang để chấm điểm.</div>`,
     onDone: r => {
       const c = store.get('tests', id) || {};
+      prevBest = c.best;
       store.put('tests', id, { best: Math.max(c.best ?? 0, r.pct), tries: (c.tries || 0) + 1, last: r.pct });
       tracker.test(r.pct);
     },
+    onRevise: r => store.put('tests', id, { best: Math.max(prevBest ?? 0, r.pct), last: r.pct }), // bạn tự đổi đúng / sai một câu viết chữ sau khi nộp
     onAgain: () => runTest(id), onExit: back, exitLabel: '← Về thư mục',
   });
   scrollTo(0, 0);

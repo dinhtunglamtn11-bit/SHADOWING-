@@ -1,4 +1,4 @@
-// Vật thể lạ trên trời: danh sách 160 món, tỉ lệ gieo, giá xu và cách gộp sổ giữa các máy. Chỉ là phép tính (không DOM, không kho).
+// Vật thể lạ trên trời: danh sách 200 món, tỉ lệ gieo, giá xu và cách gộp sổ giữa các máy. Chỉ là phép tính (không DOM, không kho).
 //
 // Sổ lưu bốn bảng, chỉ thêm chứ không xóa, nên hai máy gộp bằng phép hợp là không mất, không nhân đôi:
 //   got  {mã bản: [mã món, số sao, lúc bắt]}           mã bản = 'ngày-số lượt' (lượt gieo giống nhau trên mọi máy)
@@ -17,6 +17,10 @@ export const GROUPS = [
   ['toy', 'Hộp đồ chơi', 'Toy box', '🧸', 13, 5],
   ['weather', 'Trời và sao', 'Weather and stars', '🌈', 13, 5],
   ['critter', 'Thú biết bay', 'Flying critters', '🐷', 13, 5],
+  ['sport', 'Sân thể thao', 'Sports field', '⚽', 6, 3],
+  ['music', 'Nhạc cụ', 'Instruments', '🎸', 6, 3],
+  ['gem', 'Kho báu', 'Treasure', '💎', 6, 3],
+  ['gadget', 'Đồ công nghệ', 'Gadgets', '💡', 6, 3],
 ];
 const NAMES = {
   sea: 'Sứa đèn|Lantern jellyfish;Cá chuồn|Flying fish;Cá ngựa|Seahorse;Cá đuối|Manta ray;Cá nóc phồng|Puffer fish;Mực tí hon|Tiny squid;Sao biển|Starfish;Rùa cõng đảo|Island turtle;Khí cầu bạch tuộc|Octopus balloon;Kỳ lân biển|Narwhal;Cá voi mây|Cloud whale;Cá mập sấm|Thunder shark',
@@ -29,8 +33,12 @@ const NAMES = {
   toy: 'Con quay|Spinning top;Cánh diều|Kite;Vịt cao su|Rubber duck;Khối rubik|Puzzle cube;Xúc xắc|Die;Bóng nhiều màu|Beach ball;Ngựa gỗ|Rocking horse;Robot dây cót|Wind-up robot;Con yo-yo|Yo-yo;Chong chóng|Pinwheel;Tàu đồ chơi|Toy train;Búp bê lồng nhau|Nesting doll;Xe hơi con|Toy car;Con lật đật|Roly-poly doll;Máy chơi game|Game console;Hộp nhạc|Music box;Quân mã|Chess knight;Trống lắc|Rattle drum;Lâu đài xếp hình|Block castle;Đu quay tí hon|Tiny ferris wheel',
   weather: 'Mây cười|Smiling cloud;Giọt mưa|Raindrop;Bông tuyết|Snowflake;Tia chớp|Lightning bolt;Mặt trời con|Little sun;Trăng khuyết|Crescent moon;Ngôi sao|Star;Cầu vồng|Rainbow;Lốc xoáy con|Little twister;Người tuyết|Snowman;Mây mưa|Rain cloud;Sao băng|Shooting star;Đèn trời|Sky lantern;Dải cực quang|Aurora;Mây hình thỏ|Bunny cloud;Thỏ ngọc|Moon rabbit;Nhật thực|Eclipse;Đèn ông sao|Star lantern;Chòm sao gấu|Bear constellation;Thần gió|Wind spirit',
   critter: 'Heo bay|Flying pig;Mèo trên mây|Cloud cat;Cún tai cánh|Flappy puppy;Thỏ bóng bay|Balloon bunny;Gấu trúc|Panda;Cánh cụt phản lực|Jet penguin;Vịt con|Duckling;Ếch đội ô|Umbrella frog;Cừu mây|Cloud sheep;Chuột khí cầu|Balloon hamster;Dơi con|Little bat;Sóc bay|Flying squirrel;Chim sẻ|Sparrow;Cáo tuyết|Snow fox;Chuột lang nước|Capybara;Voi tai bay|Flying elephant;Hạc giấy|Paper crane;Nai sao|Star deer;Bạch hổ|White tiger;Đầu lân|Lion dance head',
+  sport: 'Bóng đá|Football;Bóng rổ|Basketball;Quả cầu lông|Shuttlecock;Găng đấm bốc|Boxing glove;Ván trượt|Skateboard;Bóng tennis|Tennis ball;Cúp vàng|Gold trophy;Huy chương vàng|Gold medal;Giày chạy có cánh|Winged sneaker;Ngọn đuốc Thế vận hội|Olympic torch',
+  music: 'Đàn guitar|Guitar;Kèn trumpet|Trumpet;Trống|Drum;Nốt nhạc đôi|Twin notes;Đàn violin|Violin;Tai nghe|Headphones;Kèn saxophone|Saxophone;Đĩa than|Vinyl record;Micro vàng|Gold microphone;Đàn hạc|Harp',
+  gem: 'Đồng xu vàng|Gold coin;Ngọc lục bảo|Emerald;Chiếc nhẫn|Ring;Chuỗi ngọc trai|Pearl necklace;Bản đồ kho báu|Treasure map;La bàn|Compass;Kim cương|Diamond;Vương miện|Crown;Đèn thần|Magic lamp;Quả cầu pha lê|Crystal ball',
+  gadget: 'Bóng đèn|Light bulb;Máy ảnh|Camera;Điện thoại|Phone;Kính lúp|Magnifier;Đồng hồ cát|Hourglass;Tấm pin mặt trời|Solar panel;Kính thiên văn|Telescope;Máy bay không người lái|Drone;Sách phép thuật|Spell book;Cỗ máy thời gian|Time machine',
 };
-// trong mỗi nhóm xếp thường trước, rồi hiếm, cuối là huyền thoại; 5 nhóm đầu 7+3+2, 5 nhóm sau 13+5+2
+// trong mỗi nhóm xếp thường trước, rồi hiếm, cuối là huyền thoại; 5 nhóm đầu 7+3+2, 5 nhóm tiếp 13+5+2, 4 nhóm cuối 6+3+1
 export const ITEMS = [], BY_ID = {};
 for (const [g, , , , c = 7, r = 3] of GROUPS) NAMES[g].split(';').forEach((s, i) => {
   const [vi, en] = s.split('|'), it = { id: g + (i + 1), g, vi, en, tier: i < c ? 0 : i < c + r ? 1 : 2 };
@@ -101,3 +109,7 @@ export function view(S) {
 export const coinsOf = S => view(S).sold.reduce((n, c) => n + priceOf(c.k, c.s), 0);
 export const spares = list => (list || []).slice(1); // bản thừa: mọi bản trừ bản giữ
 export const fusable = (list, s) => s < 3 && (list || []).filter(c => c.s === s).length >= 3;
+
+// AVION Points nhận ngay khi bắt: [hạng][số sao − 1]. Mỗi lần bắt (mã lần xuất hiện) chỉ nhận một lần, nên hai máy không nhân đôi.
+export const AP = [[1, 2, 4], [3, 6, 12], [10, 20, 40]];
+export const apOf = (k, s) => AP[BY_ID[k]?.tier]?.[s - 1] || 0;

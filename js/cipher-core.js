@@ -147,6 +147,7 @@ export const grade = (item, pick) => pick.length === item.a.length && [...pick].
 
 // Thưởng cố định theo ngày (không theo câu, không theo máy): hai máy cùng trả lời đúng vẫn chỉ ra một món, một lần.
 const KINDS = [['coin', 80, 120], ['ap', 4, 7], ['brick', 10, 20]];
+export const BRICK_RANGE = KINDS.find(k => k[0] === 'brick').slice(1); // [thấp, cao] Gạch Cipher; bảng giải thích Gạch của cảng đọc số này
 export function rewardOf(date) {
   const [kind, lo, hi] = KINDS[hash('cipher-kind:' + date) % KINDS.length];
   return { kind, n: lo + hash('cipher-n:' + date) % (hi - lo + 1) };

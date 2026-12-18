@@ -1,4 +1,4 @@
-// Sổ bầu trời: 10 ngăn, 160 ô. Chưa gặp hiện “?”, gặp mà lỡ hiện bóng đen; chạm món đã có để xem, bán bản thừa, ghép 3 → 1.
+// Sổ bầu trời: 14 ngăn, 200 ô. Chưa gặp hiện “?”, gặp mà lỡ hiện bóng đen; chạm món đã có để xem, bán bản thừa, ghép 3 → 1.
 import * as sky from './sky.js';
 import * as D from './sky-data.js';
 import { paint, FRAMES } from './sky-art.js';

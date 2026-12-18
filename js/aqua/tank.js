@@ -355,6 +355,11 @@ export function createTank(canvas, host) {
     });
   }
 
+  // vòng: nửa sau (bên trái) vẽ trước cá, nửa trước (bên phải) vẽ sau cá, nên cá trông như chui xuyên qua vòng
+  function drawRing(o, front) {
+    c.lineCap = 'butt'; c.lineWidth = 6; c.strokeStyle = '#241f33'; c.beginPath(); c.ellipse(o.x, o.y, 14, 40, 0, front ? -Math.PI / 2 : Math.PI / 2, front ? Math.PI / 2 : Math.PI * 1.5); c.stroke();
+    c.lineWidth = 3; c.strokeStyle = front ? '#ffd84d' : '#d9a92a'; c.stroke();
+  }
   // ---------- đồ chơi ----------
   function drawToys(dt) {
     for (const o of toys) {
@@ -367,7 +372,7 @@ export function createTank(canvas, host) {
         if (o.y < w.top + 14) { o.y = w.top + 14; o.vy = Math.abs(o.vy) * .4; }
         for (const a of w.fish) if (playful(a.sp) && Math.hypot(a.x - o.x, a.y - o.y) < a.hw * .7 + 10) { o.vx = (o.x - a.x) * 3 + a.face * 40; o.vy = (o.y - a.y) * 3 - 36; emote(a, '♪', .8); a.cmd = null; if (!(o.cool > w.t)) { sfx('d_pop'); o.cool = w.t + .4; } }
         c.fillStyle = '#241f33'; c.beginPath(); c.arc(o.x, o.y, 13, 0, TAU); c.fill(); c.fillStyle = '#ff5c6a'; c.beginPath(); c.arc(o.x, o.y, 11, 0, TAU); c.fill(); c.save(); c.translate(o.x, o.y); c.rotate(o.rot); c.fillStyle = '#fff'; c.fillRect(-11, -2, 22, 4); c.fillRect(-6, -7, 4, 3); c.restore();
-      } else if (o.k === 'ring') { c.lineWidth = 6; c.strokeStyle = '#241f33'; c.beginPath(); c.ellipse(o.x, o.y, 14, 40, 0, 0, TAU); c.stroke(); c.lineWidth = 3; c.strokeStyle = '#ffd84d'; c.stroke(); }
+      } else if (o.k === 'ring') drawRing(o, true);
       else if (o.k === 'mirror') { c.fillStyle = '#241f33'; c.fillRect(o.x - 24, o.y - 34, 48, 68); c.fillStyle = '#d8a850'; c.fillRect(o.x - 21, o.y - 31, 42, 62); c.fillStyle = '#cfeaff'; c.fillRect(o.x - 16, o.y - 26, 32, 52); c.fillStyle = '#fff'; c.fillRect(o.x - 11, o.y - 20, 4, 20); }
       else if (o.k === 'feather') { c.save(); c.translate(o.x, o.y); c.rotate(Math.sin(w.t * 6) * .4); c.fillStyle = '#ff9bc1'; for (let i = 0; i < 18; i += 3) c.fillRect(-9 + i / 3, -18 + i * 2, 18 - i / 1.5, 4); c.fillStyle = '#fff'; c.fillRect(-1, -20, 2, 44); c.restore(); }
     }
@@ -406,6 +411,7 @@ export function createTank(canvas, host) {
     if (S.cups && S.tanks[tid].cup) drawCup(w.W - 40, w.bottom);
     drawSeason();
     for (const p of fx.trail) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; drawParticle(p); }
+    for (const o of toys) if (o.k === 'ring') drawRing(o, false);
     for (const a of w.fish) if (!a.behind) drawFish(a);
     drawDrops(); drawToys(dt); toyTick();
     drawFx(dt);

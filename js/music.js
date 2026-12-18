@@ -131,26 +131,60 @@ const ready = l => !!aud && !muted() && !videoOn && cfg[l + 'On'] && !!lists[l]?
 function release() { if (!hold) return; hold = ''; clearTimeout(holdT); sync(); }
 export async function playSpecial(l) {
   if (hold === 'streak' && l !== 'streak') { if (l === 'stamp') queued = l; return false; } // bài mốc chuỗi đang đợi cú chạm đầu: không ai chen trước
-  if (special) { if (l === 'stamp') queued = l; return false; } // dấu 4 / 5 sao: đợi bài trước xong rồi phát
+  const swap = !!special && l === 'combo' && special.l === 'combo'; // mốc combo mới tới khi bài combo cũ còn phát: đổi sang bài khác ngay
+  if (special && !swap) { if (l === 'stamp') queued = l; return false; } // dấu 4 / 5 sao: đợi bài trước xong rồi phát
   if (!ready(l)) { if (hold === l) release(); return false; }
   clearTimeout(duckT);
-  const mine = (special = { l, ending: false });
-  const playing = !aud.paused;
-  const id = pick(l), url = id && await store.assetURL(id);
+  const mine = (special = { l, ending: false, on: false, t0: performance.now(), tries: 3 });
+  watchSpecial();
+  return runSpecial(mine);
+}
+// Chọn bài và phát. Bài lỗi (không có file, không tải được) thì bỏ qua sang bài khác, tối đa 3 lần; hết lần thì trả nhạc cũ.
+async function runSpecial(mine) {
+  const l = mine.l, quick = l === 'combo'; // combo: nhạc cũ nhỏ dần chỉ ~0,3 giây
+  let id = null, url = null;
+  while (!url && mine.tries-- > 0 && lists[l].length) {
+    id = pick(l); url = id && await store.assetURL(id);
+    if (special !== mine) return false;
+    if (!url && id) drop(l, id);
+  }
+  if (!url) { failSpecial(mine); return false; }
+  if (!aud.paused) { const f = quick ? 0.3 : 1.4; ramp(0, f); await wait(f * 1000 + 50); }
   if (special !== mine) return false;
-  if (!url) { special = null; if (id) drop(l, id); return false; }
-  if (playing) { ramp(0, 1.4); await wait(1450); }
-  if (special !== mine) return false;
-  aud.pause(); cur = id; curL = l; aud.src = url; aud.loop = false;
+  aud.pause(); cur = id; curL = l; aud.src = url; aud.loop = false; mine.id = id;
   clearInterval(rampT); clearTimeout(rampG); aud.volume = 0;
-  try { await aud.play(); ramp(tv(), 2.2); } catch { special = null; cur = null; if (hold !== 'streak') { hold = ''; sync(); } return false; }
+  try { await aud.play(); } catch (e) { if (special !== mine) return false; if (e?.name === 'NotSupportedError') drop(l, id); if (mine.tries > 0 && lists[l].length > 1) return runSpecial(mine); failSpecial(mine); return false; }
+  if (special !== mine) return false;
+  mine.on = true; mine.seen = performance.now(); mine.ct = -1;
+  ramp(tv(), quick ? 1 : 2.2);
   hold = ''; clearTimeout(holdT);
   draw();
   return true;
 }
+// Bài mừng không chạy được: thôi, trả lại nhạc cũ (không để biến special kẹt làm các mốc sau im luôn)
+function failSpecial(mine) {
+  if (special !== mine) return;
+  if (hold !== 'streak') hold = ''; // mốc chuỗi đang đợi cú chạm thì giữ nguyên để thử lại
+  endSpecial();
+}
+// Đồng hồ canh: mỗi 1,5 giây xem bài mừng còn sống không. Không bắt đầu được sau 12 giây, bị dừng (ai đó bấm Dừng), hết bài mà 'ended' không bắn,
+// hoặc đứng yên 8 giây (mạng đứt, tải treo) thì kết thúc, để mốc sau phát được.
+let swT = 0;
+function watchSpecial() {
+  clearInterval(swT);
+  swT = setInterval(() => {
+    const s = special;
+    if (!s) { clearInterval(swT); return; }
+    const now = performance.now();
+    if (!s.on) { if (now - s.t0 > 12000) failSpecial(s); return; }
+    if (aud.paused || aud.ended || (aud.duration && aud.currentTime >= aud.duration - 0.05)) { endSpecial(); return; }
+    if (aud.currentTime !== s.ct) { s.ct = aud.currentTime; s.seen = now; } else if (now - s.seen > 8000) endSpecial();
+  }, 1500);
+}
+
 function endSpecial() {
   if (!special) return;
-  special = null; aud.pause(); cur = null; curL = null;
+  special = null; clearInterval(swT); aud.pause(); cur = null; curL = null;
   if (queued) { const l = queued; queued = ''; playSpecial(l).then(ok => { if (!ok) sync(); }); return; }
   const keep = cfg.fade; cfg.fade = Math.max(keep, 2); // nhạc cũ trở lại từ từ, không đột ngột
   sync();
@@ -243,7 +277,15 @@ export function init() {
   bus.on('stamp-music', stampSong);
   streakSong();
   addEventListener('splash-open', () => { if (!hold && !special) sync(); }); // chạm mở cửa là nhạc nền chạy, không phải đợi đổi mục
-  aud.addEventListener('error', () => { if (cur && curL) { const id = cur, l = curL; toast('Không phát được một bài nhạc, đã bỏ qua', 2500); drop(l, id); next(); } });
+  aud.addEventListener('error', () => {
+    const s = special;
+    if (s) { // bài mừng hỏng giữa chừng: bỏ bài đó, thử bài khác trong danh sách, không còn thì trả nhạc cũ
+      if (!s.on) return; // chưa phát được: runSpecial tự xử lý khi play() báo lỗi
+      drop(s.l, s.id); s.on = false; s.t0 = performance.now();
+      if (s.tries > 0 && lists[s.l].length) runSpecial(s); else failSpecial(s);
+      return;
+    }
+    if (cur && curL) { const id = cur, l = curL; toast('Không phát được một bài nhạc, đã bỏ qua', 2500); drop(l, id); next(); } });
   aud.addEventListener('pause', draw); aud.addEventListener('play', draw);
   dlg.addEventListener('click', async e => {
     const sec = e.target.closest('.mu-sec'); if (!sec) return;

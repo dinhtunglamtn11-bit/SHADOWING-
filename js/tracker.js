@@ -38,16 +38,18 @@ export const speak = () => { ensure().k++; flush(); };
 export const hw = () => { ensure().x++; flush(); };                  // viết xong 1 chữ
 export const card = () => { ensure().c++; flush(); };               // ôn 1 thẻ
 export const world = () => { ensure().n++; flush(); };               // đọc xong 1 bài ở Thế giới của tôi
-export const test = pct => { const p = ensure(); p.t++; if (pct >= 80) p.tp++; flush(); bus.emit('lamefx', pct >= 80 ? 'cheer' : 'bad'); }; // nộp 1 bài kiểm tra (tp = đạt từ 80%)
+export const PASS_PCT = 80; // bài kiểm tra đạt từ ngưỡng này (tp)
+export const test = pct => { const p = ensure(); p.t++; if (pct >= PASS_PCT) p.tp++; flush(); bus.emit('lamefx', pct >= PASS_PCT ? 'cheer' : 'bad'); }; // nộp 1 bài kiểm tra (tp = đạt từ 80%)
 export const tea = () => { ensure().tl++; flush(); };               // bán xong 1 buổi ở TEALAB
 export const calc = () => { ensure().cm++; flush(); };              // 1 phép tính bằng máy tính TEALAB
 export const chapter = () => { ensure().st++; flush(); };           // đọc hết 1 chương Story
 export const quiz = (ok, { silent = false } = {}) => { const p = ensure(); p.q++; if (ok) p.qc++; flush(); bus.emit('lamefx', ok ? 'ok' : 'bad'); if (!silent) { combo.hit(ok); sfx.answer(ok); } }; // làm 1 câu bài tập; silent: chấm cả tờ một lượt thì không tính combo
 export const forced = () => { ensure().qc++; flush(); };            // câu vừa chấm sai được tự xác nhận là đúng
+export const unforced = () => { ensure().qc--; flush(); };         // người dùng đổi ý: câu đang tính đúng nay tính sai (trừ lại đúng một lần)
 
 export function flush() {
   const p = pend;
-  if (!p.date || !(p.sec || p.s || p.r || p.w || p.d || p.k || p.c || p.q || p.x || p.n || p.t || p.tl || p.cm || p.st)) return;
+  if (!p.date || !(p.sec || p.s || p.r || p.w || p.d || p.k || p.c || p.q || p.qc || p.x || p.n || p.t || p.tl || p.cm || p.st)) return;
   pend = {};
   const id = p.date + '_' + deviceId();
   const c = store.get('days', id) || {};
@@ -55,7 +57,7 @@ export function flush() {
   store.put('days', id, {
     date: p.date, dev: deviceId(),
     sec: (c.sec || 0) + p.sec, s: (c.s || 0) + p.s, r: (c.r || 0) + p.r, w: (c.w || 0) + p.w, d: (c.d || 0) + (p.d || 0), k: (c.k || 0) + (p.k || 0),
-    c: (c.c || 0) + (p.c || 0), q: (c.q || 0) + (p.q || 0), qc: (c.qc || 0) + (p.qc || 0), x: (c.x || 0) + (p.x || 0), n: (c.n || 0) + (p.n || 0), t: (c.t || 0) + (p.t || 0), tp: (c.tp || 0) + (p.tp || 0), tl: (c.tl || 0) + (p.tl || 0), cm: (c.cm || 0) + (p.cm || 0), st: (c.st || 0) + (p.st || 0),
+    c: (c.c || 0) + (p.c || 0), q: (c.q || 0) + (p.q || 0), qc: Math.max(0, (c.qc || 0) + (p.qc || 0)), x: (c.x || 0) + (p.x || 0), n: (c.n || 0) + (p.n || 0), t: (c.t || 0) + (p.t || 0), tp: (c.tp || 0) + (p.tp || 0), tl: (c.tl || 0) + (p.tl || 0), cm: (c.cm || 0) + (p.cm || 0), st: (c.st || 0) + (p.st || 0),
     h: sum(c.h, p.h), l: sum(c.l, p.l),
   });
 }

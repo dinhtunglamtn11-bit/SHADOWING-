@@ -56,3 +56,9 @@ button.sky-note { position: fixed; left: 50%; bottom: 84px; transform: translate
 .sky-trail { position: fixed; left: 0; top: 0; z-index: 54; pointer-events: none; border-radius: 50%; background: #fff3b0; box-shadow: 0 0 8px 2px #ffb020; }
 body:is([data-view=player], [data-view=tealab], .pm-on) .sky-trail { display: none; }
 @media (max-width: 600px) { .sky-tabs { display: grid; grid-template-columns: 1fr 1fr; } .sky-tab { padding: 4px 6px; font-size: 13px; text-align: left; min-width: 0; } .sky-tab small { margin-left: auto; } }
+
+/* bay theo đàn, né ngón tay */
+.sky-mate { position: fixed; left: 0; top: 0; z-index: 54; pointer-events: none; image-rendering: pixelated; opacity: .92; filter: drop-shadow(0 0 4px rgba(255, 255, 255, .5)); }
+body:is([data-view=player], [data-view=tealab], .pm-on) .sky-mate { display: none; }
+.sky-fly.dodge { transition: translate .28s cubic-bezier(.2, 1.35, .4, 1); }
+.sky-note .sky-ap { font-style: normal; font-weight: 700; color: #4fd8a0; white-space: nowrap; }

@@ -969,3 +969,21 @@ export const skinCur = () => P.deco?.skin || '';
 export function skinSet(id) { P.deco = { ...(P.deco || {}), skin: id }; P.decoT = Date.now(); save(); clearTimeout(pushT); pushP(); store.flushPush(); bus.emit('skin'); } /* đẩy lên mạng ngay, không đợi 2 giây: đổi giao diện rồi tắt app liền thì máy kia vẫn nhận */
 export const getEq = () => ({ ...(P.eq || {}) });
 export function setEq(eq) { P.eq = { ...eq }; P.eqT = Date.now(); checkStamps(); save(); bus.emit('lame'); }
+
+// AQUA bấm một điều kiện: mở thẳng đúng thẻ / đúng món cửa hàng và tô sáng; mở thẳng một nước (dấu hạng)
+const flash = id => setTimeout(() => { const el = root?.querySelector(`[data-id="${id}"]`); if (el) { el.classList.add('aq-hl'); el.scrollIntoView({ block: 'center' }); setTimeout(() => el.classList.remove('aq-hl'), 3200); } }, 120);
+export function showItem(id) {
+  const cc = ccOf(id); S.quiz = null; rsMemo = null; S.wv = 'explore';
+  bus.emit('nav', 'passport');
+  ensure(cc).then(() => cc === 'sh' ? loadRare().catch(() => {}) : 0).then(() => {
+    const it = K?.byId[id];
+    if (cc === 'sh') { if (it?.sub) S.shopSub = it.sub; S.lv = 'shop'; } else { S.cc = cc; S.group = it?.gr || 1; S.lv = 'ctry'; }
+    if (active) { draw(); window.scrollTo(0, 0); flash(id); }
+  });
+}
+export function showCountry(cc) {
+  if (!CC[cc]) return;
+  S.quiz = null; S.wv = 'pass'; S.cc = cc; S.group = 1; S.lv = 'ctry';
+  bus.emit('nav', 'passport');
+  ensure(cc).then(() => { if (active) { draw(); window.scrollTo(0, 0); } });
+}

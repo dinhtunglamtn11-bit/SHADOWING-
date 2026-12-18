@@ -3,8 +3,9 @@
 import * as store from './store.js';
 import * as sfx from './sfx.js';
 import * as planes from './planes.js';
+import * as ap from './ap.js';
 import * as D from './sky-data.js';
-import { frames, styleOf } from './sky-paths.js';
+import { plan } from './sky-paths.js';
 import { paint, FRAMES, W } from './sky-art.js';
 import { bus, vnDate, deviceId, esc } from './util.js';
 import { uiLang } from './i18n.js';
@@ -104,7 +105,7 @@ export function step(sec, using) {
 function blocked() {
   if (planes.busy()) return true;
   const b = document.body;
-  if (b.dataset.view === 'review' || ['sp-reading', 'dictmode', 'speakmode', 'cueedit', 'segmode', 'lookup', 'vx-on', 'port-trip'].some(c => b.classList.contains(c))) return true;
+  if (b.dataset.view === 'review' || ['dictmode', 'speakmode', 'cueedit', 'segmode', 'lookup', 'vx-on', 'port-trip'].some(c => b.classList.contains(c))) return true;
   return [...document.querySelectorAll('.sheet, #msQuit, .qcard, .pp-quiz')].some(e => e.getClientRects().length);
 }
 export const busy = () => !!document.querySelector('.pplane, .cph-balloon, .sky-fly') || blocked();
@@ -112,16 +113,30 @@ export const busy = () => !!document.querySelector('.pplane, .cph-balloon, .sky-
 // ---------- vật bay ----------
 let flying = null, nextAt = 0;
 const off = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const DURATION = 8000;
+export const DURATION = 8000; // ngắn nhất; đường dài và món hiếm bay lâu hơn (xem durationOf)
 const done = hit => { const r = run(); r.q = r.q.filter(x => x.id !== hit.id); writeLS(RUN, r); };
 // các đốm sáng đi đúng đường của vật, trễ dần nên thành vệt đuôi
-function trail(path, w, h) {
+function trail(path, w, h, duration = DURATION) {
   return Array.from({ length: 14 }, (_, i) => {
     const d = document.createElement('i'), size = Math.max(3, 10 - i * 0.55);
     d.className = 'sky-trail'; d.style.cssText = `width:${size}px;height:${size}px;margin:${h / 2 - size / 2}px 0 0 ${w / 2 - size / 2}px;opacity:${0.9 - i * 0.055}`;
     document.body.append(d);
-    d.animate(path.map(f => ({ transform: f.transform.replace(/ rotate\(.*$/, '') })), { duration: DURATION, delay: 90 + i * 55, easing: 'linear', fill: 'both' });
+    d.animate(path.map(f => ({ transform: f.transform.replace(/ rotate\(.*$/, '') })), { duration, delay: 90 + i * 55, easing: 'linear', fill: 'both' });
     return d;
+  });
+}
+// bay theo đàn: hai ba bóng nhỏ bay sau vật chính theo đúng đường đó, chỉ để ngắm (không chạm được)
+function flock(path, duration, hit, rtl, w, h) {
+  const n = 2 + (D.hash('mates' + hit.id) % 2), mw = Math.round(w * 0.42), mh = Math.round(h * 0.42);
+  return Array.from({ length: n }, (_, i) => {
+    const c = document.createElement('canvas'); c.width = W; c.className = 'sky-mate'; c.setAttribute('aria-hidden', 'true');
+    paint(c, hit.k, 0, { flip: rtl });
+    const back = (rtl ? 1 : -1) * (30 + i * 22), up = [-34, 30, -6][i];
+    c.style.cssText = `width:${mw}px;height:${mh}px;margin:${(h - mh) / 2 + up}px 0 0 ${(w - mw) / 2 + back}px`;
+    document.body.append(c);
+    const a = c.animate(path, { duration, delay: 260 * (i + 1), easing: 'linear', fill: 'both' });
+    a.onfinish = () => c.remove();
+    return c;
   });
 }
 export function fly(hit) {
@@ -129,21 +144,41 @@ export function fly(hit) {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'sky-fly t' + it.tier; b.dataset.nosfx = ''; b.title = t('Vật thể lạ: chạm để bắt', 'Strange object: tap to catch'); b.setAttribute('aria-label', b.title);
   const cv = document.createElement('canvas'); cv.width = W; b.append(cv);
-  const rtl = D.hash('side' + hit.id) % 2 === 1;
-  let f = 0; paint(cv, hit.k, 0, { flip: rtl });
   document.body.append(b);
   const w = b.offsetWidth || 128, h = b.offsetHeight || 96, top = 70 + (D.hash('y' + hit.id) % 1000) / 1000 * Math.max(0, innerHeight * 0.55 - 70);
-  let anim = null, timer = 0, spin = 0, dots = [];
+  // lộ trình và kiểu bay chọn theo mã lần xuất hiện; đang đọc toàn màn hình thì đi sát mép cho ít che chữ
+  const still = off(), pl = still ? null : plan(hit, { W: innerWidth, H: innerHeight, w, h, reading: document.body.classList.contains('sp-reading') });
+  const rtl = pl ? pl.rtl : D.hash('side' + hit.id) % 2 === 1;
+  let f = 0; paint(cv, hit.k, 0, { flip: rtl });
+  let anim = null, timer = 0, spin = 0, dots = [], mates = [], offX = 0, offY = 0, lastDodge = 0, left = 0;
   const sweep = () => { dots.forEach(x => x.remove()); dots = []; };
-  const end = () => { sweep(); clearInterval(spin); clearTimeout(timer); if (flying === b) { flying = null; nextAt = Date.now() + 60000; } };
-  const abort = () => { end(); anim?.cancel(); b.remove(); }; // bị che giữa chừng: chưa tính là lỡ, lát nữa bay lại
+  const killMates = () => { mates.forEach(x => x.remove()); mates = []; };
+  const unwatch = () => removeEventListener('pointermove', near);
+  const end = () => { sweep(); unwatch(); clearInterval(spin); clearTimeout(timer); if (flying === b) { flying = null; nextAt = Date.now() + 60000; } };
+  const abort = () => { end(); killMates(); anim?.cancel(); b.remove(); }; // bị che giữa chừng: chưa tính là lỡ, lát nữa bay lại
   const gone = () => { if (!b.isConnected) return; end(); b.remove(); done(hit); miss(hit); };
-  if (off()) { b.style.transform = `translate(${Math.max(0, innerWidth - w - 16)}px, ${top}px)`; timer = setTimeout(gone, 12000); }
+  // né ngón tay: con trỏ tới gần (hoặc chạm trúng lần đầu) thì lách đi một đoạn, rồi mới cho bắt
+  const dodge = (px, py) => {
+    const r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let dx = cx - px, dy = cy - py; const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
+    if (m < 4) { dx = 0; dy = cy > innerHeight / 2 ? -1 : 1; }
+    offX += Math.max(-r.left, Math.min(dx * 150, innerWidth - r.width - r.left));
+    offY += Math.max(-r.top, Math.min(dy * 150, innerHeight - r.height - r.top));
+    b.style.translate = `${offX}px ${offY}px`; lastDodge = Date.now(); left--;
+    sfx.fx?.('flyby');
+  };
+  function near(e) {
+    if (left <= 0 || e.pointerType !== 'mouse' || Date.now() - lastDodge < 700 || b.classList.contains('pop')) return;
+    const r = b.getBoundingClientRect();
+    if (Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) < Math.max(r.width, r.height) * 0.75) dodge(e.clientX, e.clientY);
+  }
+  if (still) { b.style.transform = `translate(${Math.max(0, innerWidth - w - 16)}px, ${top}px)`; timer = setTimeout(gone, 12000); }
   else {
-    const style = styleOf(hit.k), path = frames(style, { W: innerWidth, H: innerHeight, w, h, top, rtl });
-    anim = b.animate(path, { duration: DURATION, easing: 'linear', fill: 'both' });
+    anim = b.animate(pl.frames, { duration: pl.duration, easing: 'linear', fill: 'both' });
     anim.onfinish = gone;
-    if (style === 'loop' || style === 'meteor') dots = trail(path, w, h); // vệt sao đuôi
+    if (pl.style === 'loop' || pl.style === 'meteor') dots = trail(pl.frames, w, h, pl.duration); // vệt sao đuôi
+    if (pl.style === 'flock') mates = flock(pl.frames, pl.duration, hit, rtl, w, h);
+    if (pl.style === 'dodge') { left = 2; b.classList.add('dodge'); addEventListener('pointermove', near, { passive: true }); }
   }
   spin = setInterval(() => {
     if (!b.isConnected) return end();
@@ -152,10 +187,13 @@ export function fly(hit) {
   }, 100);
   const grab = e => {
     e.preventDefault(); if (b.classList.contains('pop')) return;
-    clearInterval(spin); clearTimeout(timer); anim?.pause(); sweep(); b.classList.add('pop'); done(hit);
-    const got = catchIt(hit);
+    if (Date.now() - lastDodge < 450) return; // cú chạm vừa làm nó lách, chưa tính là bắt
+    if (left > 0 && e.type === 'pointerdown') { if (e.pointerType !== 'mouse') { dodge(e.clientX, e.clientY); left = 0; } else dodge(e.clientX, e.clientY); return; }
+    clearInterval(spin); clearTimeout(timer); anim?.pause(); sweep(); killMates(); unwatch(); b.classList.add('pop'); done(hit);
+    const got = catchIt(hit), pts = got ? D.apOf(hit.k, hit.s) : 0;
+    if (pts) ap.gift('s@' + hit.id, pts); // AP theo hạng và sao, mỗi lần bắt một lần
     sfx.fx('cap_open'); if (it.tier || hit.s > 1) setTimeout(() => sfx.play('reward'), 250);
-    if (got) note(hit, got.fresh);
+    if (got) note(hit, got.fresh, pts);
     setTimeout(() => { end(); b.remove(); }, 450);
   };
   b.addEventListener('pointerdown', grab); b.addEventListener('click', grab);
@@ -164,12 +202,12 @@ export function fly(hit) {
   return b;
 }
 export const stars = s => '★'.repeat(s) + '☆'.repeat(3 - s);
-export function note(hit, fresh) {
+export function note(hit, fresh, pts = 0) {
   document.querySelector('.sky-note')?.remove();
   const it = D.BY_ID[hit.k], n = document.createElement('button');
   n.type = 'button'; n.className = 'sky-note t' + it.tier;
   const cv = document.createElement('canvas'); paint(cv, hit.k);
-  n.innerHTML = `<span><b class="gt">${esc(t(it.vi, it.en))}</b> <i>${stars(hit.s)}</i><small>${fresh ? t('Món mới! ', 'New! ') : ''}${t('Chạm để xem trong Sổ bầu trời', 'Tap to open the Sky log')}</small></span>`;
+  n.innerHTML = `<span><b class="gt">${esc(t(it.vi, it.en))}</b> <i>${stars(hit.s)}</i>${pts ? ` <em class="sky-ap">+${pts} AP</em>` : ''}<small>${fresh ? t('Món mới! ', 'New! ') : ''}${t('Chạm để xem trong Sổ bầu trời', 'Tap to open the Sky log')}</small></span>`;
   n.prepend(cv);
   n.onclick = () => { n.remove(); bus.emit('skyopen', hit.k); };
   document.body.append(n);

@@ -2,15 +2,17 @@
 import { crawls } from './swim.js';
 import { esc } from '../util.js';
 import { ask } from '../ask.js';
-import { BY_ID, STAT_NAME } from './species.js';
+import { BY_ID, STAT_NAME, RANKS } from './species.js';
 import * as C from './catalog.js';
 import * as R from './rules.js';
 import * as race from './race.js';
 import { fishSprite, SCALE, DW, DH } from './art.js';
 import { sfx } from './sound.js';
-import { pic } from './panels.js';
+import { pic, SF } from './panels.js';
+import { sfBar, sfApply, EMPTY } from './sf.js';
 
-const b = (a, label, x = '', cls = '', off = false) => `<button class="btn ${cls}" data-a="${a}" ${x}${off ? ' disabled' : ''}>${label}</button>`;
+// off: false = bấm được · true = xám · chữ = xám kèm lý do nhỏ bên dưới (luật chung của mọi nút AQUA)
+const b = (a, label, x = '', cls = '', off = false) => `<button class="btn ${cls}" data-a="${a}" ${x}${off ? ` disabled title="${esc(typeof off === 'string' ? off : '')}"` : ''}>${label}</button>${typeof off === 'string' && off ? `<small class="aq-why">${esc(off)}</small>` : ''}`;
 let live = null; // trận đang chạy
 
 export function racePanel(G) {
@@ -19,25 +21,31 @@ export function racePanel(G) {
   if (R.maxTankLv(S) < C.NEED.race) return `<p class="aq-note">Đua mở ở bể cấp ${C.NEED.race}. Làm nhiệm vụ để bể lên cấp.</p>`;
   const lid = ui.league || 'pond', lg = C.LEAGUES.find(x => x.id === lid), st = race.leagueState(S, lid);
   const tr = ui.track || 'straight';
-  let html = `<h4>Giải</h4><div class="aq-row wrap">${C.LEAGUES.map(l => b('ui', `${l.name}${race.leagueOpen(S, l) ? '' : ' 🔒'}`, `data-k="league" data-v="${l.id}"`, l.id === lid ? 'primary' : '', !race.leagueOpen(S, l))).join('')}</div>
+  let html = `<h4>Giải</h4><div class="aq-row wrap">${C.LEAGUES.map(l => b('ui', `${l.name}${race.leagueOpen(S, l) ? '' : ' 🔒'}`, `data-k="league" data-v="${l.id}"`, l.id === lid ? 'primary' : '', race.leagueOpen(S, l) ? false : R.maxTankLv(S) < l.lv ? `Bể cấp ${l.lv}` : 'Cần huy chương')).join('')}</div>
     <p class="aq-note">Bậc ${C.STEPS[st.step]} · thắng ${st.wins}/10${race.isBoss(S, lid) ? ' · trận tới gặp TRÙM' : ''} · thắng được ${lg.pay} vỏ</p>
-    <h4>Đường đua</h4><div class="aq-row wrap">${C.TRACKS.map(t => b('ui', t.name + (race.trackOpen(S, t) ? '' : ' 🔒'), `data-k="track" data-v="${t.id}"`, t.id === tr ? 'primary' : '', !race.trackOpen(S, t))).join('')}</div>
+    <h4>Đường đua</h4><div class="aq-row wrap">${C.TRACKS.map(t => b('ui', t.name + (race.trackOpen(S, t) ? '' : ' 🔒'), `data-k="track" data-v="${t.id}"`, t.id === tr ? 'primary' : '', race.trackOpen(S, t) ? false : 'Cần huy chương')).join('')}</div>
     <p class="aq-note">${C.TRACK[tr].note}</p>`;
   if (!race.leagueOpen(S, lg)) return html + `<p class="aq-note">Giải này mở ở bể cấp ${lg.lv}${lg.medal ? ' và cần huy chương Người kết thân' : ''}.</p>`;
   const key = lid + tr;
   if (ui.matchKey !== key) { ui.match = race.makeMatch(S, E, lid, tr); ui.matchKey = key; }
   const m = ui.match;
   html += `<h4>Đối thủ</h4><div class="aq-grid">${m.foes.map(f => `<div class="aq-card">${pic(f.sp)}<b>${f.name}</b><small>${f.stats.map((v, i) => `${STAT_NAME[i]} ${v}`).join(' · ')}</small></div>`).join('')}</div>`;
-  const mine = R.fishList(S).filter(f => race.eligible(S, lg, f.id));
+  const every = R.fishList(S), mine = every.filter(f => race.eligible(S, lg, f.id));
   for (const f of mine) R.refreshSta(S, f.id, E);
-  if (!mine.length) return html + `<p class="aq-note">Chưa có cá hạng phù hợp trong bể (${lg.name} dành cho hạng ${lg.ranks.join(', ')}).</p>`;
   const n = lg.relay ? 3 : 1;
   const picked = (ui.team || []).filter(id => mine.some(f => f.id === id)).slice(0, n);
   ui.team = picked;
-  html += `<h4>Chọn ${n} con${lg.relay ? ` · đội ${race.teamPoints(S, picked)}/9 điểm` : ''}</h4>${lg.relay ? '<p class="aq-note">Điểm: Thường 1, Lạ 2, Hiếm 3, Sử thi 5, Huyền thoại 7.</p>' : ''}<div class="aq-grid">${mine.map(f => { const s = R.statsOf(S, f.id), at = picked.indexOf(f.id); return `<div class="aq-card${at >= 0 ? ' on' : ''}">${b('pickRacer', pic(f.sp, f.color), `data-id="${f.id}"`, 'aq-picbtn')}<b>${n > 1 && at >= 0 ? at + 1 + '. ' : ''}${esc(R.fishName(f))}</b><small>thể lực ${Math.round(S.fish[f.id].sta)} · ${s.map((v, i) => STAT_NAME[i][0] + v).join(' ')}</small></div>`; }).join('')}</div>
+  const rows = sfApply(G, 'race', every, { name: f => R.fishName(f), rank: f => RANKS.indexOf(BY_ID[f.sp].rank), rankId: f => BY_ID[f.sp].rank, stat: f => Math.max(...R.statsOf(S, f.id)) }, SF.race);
+  rows.sort((x, y) => (race.whyNot(S, lg, x.id) ? 1 : 0) - (race.whyNot(S, lg, y.id) ? 1 : 0)); // cá đua được lên trước; cá chưa đủ điều kiện xếp sau, tô xám kèm lý do
+  const card = f => {
+    const why = race.whyNot(S, lg, f.id), at = picked.indexOf(f.id), st = S.fish[f.id], s = R.statsOf(S, f.id);
+    const inner = `${pic(f.sp, f.color)}<b>${n > 1 && at >= 0 ? at + 1 + '. ' : ''}${esc(R.fishName(f))}</b>${why ? `<small class="aq-why">${esc(why)}</small>` : `<small>thể lực ${Math.round(st.sta)} · ${s.map((v, i) => STAT_NAME[i][0] + v).join(' ')}</small>`}`;
+    return `<button type="button" class="btn aq-card aq-racer${at >= 0 ? ' on' : ''}${why ? ' off' : ''}" data-a="pickRacer" data-id="${f.id}"${why ? ` disabled title="${esc(why)}"` : ''}>${inner}</button>`;
+  };
+  html += `<h4>Chọn ${n} con${lg.relay ? ` · đội ${race.teamPoints(S, picked)}/9 điểm` : ''}</h4>${lg.relay ? '<p class="aq-note">Điểm: Thường 1, Lạ 2, Hiếm 3, Sử thi 5, Huyền thoại 7.</p>' : ''}${mine.length ? '' : `<p class="aq-note">Chưa có cá đua được ở ${lg.name}. Cá xám bên dưới ghi lý do.</p>`}${sfBar(G, 'race', SF.race)}<div class="aq-grid">${rows.map(card).join('') || (every.length ? EMPTY(G, 'race') : '<p class="aq-note">Chưa có cá nào.</p>')}</div>
     <h4>Chiến thuật</h4><div class="aq-row wrap">${C.TACTICS.map(t => b('ui', t.name, `data-k="tactic" data-v="${t.id}" title="${t.note}"`, (ui.tactic || 'draft') === t.id ? 'primary' : '')).join('')}<small>${C.TACTICS.find(t => t.id === (ui.tactic || 'draft')).note}</small></div>
     <h4>Đồ hỗ trợ</h4><div class="aq-row"><select data-sel="aid"><option value="">Không dùng</option>${C.AIDS.filter(a => S.aids[a.id]).map(a => `<option value="${a.id}" ${ui.aid === a.id ? 'selected' : ''}>${a.name} (${S.aids[a.id]}) · ${a.note}</option>`).join('')}</select></div>
-    <div class="aq-row">${b('startRace', '🏁 Xuất phát', '', 'primary big', picked.length < n)}</div>`;
+    <div class="aq-row">${b('startRace', '🏁 Xuất phát', '', 'primary big', picked.length < n ? (n > 1 ? 'Chọn đủ ' + n + ' con' : 'Chọn một con cá') : false)}</div>`;
   return html;
 }
 

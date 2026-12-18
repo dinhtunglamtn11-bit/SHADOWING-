@@ -7,6 +7,7 @@ import { prefs } from '../prefs.js';
 import { tr } from '../i18n.js';
 import { $, $$, esc, toast, bus, getLang, setLang, vnDate, vnHour, addDays } from '../util.js';
 import * as K from './core.js';
+import * as BR from './bricks.js';
 import * as A from './art.js';
 import * as A2 from './art2.js';
 import * as A3 from './art3.js';
@@ -177,7 +178,7 @@ export async function open() {
       <button class="port-btn" data-a="exit" title="Rời cảng" aria-label="Rời cảng">✕</button>
       <b class="port-title">Cảng AVION</b><span class="port-chap"></span>
       <span class="port-grow"></span>
-      <span class="port-brick" title="Gạch đang có"><i></i><b data-v="bal">0</b></span>
+      <span class="port-brick" title="Gạch đang có"><i></i><b data-v="bal">0</b></span><button class="port-btn port-why" data-a="bricks" title="Gạch là gì? Học gì được bao nhiêu Gạch" aria-label="Giải thích về Gạch">!</button>
       <span class="port-today"><span>Hôm nay</span> <b data-v="today">0</b></span>
       <button class="port-btn port-news" data-a="news" title="Có chuyện mới" aria-label="Có chuyện mới" hidden>💬<b></b></button>
       <button class="port-btn" data-a="map" title="Bản đồ cảng" aria-label="Bản đồ cảng">🗺</button>
@@ -194,7 +195,7 @@ export async function open() {
   ui = { root: $('.port-root', dlg), stage: $('.port-stage', dlg), cv: $('canvas', dlg), panel: $('.port-panel', dlg), tabs: $('.port-tabs', dlg), sel: null };
   const el = dlg;
   el.addEventListener('close', () => { if (dlg === el) cleanup(); });
-  dlg.addEventListener('keydown', e => { if (e.key !== 'Escape') e.stopPropagation(); }); // phím tắt của màn học bên dưới không được nhận
+  dlg.addEventListener('keydown', e => { if (e.key === 'Escape' && $('.port-help', dlg)) { e.preventDefault(); closeHelp(); return; } if (e.key !== 'Escape') e.stopPropagation(); }); // phím tắt của màn học bên dưới không được nhận
   dlg.addEventListener('click', onClick);
   dragDrop($('.port-panel', dlg), { item: '[data-chip]', drop: '[data-job], [data-cell]', ghostIn: dlg, onDrop(a, b) {
     const id = a.dataset.chip, isItem = !!a.querySelector('[data-icon]');
@@ -206,7 +207,7 @@ export async function open() {
   addEventListener('resize', layout);
   ui.say = document.createElement('div'); ui.say.className = 'port-bubble tp-u'; ui.say.hidden = true; ui.stage.appendChild(ui.say);
   ui.story = createStory({ root: ui.root, doc, n: studyN, today: vnDate, save, S, motion: () => !reduced(), snip: snipNow, changed: () => refresh() });
-  dlg.addEventListener('cancel', e => { if (ui?.story.busy()) { e.preventDefault(); ui.story.close(); } else if ($('.port-map', dlg)) { e.preventDefault(); closeMap(); } }); // Esc: đóng lớp truyện trước
+  dlg.addEventListener('cancel', e => { if ($('.port-help', dlg)) { e.preventDefault(); closeHelp(); } else if (ui?.story.busy()) { e.preventDefault(); ui.story.close(); } else if ($('.port-map', dlg)) { e.preventDefault(); closeMap(); } }); // Esc: đóng lớp truyện trước
   dlg.showModal();
   scene.init();
   layout(); refresh(); loop();
@@ -554,7 +555,7 @@ function refresh() {
   const due = myCards().filter(c => c.due <= Date.now()), shiftNow = shiftState();
   flights = { n: due.length, late: due.filter(c => Date.now() - c.due > 3 * 864e5).length, done: myCards().filter(c => c.last >= Date.parse(vnDate() + 'T00:00:00+07:00')).length };
   if (shiftNow?.fresh) { S.fanfare(); scene.float(240, 90, tr('Xong ca trực đêm: tháp có thêm một lá cờ'), 200); }
-  $('.port-chap', dlg).textContent = ['Chương 1 · Đường băng cỏ', 'Chương 2 · Bầu trời đêm', 'Chương 3 · Phố sân bay', 'Chương 4 · Phi hành đoàn', 'Chương 5 · Kho báu', 'Chương 6 · Cảng quốc tế'][ch - 1];
+  $('.port-chap', dlg).textContent = K.CH_NAMES[ch - 1];
   streakCache = streakDays();
   setOff(d.mute); setLevel(fxLevel(d)); ambient(!!d.amb, view(), isNight());
   // nhạc nền theo chương đang xem (js/music.js đọc hai thuộc tính này)
@@ -742,6 +743,20 @@ function mapPeople(d, night) {
   }));
 }
 function closeMap() { const el = dlg && $('.port-map', dlg); if (el) { el.remove(); S.whoosh(); } }
+// bảng giải thích Gạch: số liệu lấy từ core.js / cipher-core.js / tracker.js (bricks.js), vẽ kiểu pixel của cảng
+function closeHelp() { const el = dlg && $('.port-help', dlg); if (el) { el.remove(); S.whoosh(); } }
+async function openBricks() {
+  if ($('.port-help', dlg)) return;
+  const C = await import('../cipher-core.js');
+  if (!dlg || $('.port-help', dlg)) return;
+  const f = BR.facts({ passPct: tracker.PASS_PCT, cipher: C.BRICK_RANGE, doc: doc(), days: days(), today: vnDate() });
+  const el = document.createElement('div');
+  el.className = 'port-help'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', tr('Gạch là gì?'));
+  el.innerHTML = `<div class="port-top"><b class="port-title">${esc(tr('Gạch là gì?'))}</b><span class="port-grow"></span><button class="port-btn" data-h="x" title="${esc(tr('Đóng'))}" aria-label="${esc(tr('Đóng'))}">✕</button></div><div class="port-hbody">${BR.html(f, tr, esc)}</div>`;
+  el.addEventListener('click', e => { if (e.target.closest('[data-h]') || e.target === el) closeHelp(); });
+  ui.root.appendChild(el); S.whoosh();
+  $('[data-h]', el).focus();
+}
 function openMap() {
   if ($('.port-map', dlg)) return;
   const d = doc(), night = isNight(), built = d.built || {}, el = document.createElement('div');
@@ -800,6 +815,7 @@ function onClick(e) {
   const a = el.dataset.a;
   if (a === 'bag') { ui.story.bag(); return; }
   if (a === 'map') { openMap(); return; }
+  if (a === 'bricks') { openBricks(); return; }
   if (a === 'shift') { startShift(); refresh(); return; }
   if (a === 'plane') { const next = X.PLANE.find(x => !ap.bought(x.key)); if (next && ap.spend(next.key, next.cost)) { S.fanfare(); refresh(); } return; }
   if (a === 'level') { const b = K.ALL.find(x => x.id === ui.sel); if (b && K.canLevel(d, b, days(), vnDate())) { save({ lv: { ...(d.lv || {}), [b.id]: K.levelOf(d, b) + 1 } }); S.fanfare(); refresh(); } return; }

@@ -263,3 +263,18 @@ canvas.port-prop.zoom { transform: scale(1.7); position: relative; z-index: 3; c
 /* thẻ mở chương: khung tối sau chữ để đọc rõ trên trời sáng */
 .port-cap.ch { left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 92%; padding: 8px 22px; background: rgba(13,15,25,.72); border: 2px solid #3d4468; }
 .port-cap.long { top: 4%; left: 4%; right: 4%; margin: 0 auto; width: fit-content; max-width: 92%; padding: 6px 12px; font-size: 18px; line-height: 1.35; background: rgba(13,15,25,.72); border: 2px solid #3d4468; }
+
+/* nút "!" cạnh số Gạch + bảng giải thích Gạch (kiểu pixel: góc vuông, viền dày, bóng cứng) */
+.port-why { padding: 0; width: 24px; height: 24px; line-height: 1; font-weight: 700; font-size: 16px; border-radius: 0; background: #c2674a; border-color: #ffc857; color: #fff; box-shadow: 0 2px 0 #0d0f19; }
+.port-why:hover, .port-why:focus-visible { background: #de7a5c; }
+.port-help { position: absolute; inset: 0; z-index: 31; display: flex; flex-direction: column; background: rgba(21, 24, 38, .97); }
+.port-hbody { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; width: min(520px, 100%); box-sizing: border-box; margin: 0 auto; padding: 10px 14px 18px; }
+.port-hbody h4 { margin: 14px 0 4px; font-size: 13px; color: #ffc857; text-transform: uppercase; border-bottom: 2px solid #3b4167; padding-bottom: 2px; }
+.port-hlead { margin: 4px 0 8px; font-size: 15px; line-height: 1.45; color: #eef0f6; }
+.port-hbox { border: 3px solid #c2674a; background: #151826; box-shadow: 0 3px 0 #0d0f19; padding: 4px 10px; margin-bottom: 4px; }
+.port-hrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px dashed #3b4167; font-size: 14px; }
+.port-hrow > b { color: #ffd25e; white-space: nowrap; }
+.port-hrow.sum { border-bottom: 0; border-top: 2px solid #c2674a; margin-top: 2px; font-weight: 700; }
+.port-hb { display: inline-flex; align-items: center; gap: 5px; }
+.port-hb i { width: 14px; height: 8px; background: linear-gradient(#de7a5c 0 2px, #c4604a 2px 6px, #7d3834 6px); }
+.port-help .port-note b { color: #ffd25e; }

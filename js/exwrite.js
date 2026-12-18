@@ -56,6 +56,24 @@ export function recordWrite(lang, st, wr) {
   });
 }
 
+// ---------- bạn tự quyết đúng / sai (ghi đè kết quả app chấm) ----------
+// pick: 'ok' | 'bad' | null. Hai ô vuông, ô đã chọn sáng lên; bấm ô kia để đổi ý, không bấm gì thì giữ kết quả của app.
+export const overrideHtml = pick => `<div class="ovbar" role="group" aria-label="Bạn tự quyết"><span class="dim">App chấm sai nét? Bạn quyết:</span>` +
+  `<button type="button" class="btn ovb ovy ${pick === 'ok' ? 'on' : ''}" data-ov="ok" aria-pressed="${pick === 'ok'}" title="Tôi đúng" aria-label="Tôi đúng">✓</button>` +
+  `<button type="button" class="btn ovb ovn ${pick === 'bad' ? 'on' : ''}" data-ov="bad" aria-pressed="${pick === 'bad'}" title="Tôi sai" aria-label="Tôi sai">✗</button></div>`;
+// Gắn hai ô vào khung: fn(nowOk, pick) chạy mỗi lần bấm
+export const wireOverride = (host, fn) => $$('[data-ov]', host).forEach(b => b.addEventListener('click', () => fn(b.dataset.ov === 'ok', b.dataset.ov)));
+// Phần dùng chung khi kết quả đổi (chỉ gọi khi nowOk khác kết quả đang tính): xu = “Trả lời đúng” trong sổ ngày, cộng / trừ đúng một lần.
+// base: app chấm đúng hay sai ban đầu; cờ ov ghi lên điểm từng chữ để thống kê biết đây là kết quả bạn tự quyết
+export function reviseWrite(lang, st, wr, nowOk, base) {
+  tracker[nowOk ? 'forced' : 'unforced']();
+  wr?.each?.forEach((e, i) => {
+    if (e.score == null || !st.boxes[i]?.length) return;
+    const id = `${lang}:${e.ch}`;
+    if (store.get('hw', id)) store.put('hw', id, { ov: nowOk === base ? false : nowOk ? 'ok' : 'bad' });
+  });
+}
+
 const line = (ctx, pts, color, width, k) => {
   if (!pts?.length) return;
   ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';

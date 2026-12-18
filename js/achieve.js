@@ -153,7 +153,7 @@ export const ACHIEVEMENTS = [
   A('burst', 'flame', 'Ngày bùng nổ', 'Số câu và thẻ nhiều nhất trong một ngày', 'câu', [50, 150, 300, 500, 1000], t => t.bestQ, false, 'stamp'),
   A('marathon', 'time', 'Ngày đường dài', 'Số phút học nhiều nhất trong một ngày', 'phút', [30, 60, 120, 150, 210], t => t.bestMin, false, 'stamp'),
   A('combo', 'flame', 'Chuỗi combo', 'Số câu đúng liên tiếp cao nhất', 'câu', [5, 10, 20, 30, 50], t => t.combo, false, 'stamp'),
-  A('sky', 'ufo', 'Thợ săn bầu trời', 'Số món vật thể lạ khác nhau từng bắt được (Sổ bầu trời có 160 món)', 'món', [5, 20, 50, 100, 160], t => t.sky),
+  A('sky', 'ufo', 'Thợ săn bầu trời', 'Số món vật thể lạ khác nhau từng bắt được (Sổ bầu trời có 200 món)', 'món', [5, 20, 50, 100, 200], t => t.sky),
 ];
 
 // ngày bắt được lần đầu của từng món khác nhau (bán hay ghép rồi vẫn tính), xếp từ sớm tới muộn

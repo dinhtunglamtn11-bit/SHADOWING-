@@ -10,7 +10,10 @@ import { rngOf, shuffle, norm } from './quiz.js';
 import { zhText } from './prefs.js';
 import { grabChip } from './dnd.js';
 import * as mistakes from './mistakes.js';
-import { newState, mountWrite, gradeWrite, recordWrite, written, emptyCount } from './exwrite.js';
+import { newState, mountWrite, gradeWrite, recordWrite, written, emptyCount, overrideHtml, wireOverride, reviseWrite } from './exwrite.js';
+import * as combo from './combo.js';
+import * as qsave from './qsave.js';
+import * as sfx from './sfx.js';
 import { ask } from './ask.js';
 import { checkPinyin, allHan, PY_HINT } from './pyin.js';
 
@@ -179,12 +182,14 @@ export function runQuiz(box0, o) {
       const full = fullOf(q, L);
       fb = `<div class="qfb ${r.ok ? 'ok' : 'bad'}">${q.kind === 'stroke' ? (r.ok ? '✅ Đạt' : '❌ Chưa đạt (cần từ 70%)') : r.ok ? '✅ Đúng!' : '❌ Chưa đúng'}</div>` +
         (full ? `<div class="qexp" lang="${bcp}">${sayable(full, L)}</div>` : '') +
-        (q.explain ? `<div class="qexp dim">${esc(q.explain)}</div>` : '') +
+        (q.explain ? `<div class="qexp dim">${esc(q.explain)}</div>` : '') + (q.pnote ? `<div class="qexp dim">📝 ${esc(q.pnote)}</div>` : '') +
+        (q.kind === 'stroke' && r.wr ? overrideHtml(r.pick) : '') +
         `<div class="row"><button class="btn primary" id="msNext">${i + 1 >= qs.length ? 'Xem kết quả' : 'Tiếp ▶'}</button></div>`;
     }
     box.innerHTML = `<div class="row"><button class="btn" id="msQuit">← Thoát</button>${(o.side || []).map((x, k) => `<button class="btn" data-side="${k}">${esc(x.label)}</button>`).join('')}<span class="dim qtitle">${esc(o.title || '')}</span></div>
       <div class="qprog"><span>Câu ${i + 1}/${qs.length}</span><progress max="${qs.length}" value="${res.filter(Boolean).length}"></progress></div>
-      <div class="qcard">${body}${fb}</div>`;
+      <div class="qcard">${qsave.btnHtml(qsave.isSaved(L, q))}${body}${fb}</div>`;
+    qsave.wire($('.qcard', box), L, () => S.qs[S.i], o.title || '');
 
     $('#msQuit', box).onclick = () => { stop(); o.onExit?.(); };
     $$('[data-side]', box).forEach(b => b.onclick = () => { stop(); o.side[+b.dataset.side].fn(); });
@@ -199,6 +204,7 @@ export function runQuiz(box0, o) {
       if (k < inputs.length - 1) inputs[k + 1].focus(); else submit();
     }));
     $('#msNext', box)?.addEventListener('click', () => { S.i++; draw(); });
+    if (answered && q.kind === 'stroke' && r.wr) wireOverride($('.qcard', box), (nowOk, pick) => reviseStroke(q, i, nowOk, pick));
     $('#msListenBtn', box)?.addEventListener('click', () => say(talkOf(q, L), bcp));
     $('#msSlowBtn', box)?.addEventListener('click', () => say(talkOf(q, L), bcp, 0.55));
     // nghe: không tự đọc, chỉ đọc khi bấm nút loa
@@ -222,6 +228,20 @@ export function runQuiz(box0, o) {
     if (S.qs[S.i] !== q || S.i !== i || S.res[i] != null) return; // đã chuyển câu trong lúc chấm
     recordWrite(L, st, wr);
     finish(wr.ok, { wr });
+  }
+
+  // bạn tự quyết đúng / sai cho câu viết chữ: đổi kết quả một lần (xu, chuỗi, Sổ lỗi), đổi ý thì cộng / trừ lại đúng chênh lệch
+  function reviseStroke(q, i, nowOk, pick) {
+    const r = S.res[i]; if (!r || S.i !== i) return;
+    r.pick = pick;
+    if (nowOk !== r.ok) {
+      r.ok = nowOk; r.ov = nowOk !== r.base;
+      reviseWrite(L, stOf(q, i), r.wr, nowOk, r.base);
+      mistakes.revise(q, nowOk, L, o.title);
+      if (nowOk) combo.undoMiss(); else combo.hit(false);
+      sfx.answer(nowOk);
+    }
+    draw();
   }
 
   // ---------- ghép cặp ----------
@@ -307,7 +327,7 @@ export function runQuiz(box0, o) {
 
   function finish(ok, extra) {
     if (S.res[S.i] != null) return;
-    S.res[S.i] = { ok, ...extra };
+    S.res[S.i] = { ok, base: ok, ...extra };
     tracker.quiz(ok);
     mistakes.record(S.qs[S.i], ok, L, o.title);
     draw();
@@ -347,7 +367,7 @@ export function runQuiz(box0, o) {
     box.innerHTML = `<div class="qcard"><div class="score ${pct >= 80 ? 'ok' : pct >= 50 ? 'miss' : 'bad'}">${ok}/${qs.length} đúng · ${pct}%</div>
       <div class="qlist">${qs.map((q, k) => `<div class="${res[k]?.ok ? 'ok' : 'bad'}">${res[k]?.ok ? '✓' : '✗'} ${esc(summaryText(q, L))}</div>`).join('')}</div>
       <div class="dim">${wrong.length ? `${wrong.length} câu chưa đúng.` : '🎉 Hoàn hảo!'}</div>
-      <div class="row"><button class="btn primary" id="msAgain">↻ Làm lại</button>${wrong.length ? '<button class="btn" id="msWrong">🔁 Làm lại câu sai</button><button class="btn" id="msToCards">📒 Câu sai → sổ thẻ</button>' : ''}${(o.extra || []).map((x, k) => `<button class="btn" data-x="${k}">${esc(x.label)}</button>`).join('')}<button class="btn" id="msList">${esc(o.exitLabel || 'Danh sách')}</button></div></div>`;
+      <div class="row"><button class="btn primary" id="msAgain">↻ Làm lại</button>${wrong.length ? '<button class="btn" id="msWrong">🔁 Làm lại câu sai</button><button class="btn" id="msToCards">📒 Câu sai → sổ thẻ</button>' : ''}${(o.extra || []).map((x, k) => (x.when && !x.when() ? '' : `<button class="btn" data-x="${k}">${esc(x.label)}</button>`)).join('')}<button class="btn" id="msList">${esc(o.exitLabel || 'Danh sách')}</button></div></div>`;
     $('#msAgain', box).onclick = () => (o.onAgain ? (stop(), o.onAgain()) : begin(o.qs.map(reshuffle)));
     $('#msWrong', box)?.addEventListener('click', () => begin(wrong.map(reshuffle)));
     $('#msToCards', box)?.addEventListener('click', async () => { // kiểm tra trùng: từ đã có thẻ thì hỏi trước, không tạo thêm

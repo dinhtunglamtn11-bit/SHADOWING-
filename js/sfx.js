@@ -329,6 +329,19 @@ const FX = {
     n({ d: 1.3, f: 2400, to: 500, v: 0.18, q: 1, swell: true }); n({ t: 1.05, d: 0.12, f: 3200, v: 0.3, q: 6 }); thock(1.08, 120, 0.3);
     n({ t: 1.25, d: 0.1, f: 2900, v: 0.22, q: 6 }); n({ t: 1.3, d: 1, f: 380, to: 160, v: 0.35, q: 0.7, swell: true, type: 'lowpass' });
   },
+  combo_200({ g, n, BELL }) { // lửa trắng xanh: gió vút, tia lửa lách tách, chuông ngân dài
+    n({ d: 0.9, f: 400, to: 3600, v: 0.26, q: 2.2, swell: true });
+    for (let i = 0; i < 14; i++) n({ t: 0.15 + i * 0.1 + (i % 3) * 0.02, d: 0.03, f: 3200 + (i % 5) * 700, v: 0.2, q: 4 });
+    [[784, 0.1], [1046.5, 0.2], [1318.5, 0.3], [1568, 0.4]].forEach(([f, t], i) => g({ f, t, d: i === 3 ? 2.6 : 0.9, v: i === 3 ? 0.26 : 0.2, p: BELL }));
+    g({ f: 392, t: 0.1, a: 0.12, d: 2.4, v: 0.1, p: [[1, 1, 'triangle'], [2, 0.2, 'sine']] });
+  },
+  combo_500({ g, n, BELL }) { // dải ngân hà: trầm vang, vút lên, chuông rải như sao, hợp âm ngân rất dài
+    g({ f: 80, to: 36, d: 0.9, v: 0.5, p: [[1, 1, 'sine'], [2, 0.25, 'triangle']] }); n({ d: 0.4, f: 260, type: 'lowpass', v: 0.4 });
+    n({ t: 0.1, d: 1.3, f: 250, to: 4200, v: 0.24, q: 2.5, swell: true });
+    [523.25, 659.25, 783.99, 987.77, 1318.5, 1568, 1975.5, 2349.3].forEach((f, i) => g({ f, t: 0.5 + i * 0.12, d: i === 7 ? 3.2 : 0.8, v: 0.18, p: BELL }));
+    [261.63, 392, 523.25, 659.25].forEach(f => g({ f, t: 0.9, a: 0.4, d: 3.6, v: 0.11, p: [[1, 1, 'triangle'], [2, 0.2, 'sine']] }));
+    for (let i = 0; i < 18; i++) g({ f: 2200 + ((i * 397) % 2400), t: 1.2 + i * 0.13, d: 0.3, v: 0.05 });
+  },
   jl_ding({ g, BELL }) { g({ f: 1046.5, d: 0.9, v: 0.2, p: BELL }); g({ f: 784, t: 0.42, d: 1.2, v: 0.2, p: BELL }); }, // chuông loa trên máy bay “ding-dong”
   jl_beep({ g }, hi) { g({ f: hi ? 1318.5 : 659.25, d: hi ? 0.45 : 0.16, v: 0.2, p: [[1, 1, 'square'], [2, 0.2, 'sine']] }); },
   jl_tick({ g, n }) { n({ d: 0.03, f: 3800, v: 0.35, q: 4 }); g({ f: 2000, d: 0.04, v: 0.05 }); },

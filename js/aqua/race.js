@@ -16,6 +16,17 @@ export function eligible(S, lg, id) {
   const f = S.fish[id];
   return !!f && R.inTank(f) && lg.ranks.includes(BY_ID[f.sp].rank) && !(f.rest >= f.staDay); // vừa sinh: nghỉ hết ngày mai
 }
+// vì sao một con cá chưa đua được ở giải này (chuỗi rỗng = đua được)
+export function whyNot(S, lg, id) {
+  const f = S.fish[id];
+  if (!f) return 'không còn';
+  if (f.tank === 'pond') return 'đang ở ao';
+  if (f.tank === 'album') return 'đã vào sưu tầm';
+  const r = BY_ID[f.sp].rank;
+  if (!lg.ranks.includes(r)) { const l = C.LEAGUES.find(x => x.ranks.includes(r) && !x.relay) || C.LEAGUES.find(x => x.ranks.includes(r)); return l ? 'cần giải ' + l.name.split(' (')[0] : 'sai hạng'; }
+  if (f.rest >= f.staDay) return 'đang nghỉ đến mai';
+  return '';
+}
 export const teamPoints = (S, ids) => ids.reduce((n, id) => n + C.RACE_POINTS[BY_ID[S.fish[id].sp].rank], 0);
 
 // đường đua và đối thủ cho một trận: xem trước rồi mới chọn cá

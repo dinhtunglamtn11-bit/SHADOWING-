@@ -11,7 +11,7 @@ function readLang() {
 }
 export const uiLang = readLang();
 
-const SYMS = '\\s\\p{Extended_Pictographic}\\uFE0F\\u200D＋✔✓✕✗✎✂↩↺↻↶⇄←→↗⬇⬆▶⏭⏮■☰·✨—–▲▼';
+const SYMS = '\\s\\p{Extended_Pictographic}\\uFE0F\\u200D＋✔✓✕✗✎✂↩↺↻↶⇄←→↗⬇⬆▶⏭⏮■☰·✨—–▲▼└';
 const AFFIX = new RegExp(`^([${SYMS}]*)([\\s\\S]*?)([${SYMS}]*)$`, 'u');
 const HAS_VI = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
 const isLetter = ch => !!ch && /\p{L}/u.test(ch);

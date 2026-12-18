@@ -54,6 +54,8 @@ export const BUILDINGS6 = [
   { id: 'ds', name: 'Đại sảnh', parts: [P('ds-arch', 'Khung vòm', 140), P('ds-glass', 'Cửa kính', 90), P('ds-table', 'Bàn dài', 90), P('ds-board', 'Bảng giờ bay', 110), P('ds-fountain', 'Đài phun nước', 70), P('ds-lamp', 'Đèn chùm', 50)] },
   { id: 'dg', name: 'Ngọn đèn gác', parts: [P('dg-rail', 'Lan can đỉnh tháp', 100), P('dg-stand', 'Giá đèn', 150), P('dg-pulley', 'Ròng rọc', 110), P('dg-box', 'Hộp diêm đá', 60), P('dg-glass', 'Kính chắn gió', 110), P('dg-lamp', 'Đèn gác', 170)] },
 ];
+export const CHAPTER_LISTS = [BUILDINGS, BUILDINGS2, BUILDINGS3, BUILDINGS4, BUILDINGS5, BUILDINGS6];
+export const CH_NAMES = ['Chương 1 · Đường băng cỏ', 'Chương 2 · Bầu trời đêm', 'Chương 3 · Phố sân bay', 'Chương 4 · Phi hành đoàn', 'Chương 5 · Kho báu', 'Chương 6 · Cảng quốc tế'];
 export const ALL = [...BUILDINGS, ...BUILDINGS2, ...BUILDINGS3, ...BUILDINGS4, ...BUILDINGS5, ...BUILDINGS6];
 export const PARTS = Object.fromEntries(ALL.flatMap(b => b.parts.map(p => [p.id, { ...p, b: b.id }])));
 export const total = b => b.parts.reduce((s, p) => s + p.cost, 0);

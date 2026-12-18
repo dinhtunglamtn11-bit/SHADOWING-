@@ -20,6 +20,7 @@ import { plain } from './richtext.js';
 import { runQuiz } from './exrun.js';
 import { KIND_ORDER, setPrompt, promptPanel } from './exprompts.js';
 import * as vp from './vpool.js';
+import * as VS from './vsub.js';
 import * as wp from './wplace.js';
 import * as decks from './decks.js';
 import { ask } from './ask.js';
@@ -504,12 +505,16 @@ function run(ids, title, picked, vf = [], V = null) {
   if (runOpts.order === 'kind') qs = qs.slice().sort((a, b) => order.indexOf(kindOfQ(a)) - order.indexOf(kindOfQ(b)));
   runner?.stop();
   mode = 'run'; runLang = lang;
+  let lastRes = null; // kết quả lượt vừa làm: cho nút “Lưu các từ hay sai”
+  const wrongWords = () => (lastRes ? lastRes.qs.map((q, i) => (q.vw && !lastRes.res[i]?.ok ? q.vw : null)).filter(Boolean) : []);
   runner = runQuiz(box, {
     qs, lang, title: title || sets[0]?.title,
+    extra: [{ label: '⚠ Lưu các từ hay sai', when: () => wrongWords().length > 0, fn: () => VS.saveWrong({ lang, words: wrongWords() }) }],
     onExit: goBack,
     onAgain: () => run(ids, title, picked, vf), // làm lại: bốc từ mới
     // ghi lại mỗi bộ đã làm (số lần + điểm cao nhất) để thư mục bài học tính tiến độ
     onDone: r => {
+      lastRes = r;
       const by = {};
       r.qs.forEach((q, i) => { if (!q.sid) return; (by[q.sid] ||= { ok: 0, n: 0 }); by[q.sid].n++; if (r.res[i]?.ok) by[q.sid].ok++; });
       for (const [sid, x] of Object.entries(by)) { const c = store.get('sets', sid) || {}; store.put('sets', sid, { tries: (c.tries || 0) + 1, best: Math.max(c.best ?? 0, Math.round(100 * x.ok / x.n)) }); }

@@ -4,7 +4,7 @@
 import { bus, vnDate, addDays } from './util.js';
 import { merge as mergeSky } from './sky-data.js';
 
-const COLS = ['items', 'folders', 'days', 'prefs', 'cards', 'sets', 'hw', 'wsets', 'articles', 'wfolders', 'tests', 'mistakes', 'wwords', 'posts', 'stories', 'chapters', 'events', 'hwwords', 'topics', 'topiclogs', 'mail', 'visits', 'cipher'];
+const COLS = ['qsave', 'wsub', 'items', 'folders', 'days', 'prefs', 'cards', 'sets', 'hw', 'wsets', 'articles', 'wfolders', 'tests', 'mistakes', 'wwords', 'posts', 'stories', 'chapters', 'events', 'hwwords', 'topics', 'topiclogs', 'mail', 'visits', 'cipher'];
 const mem = Object.fromEntries(COLS.map(c => [c, new Map()]));
 let idb = null;
 let sync = null;
@@ -87,9 +87,9 @@ export function seed(c, id, data) {
 // Xóa mềm: giữ lại 30 ngày trong "Thùng rác" rồi mới dọn (purge) phần nội dung
 export const del = (c, id) => put(c, id, { deleted: true, deletedAt: Date.now(), purged: false });
 export const undelete = (c, id) => put(c, id, { deleted: false, deletedAt: 0, purged: false });
-export const TRASHABLE = ['mail', 'items', 'folders', 'cards', 'sets', 'wsets', 'articles', 'wfolders', 'tests', 'mistakes', 'wwords', 'posts', 'stories', 'chapters', 'events', 'hwwords', 'topics', 'topiclogs'];
+export const TRASHABLE = ['qsave', 'wsub', 'mail', 'items', 'folders', 'cards', 'sets', 'wsets', 'articles', 'wfolders', 'tests', 'mistakes', 'wwords', 'posts', 'stories', 'chapters', 'events', 'hwwords', 'topics', 'topiclogs'];
 export const listDeleted = c => [...mem[c]].filter(([, d]) => d.deleted && !d.purged).map(([id, d]) => ({ id, ...d }));
-const BLANK = { cues: '', body: '', text: '', front: '', back: [], title: '', name: '', src: '', fileName: '', assetId: '', qtext: '', source: '', qj: '', label: '', word: '', pron: '', meaning: '', sentence: '', comments: [], note: '', place: '', content: '', sections: [], from: '' };
+const BLANK = { cues: '', body: '', text: '', front: '', back: [], title: '', name: '', src: '', fileName: '', assetId: '', qtext: '', source: '', qj: '', label: '', word: '', pron: '', meaning: '', sentence: '', comments: [], note: '', place: '', content: '', sections: [], from: '', ids: [] };
 export function purge(c, id) { // xóa hẳn: gửi bản rỗng lên mạng, trong máy chỉ giữ dấu “đã xóa” để giải phóng bộ nhớ
   if (!mem[c].has(id)) return;
   const d = put(c, id, { ...BLANK, deleted: true, purged: true }), slim = { deleted: true, purged: true, deletedAt: d.deletedAt || 0, u: d.u };

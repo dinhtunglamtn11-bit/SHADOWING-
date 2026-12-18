@@ -216,7 +216,9 @@ export function socialPrompt({ lang, kind = 'flash', fields = '', posts = 3, lev
       : `Hãy viết các mẩu FACT ngắn, đơn giản mà hay (điều thú vị khiến người đọc “ồ!”) bằng ${lname(lang)}, chia theo lĩnh vực${list.length ? `: ${list.join(', ')}` : ' (tự chọn 3–5 lĩnh vực đa dạng: đời sống, khoa học, động vật, lịch sử, ẩm thực…)'}. Mỗi lĩnh vực ${posts} bài.`);
   const style = focus
     ? `Mỗi bài dài khoảng 150–350 từ (với tiếng Trung, Nhật: 300–700 chữ), chia thành 3–5 đoạn ngắn, giọng rõ ràng và có chiều sâu, thông tin chính xác, không sa vào văn nói. Mỗi bài bắt buộc có một dòng @tiêu đề.`
-    : `Mỗi bài chỉ 1–3 câu, nêu MỘT fact gọn, dễ hiểu, thú vị, giọng tự nhiên, có thể kèm một emoji.`;
+    : `Mỗi bài chỉ 1–3 câu, nêu MỘT fact gọn, dễ hiểu, thú vị, kèm một emoji.
+GIỌNG VĂN: hơi vui, thân thiện như bạn bè kể chuyện: mở bằng chi tiết gây tò mò, ví von bằng chuyện đời thường, hơi tự giễu, và kết bằng một câu “lém” hoặc hình ảnh dễ nhớ. Không châm chọc ai, không đùa quá đà, không dùng tiếng lóng khó hiểu. Vui đến mấy thì thông tin vẫn phải ĐÚNG sự thật. Phải viết bằng ${lname(lang)} tự nhiên như người bản xứ đùa vui, KHÔNG dịch từng chữ từ tiếng Việt.
+Ví dụ chỉ để bắt giọng (viết bằng tiếng Việt, KHÔNG sao chép, KHÔNG dùng lại nội dung): “🐙 Bạch tuộc có 3 trái tim: hai tim lo bơm máu qua mang, một tim lo phần còn lại. Điểm lạ là khi bơi, tim chính ngừng đập, nên nó thích bò dưới đáy hơn. Đúng kiểu ‘tim mệt thì nghỉ chân’, rất biết thương bản thân.”`;
   return `Bạn là người viết nội dung ${focus ? 'đọc hiểu' : 'kiến thức nhanh'} bằng ${lname(lang)}. ${intro}
 ${style}${level ? ` Độ khó từ vựng phù hợp trình độ ${level}.` : ''}
 
@@ -249,6 +251,8 @@ function keywordPrompt({ lang, fields = '', posts = 3, level = '', source = '' }
     : `Hãy chọn các THUẬT NGỮ quan trọng và giải thích từng thuật ngữ bằng ${lname(lang)}, chia theo lĩnh vực${list.length ? `: ${list.join(', ')}` : ' (tự chọn 3–5 lĩnh vực đa dạng)'}. Mỗi lĩnh vực ${posts} thuật ngữ.`;
   return `Bạn là người biên soạn từ điển thuật ngữ bằng ${lname(lang)}. ${intro}
 Mỗi thuật ngữ giải thích khoảng 2–4 câu: nó là gì, dùng khi nào, kèm một ví dụ ngắn nếu giúp dễ hiểu${level ? `. Độ khó từ vựng phù hợp trình độ ${level}` : ''}.
+GIỌNG VĂN: hơi vui, thân thiện như bạn bè giải thích cho nhau: ví von bằng tình huống đời thường, hơi tự giễu, kết bằng một câu “lém” hoặc hình ảnh dễ nhớ. Nhưng phần ĐỊNH NGHĨA phải chính xác và đủ ý (không vì vui mà làm sai hoặc thiếu nghĩa), không châm chọc ai, không đùa quá đà. Phải viết bằng ${lname(lang)} tự nhiên như người bản xứ đùa vui, KHÔNG dịch từng chữ từ tiếng Việt.
+Ví dụ chỉ để bắt giọng (viết bằng tiếng Việt, KHÔNG sao chép, KHÔNG dùng lại nội dung): “Hiệu ứng roi da: khách chỉ đặt thêm một chút, nhưng mỗi khâu trong chuỗi cung ứng lại ‘đặt thêm cho chắc’, nên đến nhà máy đầu nguồn thì đơn hàng phình to như quả bóng. Kết quả là kho đầy hàng không ai mua, y như mua đồ giảm giá về xếp xó.”
 
 ĐỊNH DẠNG ĐẦU RA (rất quan trọng): chỉ trả về nội dung trong MỘT khối code, không giải thích thêm.
 

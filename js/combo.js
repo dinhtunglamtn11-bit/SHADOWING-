@@ -6,8 +6,11 @@ import * as store from './store.js';
 import { bus } from './util.js';
 
 const IDLE = 10 * 60000;
-export const TIERS = [5, 10, 20, 30, 50];
-const NAMES = { 5: 'Nóng máy!', 10: 'Bùng lửa!', 20: 'Cháy rực!', 30: 'Pháo hoa!', 50: 'Huyền thoại!' };
+export const TIERS = [5, 10, 20, 30, 50, 200, 500];
+const NAMES = { 5: 'Nóng máy!', 10: 'Bùng lửa!', 20: 'Cháy rực!', 30: 'Pháo hoa!', 50: 'Huyền thoại!', 200: 'Lửa băng!', 500: 'Dải ngân hà!' };
+// mốc đổi nhạc Combo: 10, 30, 50, 100, 200, 500; sau 500 thì cứ mỗi 100 câu
+export const MUSIC_AT = [10, 30, 50, 100, 200, 500];
+export const musicAt = k => MUSIC_AT.includes(k) || (k > 500 && k % 100 === 0);
 let n = 0, before = 0, last = 0;
 let badge = null, layer = null, raf = 0, hideT = 0;
 
@@ -16,8 +19,8 @@ const host = () => document.querySelector('dialog[open]') || document.body;
 export const count = () => n;
 // combo cao nhất từng đạt (kỷ lục cá nhân, đồng bộ giữa các máy)
 export const best = () => store.get('prefs', 'records')?.combo || 0;
-// mốc cảnh ứng với số câu: 5, 10, 20, 30, 50; sau 50 thì cứ thêm 50 câu lại diễn cảnh lớn nhất
-export const tierAt = k => (TIERS.includes(k) ? k : k > 50 && k % 50 === 0 ? 50 : 0);
+// mốc cảnh ứng với số câu: 5, 10, 20, 30, 50, 200, 500; sau đó bội của 500 diễn cảnh 500, bội của 200 diễn cảnh 200, bội của 50 diễn cảnh 50
+export const tierAt = k => (TIERS.includes(k) ? k : k > 500 && k % 500 === 0 ? 500 : k > 200 && k % 200 === 0 ? 200 : k > 50 && k % 50 === 0 ? 50 : 0);
 
 export function hit(ok) {
   const now = Date.now();
@@ -32,11 +35,11 @@ export function hit(ok) {
   if (tier) play(tier);
   neon();
   if (NEON.some(([k]) => k === n)) jolt();
-  if (n % 30 === 0) bus.emit('combo-music'); // mốc 30, 60, 90…: một bài trong Nhạc Combo
+  if (musicAt(n)) bus.emit('combo-music'); // mốc 10, 30, 50, 100, 200, 500 (rồi mỗi 100): đổi ngay sang một bài trong Nhạc Combo
 }
 
-// ---------- viền neon quanh màn hình: 15 xanh ngọc, 30 xanh lá, 50 vàng, 100 hồng, từ 150 cầu vồng ----------
-export const NEON = [[15, '#2fe9ff'], [30, '#5dff6a'], [50, '#ffd930'], [100, '#ff3df2'], [150, 'rainbow']];
+// ---------- viền neon quanh màn hình: 15 xanh ngọc, 30 xanh lá, 50 vàng, 100 hồng, 150 cầu vồng, 200 lửa trắng xanh, 500 dải ngân hà ----------
+export const NEON = [[15, '#2fe9ff'], [30, '#5dff6a'], [50, '#ffd930'], [100, '#ff3df2'], [150, 'rainbow'], [200, 'fire'], [500, 'galaxy']];
 let frame = null, frameT = 0;
 function neon() {
   clearTimeout(frameT);
@@ -46,11 +49,13 @@ function neon() {
     frame = document.createElement('div'); frame.className = 'combo-neon'; frame.setAttribute('aria-hidden', 'true');
     frame.innerHTML = '<b></b><b></b><b></b><b></b>' + Array.from({ length: 18 }, (_, i) => {
       const p = (i * 53) % 100, side = i % 4, at = side === 0 ? `left:${p}%;top:2px` : side === 1 ? `left:${p}%;bottom:2px` : side === 2 ? `top:${p}%;left:2px` : `top:${p}%;right:2px`;
-      return `<i style="${at};animation-delay:${(i % 6) * 0.17}s"></i>`;
+      return `<i data-s="${side}" style="${at};animation-delay:${(i % 6) * 0.17}s"></i>`;
     }).join('');
   }
-  frame.dataset.rainbow = lv[1] === 'rainbow' ? '1' : '';
-  frame.style.setProperty('--nc', lv[1] === 'rainbow' ? '#ffffff' : lv[1]);
+  const kind = ['rainbow', 'fire', 'galaxy'].includes(lv[1]) ? lv[1] : ''; // viền nhiều lớp (có dải chạy) dùng chung data-rainbow, riêng từng kiểu qua data-kind
+  frame.dataset.rainbow = kind ? '1' : '';
+  frame.dataset.kind = kind;
+  frame.style.setProperty('--nc', kind === 'fire' ? '#9be7ff' : kind === 'galaxy' ? '#a98bff' : kind ? '#ffffff' : lv[1]);
   if (frame.parentNode !== host()) host().appendChild(frame);
   frameT = setTimeout(() => { frame?.remove(); frame = null; }, IDLE);
 }
@@ -70,7 +75,7 @@ export function undoMiss() { const k = before; before = 0; n = k; hit(true); }
 function show() {
   clearTimeout(hideT);
   if (!badge) { badge = document.createElement('div'); badge.className = 'combo-badge'; badge.setAttribute('role', 'status'); }
-  const lv = n >= 50 ? 5 : n >= 30 ? 4 : n >= 20 ? 3 : n >= 10 ? 2 : n >= 5 ? 1 : 0;
+  const lv = n >= 500 ? 7 : n >= 200 ? 6 : n >= 50 ? 5 : n >= 30 ? 4 : n >= 20 ? 3 : n >= 10 ? 2 : n >= 5 ? 1 : 0;
   badge.dataset.lv = lv;
   badge.innerHTML = `<span class="gt">🔥 ${n}</span><small>combo</small>`;
   host().appendChild(badge);
@@ -136,13 +141,50 @@ const SCENES = {
     g.fillStyle = '#ff8f3a'; g.fillRect(x - 34, y - 12, 58, 26); g.fillStyle = '#ffd84d'; g.fillRect(x + 14, y - 26, 30, 28); g.fillRect(x - 14, y - 4, 34, 12);
     g.fillStyle = '#2d1f47'; g.fillRect(x + 30, y - 18, 6, 6); g.fillStyle = '#e8454d'; g.fillRect(x + 44, y - 12, 14, 8); g.fillRect(x + 16, y - 38, 8, 12); g.fillRect(x + 28, y - 34, 8, 8);
   } },
+  200: { ms: 3400, draw(g, W, H, t) { // tường lửa trắng xanh, tia lửa bắn ra khắp màn hình
+    const cold = ['#ffffff', '#d4f4ff', '#6db7ff', '#2f5fe0'], k = Math.min(1, t * 2.4), m = Math.ceil(W / 46);
+    for (let i = 0; i <= m; i++) flame(g, i * W / m, H, 66, H * (0.2 + 0.16 * Math.abs(Math.sin(i * 2.3 + t * 3.4))) * k, t + i, cold);
+    for (const s of spark200) { // tia lửa: bắn từ đáy lên rồi rơi, kéo đuôi sáng
+      const u = t - s.t0; if (u < 0 || u > 1.6) continue;
+      const x = s.x * W + s.vx * u * 60, y = H * 0.95 - s.vy * u * 90 + 300 * u * u;
+      g.globalAlpha = Math.max(0, 1 - u / 1.6); star(g, x, y, s.sz, s.c);
+      g.globalAlpha *= 0.45; star(g, x - s.vx * 6, y + s.vy * 8, s.sz * 0.7, '#9be7ff');
+    }
+    g.globalAlpha = 1;
+    for (let i = 0; i < 5; i++) burst(g, W * (0.15 + ((i * 0.31) % 0.7)), H * (0.12 + ((i * 0.19) % 0.3)), (t - 0.3 - i * 0.35) / 1, Math.min(130, W * 0.24), cold[i % 3]);
+  } },
+  500: { ms: 5400, draw(g, W, H, t) { // dải ngân hà: trời tối phủ cả màn hình, thiên hà xoáy, sao băng, pháo hoa nhiều màu
+    const k = Math.min(1, t * 1.6), cx = W / 2, cy = H * 0.46, R = Math.min(W, H * 1.5) * 0.55;
+    g.fillStyle = `rgba(6, 3, 28, ${0.62 * k})`; g.fillRect(0, 0, W, H);
+    for (const s of stars500) { g.globalAlpha = k * (0.4 + 0.6 * Math.abs(Math.sin(t * 2 + s.p))); g.fillStyle = '#fff'; g.fillRect(s.x * W, s.y * H, s.z, s.z); }
+    g.globalAlpha = 1;
+    const core = g.createRadialGradient(cx, cy, 0, cx, cy, R * 0.5); core.addColorStop(0, `rgba(255, 244, 214, ${0.9 * k})`); core.addColorStop(0.35, `rgba(169, 139, 255, ${0.5 * k})`); core.addColorStop(1, 'rgba(60, 20, 140, 0)');
+    g.fillStyle = core; g.fillRect(cx - R, cy - R, R * 2, R * 2);
+    const COL = ['#ffffff', '#ffe9a8', '#ff9ad1', '#a98bff', '#5ab4ff'];
+    for (let i = 0; i < 600; i++) { // 3 nhánh xoắn, quay chậm
+      const f = i / 600, arm = i % 3, r = f * R, a = arm * 2.094 + f * 5.6 + t * 0.55, j = ((i * 37) % 17 - 8) * (0.5 + f * 2.2);
+      g.globalAlpha = k * (1 - f * 0.55); g.fillStyle = COL[Math.min(4, Math.floor(f * 5.2))];
+      const sz = f < 0.25 ? 5 : 4; g.fillRect(cx + Math.cos(a) * r + j, cy + Math.sin(a) * r * 0.5 + j * 0.5, sz, sz);
+    }
+    g.globalAlpha = 1;
+    for (let i = 0; i < 6; i++) { // sao băng
+      const u = (t - 0.5 - i * 0.7) / 0.9; if (u < 0 || u > 1) continue;
+      const x = W * (0.05 + ((i * 0.37) % 0.6)) + u * W * 0.4, y = H * (0.05 + ((i * 0.23) % 0.35)) + u * H * 0.3;
+      for (let q = 0; q < 12; q++) { g.globalAlpha = (1 - u) * (1 - q / 12); g.fillStyle = q ? '#9be7ff' : '#fff'; g.fillRect(x - q * 9, y - q * 6, 6, 6); }
+    }
+    g.globalAlpha = 1;
+    for (let i = 0; i < 9; i++) burst(g, W * (0.08 + ((i * 0.43) % 0.84)), H * (0.08 + ((i * 0.27) % 0.5)), (t - 0.6 - i * 0.42) / 1.1, Math.min(170, W * 0.3), RAIN[(i * 2) % 7]);
+  } },
 };
 const rain50 = Array.from({ length: 60 }, () => ({ x: Math.random(), y: rnd(0, 900), v: rnd(120, 320) }));
+const spark200 = Array.from({ length: 90 }, () => ({ t0: rnd(0, 1.8), x: rnd(0.05, 0.95), vx: rnd(-2, 2), vy: rnd(2, 6.5), sz: Math.random() < 0.3 ? 5 : 3, c: ['#ffffff', '#d4f4ff', '#9be7ff'][Math.floor(rnd(0, 3))] }));
+const stars500 = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), z: Math.random() < 0.2 ? 3 : 2, p: rnd(0, 6.3) }));
 
 export function play(tier) {
   const sc = SCENES[tier];
   if (!sc || document.hidden) return;
   sfx.play('reward');
+  if (tier >= 200) sfx.fx('combo_' + tier); // tiếng ngân dài riêng cho hai mức lớn
   cancelAnimationFrame(raf); layer?.remove();
   layer = document.createElement('div');
   layer.className = 'combo-fx'; layer.dataset.tier = tier;
