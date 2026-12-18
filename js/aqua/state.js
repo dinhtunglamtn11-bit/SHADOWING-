@@ -9,13 +9,19 @@ import { BY_ID } from './species.js';
 export let S = null;
 let owned = null, pushT = 0, dirty = false, onRemote = () => {};
 
+const PROF = ['Khung hồ sơ', 'Nền hồ sơ'], TIER_SUB = { say: 'Khung thoại', av: 'Avatar', fr: 'Khung hồ sơ', bg: 'Nền hồ sơ', idle: 'Hoạt ảnh Lame' };
+let shop = []; // món cửa hàng, để đếm điều kiện
+const has = id => (owned ||= new Set(ownedIds())).has(id);
 export const env = () => {
   const now = Date.now(), d = new Date(now);
   return {
     day: vnDate(), now, hour: d.getHours(), rand: Math.random,
     coins: () => tea.balance(),
-    owns: id => (owned ||= new Set(ownedIds())).has(id),
+    owns: has,
     stamp: cc => stampOf(cc),
+    com: sub => { const l = shop.filter(i => i.sub === sub && !i.rare && !i.sty); return [l.filter(i => has(i.id)).length, l.length]; }, // đồ thường của một ngăn
+    hi: g => shop.filter(i => (i.rare || i.sty === 'h' || i.sty === 't') && (!g || (g === 'frbg' ? PROF : [TIER_SUB[g]]).includes(i.sub)) && has(i.id)).length,
+    prof: () => shop.some(i => i.sty && PROF.includes(i.sub) && has(i.id)),
   };
 };
 
@@ -37,7 +43,7 @@ async function waitSync() {
 }
 export async function load() {
   owned = null;
-  await items(); // cần bảng giá đồ Passport để số xu đúng
+  shop = (await items('sh')).items.filter(i => i.shop); // cũng nạp bảng giá đồ Passport để số xu đúng
   await waitSync();
   S = repair(structuredClone(newest() || newState(vnDate())), vnDate());
   return S;
@@ -72,9 +78,9 @@ export function tick() {
 
 export function watch(fn) { onRemote = fn; }
 bus.on('flush', push);
-bus.on('prefRemote', id => {
+bus.on('prefRemote', (id, d) => {
   if (id !== 'aqua' || !S) return;
-  const r = remoteState();
+  const r = remoteState(d);
   if (!r || (r.t || 0) <= (S.t || 0)) return;
   S = repair(structuredClone(r), vnDate()); dirty = false;
   dailyTick(S, env());

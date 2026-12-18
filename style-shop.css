@@ -1,0 +1,55 @@
+/* Đồ hồ sơ và đồ mới của Lame */
+.st-art { display: block; margin: 0 auto; max-width: 100%; }
+.st-art.locked { filter: grayscale(.85) brightness(.68); }
+.pp-grid.st-grid:has(.st-c-fr, .st-c-bg) { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.pp-grid.st-grid .pp-card canvas.cv { max-width: 100%; height: auto !important; }
+
+/* thẻ LV */
+.hero.st-bg, .hero.st-fr { position: relative; isolation: isolate; }
+.st-hbg, .st-hfr { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.st-hbg { z-index: -1; border-radius: 14px; }
+.st-hfr { z-index: 1; }
+.hero.st-fr { padding: 28px 20px 30px; } /* chừa chỗ cho khung dày (đầu rồng nằm ở mép dưới) */
+.hero.st-bg { color: #fff; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
+.hero.st-bg .hb * { color: inherit; }
+button.avatar.st-av { background: none; border: 0; box-shadow: none; font-size: 0; position: relative; }
+.st-hav { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Lame */
+#lameFx { position: fixed; z-index: 42; pointer-events: none; }
+:root[data-lame=off] #lameFx, body.focus-mode #lameFx, body.sp-reading #lameFx, body.cueedit #lameFx, body.hm-open #lameFx, body.port-trip #lameFx,
+body[data-view="tealab"] #lameFx, body[data-view="review"]:has(.jl-root) #lameFx { display: none !important; }
+#lameEdge, #lameHit { touch-action: none; -webkit-touch-callout: none; user-select: none; }
+.lameBubble.st-say { background: none; border-color: transparent; box-shadow: none; isolation: isolate; padding: 6px 14px; }
+.lameBubble.st-say::after { display: none; }
+.lameBubble.st-say canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: -1; }
+
+/* trò tương tác */
+.st-scene { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.st-scene.catchall { pointer-events: auto; touch-action: none; }
+.st-scene.stage { background: radial-gradient(ellipse at 50% 100%, rgba(255, 216, 77, .28), transparent 60%); }
+.st-scene .st-panel { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); width: min(340px, calc(100vw - 24px)); background: #fffdf5; color: #2b1d3a; border: 3px solid #2b1d3a; border-radius: 14px; padding: 10px; box-shadow: 0 6px 0 rgba(0, 0, 0, .25); pointer-events: auto; }
+.st-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.st-x { background: none; border: 0; font-size: 18px; min-width: 36px; min-height: 36px; cursor: pointer; color: inherit; }
+.st-info { margin: 6px 0; font-size: 14px; }
+.st-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.st-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 50vh; overflow: auto; }
+.btn.st-big { font-size: 30px; min-width: 64px; min-height: 64px; }
+.btn.st-key { min-width: 54px; min-height: 56px; }
+.st-touch { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; font-size: 34px; background: none; border: 0; padding: 6px; cursor: pointer; line-height: 1; touch-action: none; }
+.st-ball { transition: left .6s ease-in-out, top .6s ease-in-out; font-size: 44px; }
+.st-bush { font-size: 62px; }
+.st-bush:disabled { opacity: .6; }
+.st-hand, .st-fly, .st-um, .st-pop, .st-star { position: absolute; transform: translate(-50%, -50%); line-height: 1; }
+.st-hand { font-size: 34px; animation: stPat .7s ease-in-out infinite; }
+.st-fly { font-size: 34px; transition: left .9s ease-in, top .9s cubic-bezier(.5, -0.4, .8, 1); }
+.st-star { font-size: 30px; }
+.st-pop { animation: stPop 1.2s ease-out forwards; }
+.st-rain { position: absolute; width: 2px; height: 12px; background: #6fc0ff; animation: stRain .9s linear infinite; }
+.st-flash { position: absolute; inset: 0; background: #fff; animation: stFlash .6s ease-out forwards; }
+.st-polaroid { position: absolute; left: 50%; top: 45%; margin: 0; transform: translate(-50%, -50%) rotate(-4deg); background: #fff; color: #2b1d3a; padding: 12px 12px 8px; border: 2px solid #2b1d3a; box-shadow: 0 8px 0 rgba(0, 0, 0, .25); pointer-events: auto; text-align: center; cursor: pointer; }
+.st-polaroid canvas { display: block; max-width: 220px; min-width: 140px; image-rendering: pixelated; background: linear-gradient(#bfe6ff, #d8f5c0); }
+@keyframes stPat { 0%, 100% { margin-left: -14px; } 50% { margin-left: 14px; } }
+@keyframes stPop { from { opacity: 1; margin-top: 0; } to { opacity: 0; margin-top: -70px; } }
+@keyframes stRain { from { margin-top: 0; opacity: .9; } to { margin-top: 150px; opacity: .2; } }
+@keyframes stFlash { from { opacity: .95; } to { opacity: 0; visibility: hidden; } }

@@ -2,7 +2,7 @@
 // Mọi hàm nhận trạng thái S và “môi trường” E = { day: 'YYYY-MM-DD', now: ms, hour: 0..23, rand: () => 0..1,
 //   coins: () => số xu đang có, owns: id => có thẻ / đồ, stamp: cc => hạng dấu (0..4) }.
 import { SPECIES, BY_ID, TIERS, weights, colorName, RANK_NAME } from './species.js';
-import { CONDS } from './cond.js';
+import { CONDS, TANK_CONDS, TRAIL_CONDS, LOOK_SUB, LOOK_PCT } from './cond.js';
 import { DECOR, DECOR_ID, FX, SIZE, LEVEL_PTS } from './decor.js';
 import * as C from './catalog.js';
 
@@ -115,6 +115,7 @@ export function gainXp(S, E, id, n) {
   const jobs = jobsIn(S, f.tank);
   let k = 1 + fxValue(S, f.tank, 'xp') / 100;
   if (f.tank === 'ice') k += .3;
+  if (legOf(S, f.tank) === 'lifecoral') k += .4;
   if (jobs.helper) k += .1;
   if (f.boost === E.day) k *= 2;
   if (fishList(S, f.tank).some(m => m.sp === f.sp && m.id !== id && hasTrick(m, 'lead'))) k += .15;
@@ -176,16 +177,32 @@ export function spend(S, E, coins, what) {
   return true;
 }
 export function payShell(S, n) { if (S.shell < n) return false; S.shell -= n; return true; }
+const GO_SUB = { any: 'Mũ và tóc', say: 'Khung thoại', av: 'Avatar', fr: 'Khung hồ sơ', bg: 'Nền hồ sơ', idle: 'Hoạt ảnh Lame', frbg: 'Khung hồ sơ' };
+export function checkCond(S, E, c, tankId) {
+  const where = () => C.TANK[tankId].name;
+  if (c.t === 'card') return { ...c, ok: E.owns(c.id), text: `Có thẻ Passport “${c.name}”`, go: 'passport' };
+  if (c.t === 'stamp') return { ...c, ok: E.stamp(c.cc) >= c.tier, text: `Dấu hạng ${c.tier >= 2 ? 'Bạc' : 'Đồng'} của ${c.name}`, go: 'passport' };
+  if (c.t === 'lame') return { ...c, ok: E.owns(c.id), text: `Có đồ “${c.name}” ở Cửa hàng của Lame`, go: 'lame' };
+  if (c.t === 'fish') return { ...c, ok: fishList(S, tankId).some(f => f.sp === c.id), text: `${c.name} đang ở trong bể ${where()}`, go: 'fish' };
+  if (c.t === 'decor') return { ...c, ok: (S.tanks[tankId]?.decor || []).some(p => p.id === c.id), text: `Bể ${where()} đang đặt “${c.name}”`, go: 'decor' };
+  if (c.t === 'tier') return { ...c, id: 'sub:' + (GO_SUB[c.g] || GO_SUB.any), ok: (E.hi?.(c.g) || 0) >= c.n, text: `Có ${c.n} ${c.name} bậc Hiếm trở lên`, go: 'lame' };
+  if (c.t === 'prof') return { ...c, id: 'sub:' + GO_SUB.fr, ok: !!E.prof?.(), text: 'Có 1 khung hoặc nền hồ sơ', go: 'lame' };
+  if (c.t === 'lv') return { ...c, ok: (S.tanks[tankId]?.lv || 0) >= c.v, text: `Bể ${where()} đạt cấp ${c.v}`, go: null };
+  return { ...c, ok: false, text: '?', go: null };
+}
+export const missing = (S, E, list, tankId) => (list || []).map(c => checkCond(S, E, c, tankId)).filter(c => !c.ok);
+const need = miss => 'Còn thiếu: ' + miss.map(c => c.text).join('; ');
+// mẫu nền / đáy / khung bể: cần % đồ thường của ngăn cửa hàng tương ứng
+export function lookNeed(E, kind, i) {
+  const [own, total] = E.com?.(LOOK_SUB[kind]) || [0, 0], want = Math.ceil(total * LOOK_PCT[i] / 100);
+  return { own, want, sub: LOOK_SUB[kind], ok: own >= want };
+}
+// món Huyền thoại đang đặt trong một bể (nếu có)
+export const legOf = (S, tid) => S.tanks[tid]?.decor.find(p => DECOR_ID[p.id]?.leg)?.id || '';
 export function conditions(S, E, sp, tankId) {
   const s = BY_ID[sp];
   const list = [{ t: 'coin', ok: E.coins() >= s.price, text: `${s.price} xu`, go: null }];
-  for (const c of CONDS[sp] || []) {
-    if (c.t === 'card') list.push({ ...c, ok: E.owns(c.id), text: `Có thẻ Passport “${c.name}”`, go: 'passport' });
-    else if (c.t === 'stamp') list.push({ ...c, ok: E.stamp(c.cc) >= c.tier, text: `Dấu hạng ${c.tier >= 2 ? 'Bạc' : 'Đồng'} của ${c.name}`, go: 'passport' });
-    else if (c.t === 'lame') list.push({ ...c, ok: E.owns(c.id), text: `Có đồ “${c.name}” ở Cửa hàng của Lame`, go: 'lame' });
-    else if (c.t === 'fish') list.push({ ...c, ok: fishList(S, tankId).some(f => f.sp === c.id), text: `${c.name} đang ở trong bể ${C.TANK[tankId].name}`, go: 'fish' });
-    else if (c.t === 'decor') list.push({ ...c, ok: (S.tanks[tankId]?.decor || []).some(p => p.id === c.id), text: `Bể ${C.TANK[tankId].name} đang đặt “${c.name}”`, go: 'decor' });
-  }
+  for (const c of CONDS[sp] || []) list.push(checkCond(S, E, c, tankId));
   return list;
 }
 export function tankRoom(S, tankId, sp) {
@@ -287,7 +304,7 @@ export function feed(S, E, tankId, foodId, opt = {}) {
     const f = S.fish[id], first = f.fedDay !== E.day;
     f.sta = Math.min(100, f.sta + Math.round(food.sta * (hasBuff(f, 'tireless') ? .5 : 1)));
     if (foodId === 'worm') f.boost = E.day;
-    if (first) { f.fedDay = E.day; f.days++; f.hl = 0; if (gainXp(S, E, id, 10)) ups.push(id); if (addHeart(S, E, id)) hearts.push(id); bump(S, E, 'feedFish', 1, tankId); }
+    if (first) { const before = f.days, goal = C.DAYS_NEED[BY_ID[f.sp].rank]; f.fedDay = E.day; f.days++; if (legOf(S, tankId) === 'oceanhourglass' && (f.half = (f.half || 0) + 1) % 2 === 0) f.days++; if (before < goal && f.days >= goal) f.ripe = E.day; f.hl = 0; if (gainXp(S, E, id, 10)) ups.push(id); if (addHeart(S, E, id)) hearts.push(id); bump(S, E, 'feedFish', 1, tankId); }
   }
   bump(S, E, 'feedTank_any', 1, tankId);
   if (t.fedOnce !== E.day) { t.fedOnce = E.day; bump(S, E, 'feedTank', 1, tankId); }
@@ -354,6 +371,7 @@ function dayGoods(S, E) { // đồ rơi mỗi ngày trong từng bể
     const list = fishList(S, tid);
     const coin = fxValue(S, tid, 'coin');
     if (coin && !S.income[E.day + ':' + tid]) { S.income[E.day + ':' + tid] = coin; note(S, E, `🪙 Bể ${C.TANK[tid].name} rơi ${coin} xu.`); }
+    if (legOf(S, tid) === 'godclam') { const n = 50 + Math.floor(E.rand() * 101); S.shell += n; note(S, E, `🦪 Trai thần ở bể ${C.TANK[tid].name} nhả ${n} vỏ sò.`); }
     if (!list.length) continue;
     const jobs = jobsIn(S, tid), drop = (k, n, id) => { if (t.drops.length < 8) t.drops.push({ k, n, id, x: .1 + E.rand() * .8 }); };
     if (tid === 'deep') { drop('shell', 8 + Math.floor(E.rand() * 13)); if (E.rand() < .1) drop('gene', 1); }
@@ -367,7 +385,7 @@ function dayGoods(S, E) { // đồ rơi mỗi ngày trong từng bể
       if (f.nature === 'curious' && E.rand() < .08) drop('shell', 4);
     }
     if (E.rand() < .03) drop('gene', 1);
-    if (E.rand() < .02) { const free = DECOR.filter(d => d.pretty && !S.decor[d.id]); if (free.length) drop('decor', 1, pick(E, free).id); }
+    if (E.rand() < .02) { const free = DECOR.filter(d => d.shell && !S.decor[d.id]); if (free.length) drop('decor', 1, pick(E, free).id); }
     if (E.rand() < .04 && !S.eggs.some(e => e.tank === tid)) {
       const sp = pick(E, SPECIES.filter(x => (x.rank === 'C' || (x.rank === 'U' && E.rand() < .15)) && x.env.includes(C.TANK[tid].env)));
       if (sp) { S.eggs.push({ id: newId(E), tank: tid, sp: sp.id, due: addDay(E.day, 2), kids: [rollKid(E, sp.id)], strange: true }); note(S, E, `🥚 Một quả trứng lạ xuất hiện ở bể ${C.TANK[tid].name}.`); }
@@ -391,7 +409,7 @@ export function dig(S, E, id) { // trò Tìm kho báu: mỗi con mỗi ngày 1 l
   f.dug = E.day;
   const r = E.rand();
   if (r < .1) { S.genes++; return { k: 'gene' }; }
-  if (r < .15) { const free = DECOR.filter(d => d.pretty && !S.decor[d.id]); if (free.length) { const d = pick(E, free); S.decor[d.id] = { tank: '' }; return { k: 'decor', name: d.name }; } }
+  if (r < .15) { const free = DECOR.filter(d => d.shell && !S.decor[d.id]); if (free.length) { const d = pick(E, free); S.decor[d.id] = { tank: '' }; return { k: 'decor', name: d.name }; } }
   const n = 15 + Math.floor(E.rand() * 40); S.shell += n;
   return { k: 'shell', n };
 }
@@ -546,6 +564,7 @@ export function orderPay(S, o, id) {
     if (hasBuff(f, 'lucky')) k += .15;
     if (hasTrick(f, 'jump')) k += .2;
     if (f.tricks.length) k += .05 * f.tricks.length;
+    if (inTank(f) && legOf(S, f.tank) === 'dragonpalace') k *= 1.5;
   }
   return Math.round(o.pay * k);
 }
@@ -638,6 +657,8 @@ export function train(S, E, id, score) { // score 0..3
 export function buyTank(S, E, tid) {
   const t = C.TANK[tid];
   if (!t || S.tanks[tid]) return 'Đã có bể này';
+  const miss = missing(S, E, TANK_CONDS[tid], S.cur);
+  if (miss.length) return need(miss);
   if (!spend(S, E, t.price, 'tank')) return 'Chưa đủ xu';
   S.tanks[tid] = newTank(E.day);
   note(S, E, `🫙 Mở bể ${t.name}.`);
@@ -651,16 +672,18 @@ export function upgradeTank(S, tid) {
   t.cap++;
   return '';
 }
-export function setLook(S, tid, kind, i) { // kind: bg | sub | frame
+export function setLook(S, tid, kind, i, E) { // kind: bg | sub | frame
   const t = S.tanks[tid], price = { bg: C.BG_PRICE, sub: C.SUB_PRICE, frame: C.FRAME_PRICE }[kind][i], own = t[kind + 's'];
-  if (!own.includes(i)) { if (!payShell(S, price)) return `Cần ${price} vỏ sò`; own.push(i); }
+  if (!own.includes(i)) { if (E) { const n = lookNeed(E, kind, i); if (!n.ok) return `Cần ${n.want} món thường ngăn ${n.sub} (đang có ${n.own})`; } if (!payShell(S, price)) return `Cần ${price} vỏ sò`; own.push(i); }
   t[kind] = i;
   return '';
 }
 export function buyDecor(S, E, did) {
   const d = DECOR_ID[did];
   if (!d || S.decor[did]) return 'Đã có món này';
-  if (d.pretty) { if (!payShell(S, d.price)) return `Cần ${d.price} vỏ sò`; }
+  const miss = missing(S, E, d.conds, S.cur);
+  if (miss.length) return need(miss);
+  if (d.shell) { if (!payShell(S, d.price)) return `Cần ${d.price} vỏ sò`; }
   else if (!spend(S, E, d.price, did)) return 'Chưa đủ xu';
   S.decor[did] = { tank: '' };
   return '';
@@ -671,6 +694,7 @@ export function placeDecor(S, E, did, tid, x) {
   const moved = S.decor[did].tank && S.decor[did].tank !== tid;
   const already = t.decor.find(p => p.id === did);
   if (already) { already.x = x ?? already.x; bump(S, E, 'decoMove', 1, tid); return ''; }
+  if (d.leg && legOf(S, tid)) return 'Mỗi bể chỉ đặt 1 món Huyền thoại';
   if (d.fx && effectCount(S, tid) >= C.decorSlots(t.lv)) return `Bể cấp ${t.lv} chỉ có ${C.decorSlots(t.lv)} ô tác dụng`;
   if (d.pretty && t.decor.filter(p => DECOR_ID[p.id].pretty).length >= PRETTY_MAX) return `Mỗi bể bày tối đa ${PRETTY_MAX} món để đẹp`;
   if (moved) removeDecor(S, did);
@@ -684,9 +708,10 @@ export function removeDecor(S, did) {
   if (S.decor[did]) S.decor[did].tank = '';
 }
 export function buyAid(S, id) { if (!payShell(S, C.AID[id].price)) return 'Chưa đủ vỏ sò'; S.aids[id] = (S.aids[id] || 0) + 1; return ''; }
-export function buyTrail(S, id) {
+export function buyTrail(S, id, E) {
   const t = C.TRAIL[id];
   if (S.trails[id]) return 'Đã có';
+  if (E) { const miss = missing(S, E, TRAIL_CONDS[id], S.cur); if (miss.length) return need(miss); }
   if (id === 'galaxy' && !Object.values(S.fish).some(f => BY_ID[f.sp].rank === 'L' && f.guest)) return 'Cần đã thu nạp một cá Huyền thoại';
   if (!payShell(S, t.price)) return `Cần ${t.price} vỏ sò`;
   S.trails[id] = true;
@@ -707,11 +732,13 @@ export function setTrail(S, fishId, trail) {
 
 // ---------- cá ghé thăm ----------
 export function visitChance(S, tid) {
-  return { epic: (fxValue(S, tid, 'epic') || 4) / 100, legend: (fxValue(S, tid, 'legend') || .8) / 100 };
+  const bone = legOf(S, tid) === 'whalebones';
+  return { epic: Math.max(fxValue(S, tid, 'epic') || 4, bone ? 8 : 0) / 100, legend: Math.max(fxValue(S, tid, 'legend') || .8, bone ? 1.5 : 0) / 100 };
 }
 
 // ---------- sở thích của khách: bể, món trang trí, giờ (chỉ quyết con nào đến) ----------
-const GUEST_SPECIES = SPECIES.filter(s => s.rank === 'E' || s.rank === 'L'), FX_KEYS = Object.keys(FX);
+// loài thêm sau xếp cuối, để sở thích của khách cũ không đổi
+const GUEST_SPECIES = SPECIES.filter(s => s.rank === 'E' || s.rank === 'L').sort((a, b) => !!a.added - !!b.added), FX_KEYS = Object.keys(FX);
 export const favFx = sp => FX_KEYS[(GUEST_SPECIES.findIndex(s => s.id === sp) * 5) % FX_KEYS.length];
 export function guestLikes(sp) {
   const s = BY_ID[sp], tanks = C.TANKS.filter(t => s.env.includes(t.env)).map(t => t.name);

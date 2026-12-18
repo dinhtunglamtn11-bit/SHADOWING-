@@ -1,7 +1,7 @@
 // AQUA: cảnh bể vẽ trên canvas (nền, đáy, khung, trang trí, rêu, ngày đêm, cá, hiệu ứng) và mọi trò nghịch bằng tay.
 // Cảnh chỉ vẽ và báo việc người chơi vừa làm qua host.on(...); luật chơi nằm ở rules.js.
 import { BY_ID } from './species.js';
-import { DECOR_ID, SIZE, decorArt } from './decor.js';
+import { DECOR_ID, SZ, decorArt } from './decor.js';
 import * as C from './catalog.js';
 import { fishSprite, spriteReady, SCALE, DW, DH } from './art.js';
 import { makeAgent, swim, setBehaviour, emote , crawls, playful, lowest } from './swim.js';
@@ -105,15 +105,16 @@ export function createTank(canvas, host) {
   }
   function layoutDecor() {
     if (!S) return;
+    const old = new Map(w.decor.map(o => [o.id, o]));
     w.decor = (S.tanks[tid]?.decor || []).map(p => {
-      const d = DECOR_ID[p.id], size = SIZE[d.size].px * (d.pretty ? .9 : .86);
-      return { id: p.id, d, p, x: clamp(p.x * w.W, size / 2, w.W - size / 2), y: w.bottom - size / 2 + 8, w: size, h: size, anim: 0 };
+      const d = DECOR_ID[p.id], size = Math.min(SZ[d.sz] * .9, w.H * .62);
+      return { id: p.id, d, p, x: clamp(p.x * w.W, size / 2, w.W - size / 2), y: w.bottom - size / 2 + 8, w: size, h: size, anim: old.get(p.id)?.anim || 0, show: old.get(p.id)?.show };
     }).sort((a, b) => b.h - a.h);
   }
   function setTank(state, id) {
     const change = id !== tid;
     S = state; tid = id;
-    if (change) { w.fish = []; view.follow = null; view.tool = ''; view.arrange = false; toys.length = 0; for (const k of Object.keys(fx)) fx[k].length = 0; bg = null; moss = null; }
+    if (change) { w.fish = []; w.rewind = 0; view.follow = null; view.tool = ''; view.arrange = false; toys.length = 0; for (const k of Object.keys(fx)) fx[k].length = 0; bg = null; moss = null; }
     if (!canvas.width) resize();
     season = seasonOf(host.env().day);
     syncFish(); layoutDecor(); buildMoss();
@@ -271,8 +272,58 @@ export function createTank(canvas, host) {
     c.save(); c.translate(o.x + dx, o.y + o.h / 2 + dy); c.rotate(rot); c.scale(sx, sy); c.drawImage(img, -o.w / 2, -o.h, o.w, o.h); c.restore();
     if (view.sel === o.id) { c.strokeStyle = '#ffd84d'; c.lineWidth = 2; c.setLineDash([5, 4]); c.strokeRect(o.x - o.w / 2, o.y - o.h / 2, o.w, o.h); c.setLineDash([]); }
   }
+  // ---------- màn diễn của 6 món Huyền thoại (chạm vào món) ----------
+  const SHOW = 5; // giây
+  const swimmers = () => w.fish.filter(f => playful(f.sp) && !crawls(f.sp));
+  function startShow(o) {
+    if (o.show != null && w.t - o.show < SHOW) return;
+    o.show = w.t;
+    if (o.id === 'oceanhourglass') w.rewind = w.t + SHOW; // cá bơi lùi
+    if (o.id === 'oldlighthouse') { const list = swimmers(); list.forEach((a, i) => { a.cmd = null; T.go(a, w.W * (.12 + .76 * (i + .5) / list.length), w.H * .42, { speed: 2.4, linger: 2.5, face: 1 }); }); }
+    if (o.id === 'dragonpalace') for (const a of swimmers().slice(0, 4)) T.go(a, o.x + R(-o.w, o.w), o.y - o.h * .7, { speed: 1.8, linger: 2 });
+    if (o.id === 'whalebones') { sfx('d_stone'); for (const a of swimmers()) emote(a, '!', 1.5); }
+  }
+  function px4(x, y, wd, ht, col) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), wd, ht); }
+  function drawShows() {
+    for (const o of w.decor) {
+      if (o.show == null) continue;
+      const k = (w.t - o.show) / SHOW;
+      if (k >= 1) { o.show = null; continue; }
+      const ease = Math.min(1, k * 4, (1 - k) * 4), top = o.y - o.h / 2;
+      c.save();
+      if (o.id === 'dragonpalace') { // cổng mở, lính tôm ra chào
+        const gw = o.w * .26 * ease;
+        px4(o.x - gw / 2, o.y + o.h * .12, gw, o.h * .3, 'rgba(255,224,130,.85)');
+        for (let i = 0; i < 4; i++) {
+          const side = i % 2 ? 1 : -1, x = o.x + side * (o.w * .2 + (i < 2 ? .28 : .5) * o.w * ease), y = o.y + o.h * .32 + Math.abs(Math.sin(w.t * 6 + i)) * -4;
+          c.globalAlpha = ease; px4(x - 5, y - 4, 10, 8, '#e0503a'); px4(x - 3, y - 10, 6, 6, '#f07858'); px4(x - 2, y - 9, 2, 2, '#1c1024'); px4(x - 4, y + 4, 2, 4, '#a03020'); px4(x + 2, y + 4, 2, 4, '#a03020'); px4(x + side * 8, y - 16, 2, 22, '#d8c890'); px4(x + side * 8 - 2, y - 20, 6, 4, '#ffe070');
+        }
+        c.font = 'bold 13px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffe9a0'; c.fillText('Cung nghênh!', o.x, top - 8);
+      } else if (o.id === 'lifecoral') { // nở hoa, sáng cả bể
+        c.fillStyle = `rgba(255,170,210,${.16 * ease})`; c.fillRect(0, 0, w.W, w.H);
+        for (let i = 0; i < 26; i++) { const p = (k * 1.6 + i / 26) % 1, a = i * 2.4; c.globalAlpha = ease * (1 - p * .7); const x = o.x + Math.cos(a) * p * o.w * 1.5, y = top + Math.sin(a) * p * o.h * .7 - p * 30; px4(x - 3, y - 1, 6, 2, '#ffb0d0'); px4(x - 1, y - 3, 2, 6, '#ffb0d0'); px4(x - 1, y - 1, 2, 2, '#fff0a0'); }
+      } else if (o.id === 'oceanhourglass') { // cát chảy ngược
+        for (let i = 0; i < 30; i++) { const p = (w.t * .7 + i / 30) % 1; c.globalAlpha = ease; px4(o.x + Math.sin(i * 7) * (1 - p) * o.w * .14 - 1, o.y + o.h * .3 - p * o.h * .6, 3, 3, '#ffe28a'); }
+        c.globalAlpha = ease; c.font = 'bold 13px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#c8f4ff'; c.fillText('⟲', o.x, top - 8);
+      } else if (o.id === 'godclam') { // ngọc nổi lên
+        const y = o.y - o.h * .1 - Math.min(1, k * 1.5) * w.H * .42, r = 7 + Math.sin(w.t * 5);
+        const gr = c.createRadialGradient(o.x, y, 1, o.x, y, r * 5); gr.addColorStop(0, `rgba(255,250,220,${.7 * ease})`); gr.addColorStop(1, 'rgba(255,250,220,0)'); c.fillStyle = gr; c.fillRect(o.x - r * 5, y - r * 5, r * 10, r * 10);
+        c.globalAlpha = ease; c.fillStyle = '#fff8ec'; c.beginPath(); c.arc(o.x, y, r, 0, TAU); c.fill(); px4(o.x - 3, y - 4, 3, 3, '#ffffff');
+      } else if (o.id === 'oldlighthouse') { // đèn quét
+        const ang = -Math.PI / 2 + Math.sin(k * Math.PI * 4) * 1.35, len = w.W, y = o.y - o.h * .28;
+        c.fillStyle = `rgba(255,240,160,${.22 * ease})`; c.beginPath(); c.moveTo(o.x, y); c.lineTo(o.x + Math.cos(ang - .16) * len, y + Math.sin(ang - .16) * len); c.lineTo(o.x + Math.cos(ang + .16) * len, y + Math.sin(ang + .16) * len); c.closePath(); c.fill();
+      } else if (o.id === 'whalebones') { // bóng ma cá voi bơi ngang
+        const img = fishSprite('voixanh', { color: 0, phase: Math.floor(w.t * 4), blink: false, open: k > .4 && k < .6, puff: 0, stage: 2 });
+        const ww = w.W * .62, hh = ww * img.height / img.width;
+        c.globalAlpha = .42 * ease; c.imageSmoothingEnabled = false; c.drawImage(img, -ww + k * (w.W + ww), w.H * .22 + Math.sin(k * 8) * 10, ww, hh);
+      }
+      c.restore();
+    }
+  }
   function playDecor(o) {
-    o.anim = 1; decorSound(o.d); host.on('decoPlay', o.id);
+    o.anim = 1; decorSound(o.d);
+    if (o.d.leg) startShow(o);
+    host.on('decoPlay', o.id); // sau cùng: báo việc có thể làm bể vẽ lại
     bubble(o.x, o.y - o.h * .4, 3);
     for (const a of w.fish.filter(f => playful(f.sp) && !f.cmd && Math.hypot(f.x - o.x, f.y - o.y) < 190).slice(0, 3)) {
       if (a.nature === 'shy') { T.flee(a, o.x, o.y, .7); emote(a, '!'); }
@@ -299,7 +350,7 @@ export function createTank(canvas, host) {
     if (rank === 'L' || rank === 'E') { const r = a.hw * (rank === 'L' ? 1.2 : .95), gr = c.createRadialGradient(0, 0, 2, 0, 0, r); gr.addColorStop(0, rank === 'L' ? 'rgba(255,230,150,.3)' : 'rgba(150,230,255,.18)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(-r, -r, r * 2, r * 2); }
     c.rotate(tilt + (a.spin || 0) * a.face);
     const turn = Math.abs(a.turn) < .18 ? (a.turn < 0 ? -.18 : .18) : a.turn;
-    c.scale(turn, a.flipY ? -1 : 1);
+    c.scale(w.rewind > w.t ? -turn : turn, a.flipY ? -1 : 1);
     if (a.stone) c.filter = 'grayscale(1) brightness(.7)';
     c.drawImage(img, -W / 2, -H / 2, W, H);
     c.filter = 'none';
@@ -413,6 +464,7 @@ export function createTank(canvas, host) {
     for (const p of fx.trail) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; drawParticle(p); }
     for (const o of toys) if (o.k === 'ring') drawRing(o, false);
     for (const a of w.fish) if (!a.behind) drawFish(a);
+    drawShows();
     drawDrops(); drawToys(dt); toyTick();
     drawFx(dt);
     drawDark(night, dt);

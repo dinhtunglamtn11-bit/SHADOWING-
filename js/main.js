@@ -1,6 +1,7 @@
 import { vnDate, $, $$, bus, LANGS, getLang, setLang, toast, loadSimplifier } from './util.js';
 import './logo.js'; // logo AVION ở thanh đầu trang
 import './aqua/dot.js'; // chấm đỏ trên nút AQUA khi cá chưa được ăn
+import * as homeClock from './home/clock.js'; // HOME: cây chỉ lớn khi app đang được dùng
 import * as store from './store.js';
 import { loadPrefs, prefs, savePrefs, volOf } from './prefs.js';
 import * as player from './player.js';
@@ -85,6 +86,10 @@ $('#btnPort').onclick = () => import('./port/port.js').then(m => m.open()).catch
 // AQUA (nút bể cá): cũng là game phủ toàn màn hình, chỉ nạp khi bấm vào
 $('#btnAqua').onclick = () => import('./aqua/aqua.js').then(m => m.open()).catch(e => { console.error('Không nạp được AQUA', e); toast('Không mở được AQUA: kiểm tra mạng rồi thử lại', 5000); });
 
+// HOME (nút ngôi nhà): nhà của Lame, chỉ nạp khi bấm vào; đồng hồ đo giờ dùng app thì chạy từ đầu
+homeClock.start();
+$('#btnHome').onclick = () => import('./home/home.js').then(m => m.open()).catch(e => { console.error('Không nạp được HOME', e); toast('Không mở được HOME: kiểm tra mạng rồi thử lại', 5000); });
+
 // ---------- nút Back chung (cả nút Back của Android / trình duyệt) ----------
 // Mỗi lần bấm Back lùi MỘT bước, theo thứ tự: hộp thoại đang mở → khung tra từ → khung video bên cạnh →
 // nút “←” của trang con đang hiện (ví dụ bài đọc về danh sách) → trang đã xem trước đó.
@@ -162,11 +167,12 @@ function undoStep() { // lùi một bước tab trong mục đang mở; bỏ qua
 }
 const hasStep = () => !!steps[curView()]?.length;
 bus.on('steps-reset', v => { delete steps[v]; }); // mục tự đóng một dải tab: bỏ các bước lùi đã nhớ của nó
-const canBack = () => !!(topDialog() || $('#aqua') || focusmode.on() || lookupOpen() || sideOpen() || pageBack() || hasStep() || trail.length);
+const canBack = () => !!(topDialog() || $('#aqua') || $('#home') || focusmode.on() || lookupOpen() || sideOpen() || pageBack() || hasStep() || trail.length);
 function goBack() {
   const d = topDialog();
   if (d) { d.close(); return true; }
   if ($('#aqua')) { dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return true; } // AQUA: đóng hộp → bảng → rời game
+  if ($('#home')) { dispatchEvent(new Event('home-back')); return true; } // HOME: đóng trò → bảng → rời nhà
   if (focusmode.on()) { focusmode.exit(); return true; }
   if (lookupOpen()) { $('#lkClose').click(); return true; }
   if (sideOpen()) { $('#sClose').click(); return true; }
@@ -297,7 +303,7 @@ lazyMod('TEALAB', './tealab.js', 'tealab'); // game: chỉ nạp khi bấm vào 
 $('#btnTeaLab').onclick = () => show('tealab');
 const idle = f => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 6000 }) : setTimeout(f, 3000));
 // bốn mục chỉ mở khi bấm (AQUA, Cảng, JETLAG, TEALAB): tải sẵn mã, mỗi lần rảnh một mục, chưa chạy gì; bấm vào là mở ngay
-const WARM = ['./aqua/aqua.js', './jetlag.js', './port/port.js', './tealab.js'];
+const WARM = ['./aqua/aqua.js', './jetlag.js', './port/port.js', './tealab.js', './home/home.js'];
 const warm = i => { if (i < WARM.length) import(WARM[i]).catch(() => {}).then(() => idle(() => warm(i + 1))); };
 idle(() => { loadAllLater(); idle(() => { loadWorld(); idle(() => { loadScm(); idle(() => warm(0)); }); }); });
 show('library');

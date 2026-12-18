@@ -475,6 +475,11 @@ body { height: calc(100dvh / var(--zf, 1)); }
 @media (max-width: 440px) {
   #btnTheme { display: none; } /* màn hẹp: đổi ngày/đêm trong Cài đặt */
 }
+/* điện thoại nhỏ: hàng nút trên cùng phải vừa màn, nếu không cả trang (và HOME) bị tràn ngang */
+@media (max-width: 400px) {
+  #top { gap: 2px; padding-left: 4px; padding-right: 4px; }
+  #top .btn { padding-left: 3px; padding-right: 3px; min-width: 0; }
+}
 @media (max-width: 800px) {
   #top { padding-bottom: 8px; }
   .logo { font-size: 24px; }

@@ -160,20 +160,70 @@ galaxyjelly|Sứa ngân hà|galaxy|#5a3ae8,#c090ff,#ff7ad9|spark|1|d o
 seaserpent|Rắn biển khổng lồ|serpent|#3a6ac0,#a8e0f0,#ff8a3a|scale|2|o d P`,
 };
 
+// ----- 45 loài thêm sau (bản chốt 18/12). Cột thứ 8 là giá xu ghi cứng, để giá 150 loài cũ không đổi. -----
+const NEW = {
+  C: `thanhngoc|Cá thanh ngọc|needlet|#4ad8b8,#e0fff4,#2a9a8a|neon|7|f S t|150
+culi|Cá chạch culi|eel|#e8a040,#ffd890,#3a2a20|vbars|3|f B N|160
+saclua|Cá sặc lửa|gourami|#ff5a2a,#ffc060,#d81e3a|wave|5|f|160
+hoadiem|Cá hỏa diệm đăng|tetra|#ff8a1a,#ffe0a0,#e8402a|neon|0|f S t|170
+nganha|Cá trâm ngân hà|needlet|#2a3a6a,#6a7ac0,#ff8a3a|spark|4|f S t|180
+matxanh|Cá mắt xanh|rainbow|#d8e8a0,#fffbd0,#2ac8ff|rim|0|f S t|180
+noctiny|Cá nóc tí hon|puffer|#8ac048,#f4ffd0,#4a6a20|spots|4|f t|190
+tepxanh|Tép xanh mơ|shrimp|#4a9aff,#a8d8ff,#2a5ac8|none|7|f B S t|200
+ocsung|Ốc sừng|snail|#3a2a18,#f0c83a,#2a1a10|vbars|1|f m B t|200
+tybabuom|Cá tỳ bà bướm|pleco|#8a7a50,#e8d8a0,#5a4a28|spots|6|f B|210
+kimngot|Cá kìm nước ngọt|needlef|#b8a878,#f8f0d0,#e8602c|none|4|f m S|220
+hongngoc|Cá hồng ngọc|tetra|#e8102a,#ff8a9a,#8a0a1a|spark|7|f S t|230
+chuotlun|Cá chuột lùn|cory|#d8c8b0,#fff8e8,#4a3a30|hstripe|3|f B S t|230
+rodong|Cá rô đồng|cichlid|#6a7a40,#d0d890,#4a5a20|tailspot|2|f|240
+loccon|Cá lóc con|bichir|#4a4a38,#c8c8a0,#2a2a20|vbars|2|f B P|250`,
+  U: `nevang|Cá nẻ vàng|surgeon|#ffd21f,#fff27a,#f0a800|none|3|r|350
+ngualun|Cá ngựa lùn|seahorse|#ff9ab8,#ffd8e4,#d84a78|spots|7|r t|360
+thientl|Cá thiên thần lửa|angel|#e8301a,#ff8a2a,#2a4ae8|vbars|5|r|380
+mandarin|Cá mandarin|goby|#1a7ae8,#ff8a2a,#2ac88a|wave|3|r B|400
+tepdon|Tôm dọn vệ sinh|shrimp|#f4f4f0,#ffffff,#e8202a|hstripe|0|r B|410
+bongco|Cá bống cờ|goby|#f8f0d8,#ffffff,#e8403a|tailspot|4|r B t|420
+momong|Cá mõm ống|needlef|#c89858,#f8e8c0,#8a5a30|spots|6|r|440
+canhim|Cá nhím|puffer|#d8b878,#fff8e0,#6a4a2a|spots|4|r|450
+luoibua|Cá lưỡi búa|angel|#c8d8e8,#f8fcff,#7a90b0|none|4|d|460
+octien|Ốc tiền|snail|#e8c060,#fff4c8,#8a5a20|spots|1|r B t|470
+saoxanh|Sao biển xanh|star|#2a6ae8,#6aa0ff,#1a3a9a|spots|0|r B|480
+suanguoc|Sứa ngược|jelly|#8ac8a0,#e0ffe8,#4a8a6a|spots|1|m o|500`,
+  R: `duoio|Cá đuối ó|ray|#4a3a2a,#f0e8d8,#2a1a10|spots|5|o r B|1000
+mapthamr|Cá mập thảm|shark|#a87a40,#e8d0a0,#5a3a18|patch|1|r B P|1030
+rangnanh|Cá răng nanh|angler|#2a1a20,#5a3a48,#f0f0e0|none|2|d P N|1070
+riusau|Cá rìu biển sâu|angel|#7a90a8,#d0e8f8,#4af0ff|spark|4|d N t|1100
+caco|Cá cờ|tuna|#1a3a9a,#c8e0ff,#2a1a6a|vbars|5|o P|1140
+suabom|Sứa bờm sư tử|jelly|#e8702a,#ffc878,#b8301a|wave|6|i o|1180
+movit|Cá mỏ vịt|gar|#6a7080,#d8dce8,#4a5060|none|4|f P|1220
+mucvoi|Mực vòi dài|squid|#d86a7a,#ffc0c8,#8a2a4a|spots|3|d o|1260
+daugu|Cá đầu gù|grouper|#4a9a6a,#b8e8c0,#2a6a4a|scale|6|r|1300`,
+  E: `voixanh|Cá voi xanh con|humpback|#2a6aa8,#a8d8f0,#1a4a7a|spots|3|o
+phoinang|Cá nhám phơi nắng|megamouth|#6a5a48,#b8a890,#4a3a28|none|1|o i
+greenland|Cá mập Greenland|shark|#5a5a60,#a8a8a8,#38383e|spots|1|i d
+voibien|Voi biển|seal|#8a7060,#c8b0a0,#5a4030|none|6|i o
+nuoc|Cá nược|beluga|#8a98a8,#d8e0e8,#6a7888|none|3|m o
+catam|Cá tầm khổng lồ|gar|#5a6a58,#d8d8c0,#3a4a38|scale|6|f
+heohn|Cá heo sông hồng ngọc|dolphin|#e8486a,#ffc0cc,#a81a3a|none|7|f m`,
+  L: `kinhtrang|Cá kình ánh trăng|orca|#3a3a8a,#e8f0ff,#c8d8ff|orcap|0|o i
+phuongngu|Phượng ngư|koidragon|#ff3a1a,#ffd04a,#ff9a1a|scale|7|f o`,
+};
+
 export const RANKS = ['C', 'U', 'R', 'E', 'L'];
 export const RANK_NAME = { C: 'Thường', U: 'Lạ', R: 'Hiếm', E: 'Sử thi', L: 'Huyền thoại' };
 export const RANK_COLOR = { C: '#9ab0c8', U: '#5fd08a', R: '#4aa8ff', E: '#c07aff', L: '#ffc23a' };
 
 function parse(rank, text) {
   return text.trim().split('\n').map(line => {
-    const [id, name, shape, cols, pat, face, flags = ''] = line.split('|');
+    const [id, name, shape, cols, pat, face, flags = '', fixed] = line.split('|');
     const f = flags.split(' ').filter(Boolean);
     return { id, name, rank, shape, colors: cols.split(','), pat, face: +face, env: f.filter(x => 'fmrdio'.includes(x) && x.length === 1),
-      pred: f.includes('P'), school: f.includes('S'), bottom: f.includes('B'), night: f.includes('N'), tiny: f.includes('t'), bigEye: f.includes('eye') };
+      pred: f.includes('P'), school: f.includes('S'), bottom: f.includes('B'), night: f.includes('N'), tiny: f.includes('t'), bigEye: f.includes('eye'), ...(fixed ? { price: +fixed } : {}) };
   });
 }
 
-export const SPECIES = RANKS.flatMap(r => parse(r, RAW[r]));
+const ADDED = RANKS.flatMap(r => parse(r, NEW[r]).map(s => ({ ...s, added: true })));
+export const SPECIES = RANKS.flatMap(r => [...parse(r, RAW[r]), ...ADDED.filter(s => s.rank === r)]);
 export const BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));
 
 // Thứ bậc mạnh yếu trong hạng Lạ và Hiếm: quyết trần chỉ số, giá và số điều kiện mua
@@ -185,14 +235,14 @@ export const TIERS = { // trần chỉ số, số điều kiện (kể cả xu)
   r1: { name: 'Hiếm thường', cap: 84, conds: 4 }, r2: { name: 'Hiếm tốt', cap: 87, conds: 5 }, r3: { name: 'Hiếm đầu bảng', cap: 90, conds: 6 },
   e: { name: 'Sử thi', cap: 105, conds: 0 }, l: { name: 'Huyền thoại', cap: 120, conds: 0 },
 };
-export const tierOf = s => (s.rank === 'C' ? 'c' : s.rank === 'U' ? (BEST_U.includes(s.id) ? 'u2' : 'u1') : s.rank === 'R' ? (TOP_R.includes(s.id) ? 'r3' : BEST_R.includes(s.id) ? 'r2' : 'r1') : s.rank === 'E' ? 'e' : 'l');
+export const tierOf = s => (s.rank === 'C' ? 'c' : s.rank === 'U' ? (BEST_U.includes(s.id) || s.added ? 'u2' : 'u1') : s.rank === 'R' ? (TOP_R.includes(s.id) ? 'r3' : BEST_R.includes(s.id) ? 'r2' : 'r1') : s.rank === 'E' ? 'e' : 'l');
 
 // Giá xu: trong khoảng của hạng, loài mạnh hơn thì đắt hơn
 const PRICE = { c: [80, 150], u1: [250, 340], u2: [350, 400], r1: [600, 750], r2: [780, 880], r3: [900, 1000] };
 for (const s of SPECIES) {
   s.tier = tierOf(s);
   const r = PRICE[s.tier];
-  if (r) { const same = SPECIES.filter(x => tierOf(x) === s.tier), i = same.indexOf(s); s.price = Math.round((r[0] + (r[1] - r[0]) * (same.length > 1 ? i / (same.length - 1) : 0)) / 10) * 10; }
+  if (r && !s.added) { const same = SPECIES.filter(x => tierOf(x) === s.tier && !x.added), i = same.indexOf(s); s.price = Math.round((r[0] + (r[1] - r[0]) * (same.length > 1 ? i / (same.length - 1) : 0)) / 10) * 10; }
 }
 
 // Thế mạnh 4 chỉ số (Tốc độ, Sức bền, Bứt phá, Khéo léo), tổng trọng số 4

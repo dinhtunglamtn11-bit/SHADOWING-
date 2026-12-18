@@ -72,3 +72,60 @@ export const CONDS = {
   boxjelly: [{"t":"card","id":"akita","name":"Chó Akita"},{"t":"stamp","cc":"vn","tier":2,"name":"Việt Nam"},{"t":"lame","id":"sh-ghostsheet","name":"Áo choàng ma trắng"},{"t":"fish","id":"ribboneel","name":"Chình ruy băng"},{"t":"decor","id":"redcoral","name":"San hô đỏ"}],
   moray: [{"t":"card","id":"okonomiyaki","name":"Okonomiyaki"},{"t":"stamp","cc":"cn","tier":2,"name":"Trung Quốc"},{"t":"lame","id":"sh-n-cape","name":"Áo choàng sau lưng"},{"t":"fish","id":"mantis","name":"Tôm bọ ngựa"},{"t":"decor","id":"quartz","name":"Thạch anh"}],
 };
+
+// ---------- đợt thêm 18/12 ----------
+const L = (id, name) => ({ t: 'lame', id, name }), Fh = (id, name) => ({ t: 'fish', id, name }), D = (id, name) => ({ t: 'decor', id, name });
+const H = (g, n, name) => ({ t: 'tier', g, n, name }); // có n món từ bậc Hiếm trở lên (g: ngăn, '' = bất kỳ)
+Object.assign(CONDS, {
+  thanhngoc: [L('sh-n-tiara2', 'Mấn đính ngọc')], culi: [L('sh-bandana', 'Khăn rằn')], saclua: [L('sh-n-flame', 'Tóc lửa')], hoadiem: [L('sh-n-maplamp', 'Đèn dầu thám hiểm')], nganha: [L('sh-fx-stars', 'Mưa sao')],
+  matxanh: [L('sh-sunnies', 'Kính râm tròn')], noctiny: [L('sh-duckie', 'Vịt cao su')], tepxanh: [L('sh-n-sprout', 'Mầm cây trên đầu')], ocsung: [L('sh-antlers', 'Sừng nai')], tybabuom: [L('sh-n-butterfly', 'Cánh bướm')],
+  kimngot: [L('sh-n-pencil', 'Bút chì khổng lồ')], hongngoc: [L('sh-n-fr-ruby', 'Khung hồng ngọc')], chuotlun: [L('sh-n-mouse', 'Chuột nhắt')], rodong: [L('sh-n-conical', 'Nón lá')], loccon: [L('sh-n-farmer', 'Áo bà ba')],
+  nevang: [L('sh-n-hawaii', 'Áo hoa nghỉ mát'), Fh('bluetang', 'Cá đuôi gai xanh')], ngualun: [L('sh-n-monocleg', 'Kính lúp soi chữ'), Fh('seahorse', 'Cá ngựa')], thientl: [L('sh-n-angel', 'Áo thiên thần'), D('redcoral', 'San hô đỏ')],
+  mandarin: [L('sh-n-qipao', 'Sườn xám ngọc'), Fh('damsel', 'Cá thia')], tepdon: [L('sh-lab', 'Áo choàng phòng thí nghiệm'), D('anemone', 'Hải quỳ')], bongco: [L('sh-flag', 'Cờ nhỏ'), Fh('goby', 'Cá bống')],
+  momong: [L('sh-n-flute', 'Sáo trúc'), D('spoonweed', 'Cỏ thìa')], canhim: [L('sh-viking', 'Mũ chiến binh Viking'), Fh('puffer', 'Cá nóc')], luoibua: [L('sh-toolbelt', 'Đai dụng cụ'), D('barrel', 'Thùng gỗ')],
+  octien: [L('sh-fx-coins', 'Mưa xu vàng'), D('bigshell', 'Vỏ sò lớn')], saoxanh: [L('sh-n-medal', 'Huy chương vàng'), Fh('starfish', 'Sao biển')], suanguoc: [L('sh-pajamas', 'Bộ đồ ngủ ngôi sao'), D('glowlamp', 'Đèn xanh')],
+  duoio: [H('say', 1, 'khung thoại'), Fh('stingray', 'Cá đuối'), D('arch', 'Vòm đá')], mapthamr: [L('sh-explorer', 'Đồ thám hiểm'), Fh('leopardshark', 'Cá mập mèo'), D('driftwood', 'Lũa gỗ')],
+  rangnanh: [L('sh-fangs', 'Răng nanh ma cà rồng'), H('av', 1, 'avatar'), Fh('lantern', 'Cá lồng đèn')], riusau: [L('sh-n-maplamp', 'Đèn dầu thám hiểm'), Fh('fireflysquid', 'Mực đom đóm'), D('uvlamp', 'Đèn tím')],
+  caco: [H('bg', 1, 'nền hồ sơ'), Fh('needle', 'Cá kìm'), D('helm', 'Bánh lái')], suabom: [L('sh-lion', 'Sư tử con'), Fh('firejelly', 'Sứa lửa'), D('amethyst', 'Pha lê tím')],
+  movit: [L('sh-duckslip', 'Dép vịt vàng'), H('fr', 1, 'khung hồ sơ'), Fh('arapaima', 'Cá hải tượng')], mucvoi: [H('idle', 1, 'hoạt ảnh Lame'), Fh('cuttle', 'Mực nang'), D('wreck', 'Tàu đắm')],
+  daugu: [L('sh-n-graduategold', 'Mũ tiến sĩ viền vàng'), Fh('grouper', 'Cá mú'), D('cave', 'Hang đá')],
+});
+
+// Trang trí: 40 món mới có điều kiện riêng
+export const DECOR_CONDS = {
+  hermitshell: [L('sh-snail', 'Ốc sên')], oldcoin: [L('sh-fx-coins', 'Mưa xu vàng')], drystar: [L('sh-sandals', 'Xăng đan')], rustkey: [L('sh-toolbelt', 'Đai dụng cụ')], bottlemsg: [L('sh-plane', 'Máy bay giấy')],
+  redshroom: [L('sh-mushroom', 'Mũ nấm')], teapotsunk: [L('sh-n-teapot', 'Ấm trà gốm')], paperlantern: [L('sh-lantern', 'Đèn lồng giấy')], oldboot: [L('sh-n-sneakerred', 'Giày thể thao đỏ')], rubberduck: [L('sh-duckie', 'Vịt cao su')],
+  watercactus: [L('sh-n-cactus', 'Chậu xương rồng')], wooddrum: [L('sh-n-drum', 'Trống cơm')], stonexylo: [L('sh-guitar', 'Đàn guitar')], oldshield: [L('sh-shield', 'Khiên hiệp sĩ')], sunkglass: [L('sh-n-hourglass', 'Đồng hồ cát')], mossglobe: [L('sh-globe', 'Quả địa cầu')],
+  minitorii: [L('sh-n-clogs', 'Guốc mộc Hà Lan')], watermill: [L('sh-n-conical', 'Nón lá')], fallenlog: [L('sh-cattail', 'Đuôi mèo')], brokencolumn: [L('sh-n-laurel', 'Vòng nguyệt quế')], sunkbike: [L('sh-n-skateboard', 'Ván trượt')], phonebooth: [L('sh-headphones', 'Tai nghe')],
+  musicbox: [L('sh-n-mic', 'Micro ca hát'), L('sh-n-fx-music', 'Mưa nốt nhạc'), Fh('betta', 'Cá chọi')], oldmirror: [L('sh-n-roundgold', 'Kính gọng vàng tròn'), L('sh-n-fr-silver', 'Khung bạc'), Fh('angel', 'Cá thần tiên')],
+  buddha: [L('sh-n-lotusfeet', 'Đài sen dưới chân'), L('sh-n-lotus', 'Hoa sen cài tóc'), Fh('carp', 'Cá chép')], glowreef: [L('sh-glowshoes', 'Giày phát sáng'), L('sh-fr-leaf', 'Khung lá xanh'), Fh('clown', 'Cá hề')],
+  crystalarch: [L('sh-n-crystal', 'Quả cầu pha lê'), L('sh-fr-ice', 'Khung băng'), Fh('diamond', 'Cá kim cương')], octopusden: [L('sh-n-octocap', 'Bạch tuộc đội đầu'), L('sh-octopus', 'Bạch tuộc tím'), Fh('babyocto', 'Bạch tuộc con')],
+  ferriswheel: [L('sh-propeller', 'Mũ chong chóng'), L('sh-yoyo', 'Yo-yo'), Fh('neon', 'Cá neon')], stonehead: [L('sh-n-sombrero', 'Mũ rộng vành Mexico'), L('sh-n-hero', 'Mặt nạ hiệp sĩ đêm'), Fh('oranda', 'Cá vàng đầu lân')],
+  submarine: [L('sh-snorkel', 'Kính lặn'), L('sh-robot', 'Rô-bốt nhỏ'), Fh('swordtail', 'Cá đuôi kiếm')], sunkballoon: [L('sh-balloon', 'Bóng bay đỏ'), L('sh-kite', 'Diều giấy'), Fh('guppy', 'Cá bảy màu')],
+  locomotive: [L('sh-n-fr-ticket', 'Khung vé tàu'), L('sh-n-sporty', 'Áo đấu số 10'), Fh('catfish', 'Cá trê con')], dinobones: [L('sh-dino', 'Bộ đồ khủng long'), L('sh-n-dragontail', 'Đuôi rồng'), Fh('bichir', 'Cá khủng long')],
+};
+// 6 món Huyền thoại: 1 đồ Hiếm + 1 khung hoặc nền hồ sơ + bể đủ cấp
+const LEG = lv => [H('', 1, 'đồ cửa hàng'), { t: 'prof' }, { t: 'lv', v: lv }];
+Object.assign(DECOR_CONDS, { dragonpalace: LEG(14), lifecoral: LEG(12), oceanhourglass: LEG(11), godclam: LEG(13), oldlighthouse: LEG(10), whalebones: LEG(16) });
+// món cũ chưa mua: Nhỏ, Vừa cần 1 đồ; Lớn, Xịn cần 2 đồ và 1 loài cá. Chia xoay vòng theo thứ tự món, đừng đổi thứ tự hai bảng này.
+const POOL = [L('sh-duckie', 'Vịt cao su'), L('sh-sandals', 'Xăng đan'), L('sh-plane', 'Máy bay giấy'), L('sh-mushroom', 'Mũ nấm'), L('sh-n-teapot', 'Ấm trà gốm'), L('sh-lantern', 'Đèn lồng giấy'), L('sh-n-cactus', 'Chậu xương rồng'), L('sh-n-drum', 'Trống cơm'),
+  L('sh-guitar', 'Đàn guitar'), L('sh-shield', 'Khiên hiệp sĩ'), L('sh-globe', 'Quả địa cầu'), L('sh-cattail', 'Đuôi mèo'), L('sh-headphones', 'Tai nghe'), L('sh-yoyo', 'Yo-yo'), L('sh-kite', 'Diều giấy'), L('sh-flag', 'Cờ nhỏ'), L('sh-bandana', 'Khăn rằn'), L('sh-sunnies', 'Kính râm tròn'), L('sh-snail', 'Ốc sên')];
+const POOL_FISH = [Fh('goldfish', 'Cá vàng'), Fh('neon', 'Cá neon'), Fh('guppy', 'Cá bảy màu'), Fh('betta', 'Cá chọi'), Fh('carp', 'Cá chép'), Fh('angel', 'Cá thần tiên'), Fh('molly', 'Cá bình tích')];
+export function oldDecorConds(i, big) {
+  const a = POOL[i % POOL.length];
+  return big ? [a, POOL[(i + 7) % POOL.length], POOL_FISH[i % POOL_FISH.length]] : [a];
+}
+
+// bể: chỉ xét khi mở bể chưa có
+export const TANK_CONDS = {
+  mangrove: [L('sh-rainboots', 'Ủng đi mưa'), L('sh-n-frog', 'Mũ ếch xanh')], reef: [L('sh-flippers', 'Chân vịt lặn biển'), L('sh-sandals', 'Xăng đan'), L('sh-swimring', 'Phao bơi')],
+  deep: [L('sh-snorkel', 'Kính lặn'), L('sh-n-th-deepsea', 'Đáy biển sâu'), H('', 1, 'đồ cửa hàng')], ice: [L('sh-snowsuit', 'Áo phao tuyết'), L('sh-fr-ice', 'Khung băng'), H('', 2, 'đồ cửa hàng')],
+  ocean: [L('sh-sk-ocean', 'Đại dương sâu'), H('', 3, 'đồ cửa hàng'), H('frbg', 1, 'khung hoặc nền hồ sơ')],
+};
+export const TRAIL_CONDS = {
+  bubble: [L('sh-fx-bubbles', 'Bong bóng')], star: [L('sh-fx-stars', 'Mưa sao')], heart: [L('sh-fx-hearts', 'Mưa trái tim')], ring: [L('sh-swimring', 'Phao bơi')], beam: [L('sh-glowshoes', 'Giày phát sáng')], petal: [L('sh-fx-petals', 'Mưa cánh hoa')],
+  leaf: [L('sh-n-fx-leaves', 'Lá thu rơi')], snow: [L('sh-fx-snow', 'Tuyết rơi')], note: [L('sh-n-fx-music', 'Mưa nốt nhạc')], firefly: [L('sh-lantern', 'Đèn lồng giấy')], ink: [L('sh-n-brush', 'Bút lông thư pháp')], bolt: [L('sh-n-fx-lightning', 'Tia chớp')],
+  flame: [L('sh-n-fireshoes', 'Giày bốc lửa')], coin: [L('sh-fx-coins', 'Mưa xu vàng')], rainbow: [L('sh-n-fx-rainbow', 'Cầu vồng mừng')], galaxy: [L('sh-th-galaxy', 'Thiên hà')],
+};
+// nền / đáy / khung bể: mẫu thứ 2, 3, 4 cần % đồ thường của ngăn tương ứng
+export const LOOK_SUB = { bg: 'Nền Passport', sub: 'Giày dép', frame: 'Khung thẻ' }, LOOK_PCT = [0, 30, 45, 60];

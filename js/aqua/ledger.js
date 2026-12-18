@@ -12,8 +12,8 @@ export function localState() {
   if (s !== raw) { raw = s; cached = s ? parse(s) : null; }
   return cached;
 }
-export function remoteState() {
-  const d = store.get('prefs', 'aqua');
+// d: bản vừa về từ mạng. Kho báo 'prefRemote' TRƯỚC khi ghi vào máy, nên phải đọc từ chính bản được báo.
+export function remoteState(d = store.get('prefs', 'aqua')) {
   return d?.s ? parse(d.s) : null;
 }
 export function newest() {

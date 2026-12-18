@@ -4,7 +4,8 @@
 
 // ---------- giá và mốc chung ----------
 export const DAYS_H = [60, 90, 120, 150, 200, 250], DAYS_T = [300, 450, 600];          // số ngày đạt mục tiêu phút tối thiểu
-export const COMMON_PCT_H = [10, 15, 20, 25, 30, 35], COMMON_PCT_T = [40, 50, 60];    // % đồ thường cùng ngăn phải có
+export const COMMON_PCT_H = [30, 35, 40, 45, 50, 55], COMMON_PCT_T = [65, 72, 80];    // % đồ thường cùng ngăn phải có
+export const TITLE_PCT_H = [30, 34, 38, 42, 46, 50], TITLE_PCT_T = [53, 57, 60];       // ngăn Danh hiệu: tối đa 60 % (danh hiệu phải đạt chứ không mua được)
 export const RARE_NEED_T = [2, 4, 6];                                                 // số món Hiếm cùng ngăn (cho Huyền thoại)
 export const PRICE_H = [800, 900, 1000, 1100, 1300, 1500], PRICE_T = [3000, 4000, 5000];
 export const PRICE_RIDE_H = [750, 800, 850, 900, 950, 1000, 1100, 1150, 1200, 1250, 1300, 1400, 1500];
@@ -102,7 +103,7 @@ function build() {
       if (g === 'suit' && tier === 't') reqs.push({ k: 'chapters', v: 6 }, { k: 'ap', v: goals[i] });
       else reqs.push({ k: metric, v: goals[i] });
       if (metric === 'goalDays') reqs[0].v = Math.max(reqs[0].v, days); else reqs.push({ k: 'days', v: days });
-      reqs.push({ k: 'common', v: (tier === 'h' ? COMMON_PCT_H : COMMON_PCT_T)[k], sub });
+      reqs.push({ k: 'common', v: (g === 'ttl' ? (tier === 'h' ? TITLE_PCT_H : TITLE_PCT_T) : tier === 'h' ? COMMON_PCT_H : COMMON_PCT_T)[k], sub });
       if (tier === 't') reqs.push({ k: 'rare', v: RARE_NEED_T[k], g });
       out.push({ id, key: g + (i + 1), g, n: i + 1, sub, slot, deco, tier, vi, en, fx: fx || '', note: note(tier, fx || ''), price: (tier === 'h' ? PRICE_H : PRICE_T)[k], reqs });
     });

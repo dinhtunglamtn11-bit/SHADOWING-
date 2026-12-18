@@ -1,6 +1,8 @@
-// AQUA: 80 món trang trí. 65 món có tác dụng (13 tác dụng × 5), 15 món chỉ để đẹp.
+// AQUA: 120 món trang trí: 80 món đầu, thêm 40 món (bản chốt 18/12) gồm Thường 22, Hiếm 12, Huyền thoại 6.
 // Mỗi món: mã|tên|tác dụng|cỡ (S M L X)|tiếng khi chạm|chuyển động. Hình vẽ 32×32 ở ART.
 import { painter, ell, poly, rect, and, not, line, tube, curve } from './paint.js';
+import { ART2, GRID2 } from './decor-art2.js';
+import { DECOR_CONDS, oldDecorConds } from './cond.js';
 
 export const SIZE = { S: { name: 'Nhỏ', pts: 1, price: 150, px: 44 }, M: { name: 'Vừa', pts: 2, price: 400, px: 62 }, L: { name: 'Lớn', pts: 4, price: 900, px: 84 }, X: { name: 'Xịn', pts: 8, price: 2000, px: 112 } };
 export const PRETTY_PRICE = 800; // vỏ sò
@@ -95,7 +97,68 @@ carplamp|Đèn cá chép|none|M|bell|sway
 firework|Pháo bông nước|none|M|boom|bubble
 giftbox|Hộp quà|none|M|chest|lid`;
 
-export const DECOR = RAW.split('\n').map(l => { const [id, name, fx, size, sound, motion] = l.split('|'); return { id, name, fx: fx === 'none' ? null : fx, size, sound, motion, price: fx === 'none' ? PRETTY_PRICE : SIZE[size].price, pretty: fx === 'none' }; });
+// cỡ hình (tách riêng khỏi điểm tác dụng): t tí hon · s nhỏ · m vừa · l lớn · x rất lớn · g khổng lồ
+export const SZ = { t: 30, s: 44, m: 62, l: 86, x: 118, g: 170 };
+const OLD_SZ = { t: 'pebbles colorstone', s: 'glowlamp seasnow glowworm sunray bigshell pearl weed jarmoss bubbler', x: 'sunkcity castle chest wreck tower lighthouse volcano blackbox windmill gate fancoral pagoda sunkplane torii', g: 'aurora rainbow balloon' };
+const szOf = (id, size) => Object.keys(OLD_SZ).find(k => OLD_SZ[k].split(' ').includes(id)) || { S: 's', M: 'm', L: 'l', X: 'l' }[size];
+export const TIER_NAME = { c: 'Thường', h: 'Hiếm', t: 'Huyền thoại' };
+
+// 40 món thêm: mã|tên|tác dụng|điểm (S M L)|tiếng|chuyển động|bậc|cỡ hình|giá xu
+const RAW2 = `hermitshell|Ốc mượn hồn rỗng|none|S|clam|shake|c|t|150
+oldcoin|Đồng xu cổ|coin|S|coin|glow|c|t|220
+drystar|Sao biển khô|none|S|stone|shake|c|t|150
+rustkey|Chìa khóa gỉ|train|S|clank|shake|c|t|220
+bottlemsg|Chai thư|order|S|ding|float|c|t|250
+redshroom|Nấm đỏ|none|S|pop|shake|c|s|250
+teapotsunk|Ấm trà chìm|food|S|clay|shake|c|s|300
+paperlantern|Đèn lồng giấy chìm|none|S|bell|sway|c|s|280
+oldboot|Giày cũ|none|S|squish|shake|c|s|250
+rubberduck|Vịt tắm|brave|S|giggle|float|c|s|300
+watercactus|Xương rồng nước|sta|M|leaf|sway|c|m|500
+wooddrum|Trống gỗ|none|M|drum|shake|c|m|450
+stonexylo|Đàn đá|xp|M|chime|shake|c|m|550
+oldshield|Khiên cổ|race|M|clank|glow|c|m|550
+sunkglass|Đồng hồ cát chìm|none|M|crystal|glow|c|m|450
+mossglobe|Địa cầu rêu|moss|M|wood|spin|c|m|500
+minitorii|Cổng torii đỏ nhỏ|none|M|drum|glow|c|l|700
+watermill|Cối nước|food|M|creak|spin|c|l|900
+fallenlog|Thân cây đổ|sta|M|wood|shake|c|l|850
+brokencolumn|Cột đền gãy|none|M|stone|shake|c|l|700
+sunkbike|Xe đạp chìm|coin|M|clank|shake|c|l|900
+phonebooth|Buồng điện thoại|none|M|ding|blink|c|l|750
+musicbox|Hộp nhạc|xp|L|chime|lid|h|m|1200
+oldmirror|Gương cổ|mut|L|crystal|glow|h|m|1300
+buddha|Tượng phật đá|brave|L|bell|glow|h|m|1400
+glowreef|Rạn san hô phát sáng|epic|L|chime|glow|h|l|1800
+crystalarch|Cổng vòm pha lê|legend|L|crystal|glow|h|l|2000
+octopusden|Tổ bạch tuộc|food|L|squish|shake|h|l|1700
+ferriswheel|Guồng quay|race|L|creak|spin|h|l|1800
+stonehead|Đầu tượng khổng lồ|train|L|stone|glow|h|l|1600
+submarine|Tàu ngầm|coin|L|radio|float|h|x|2300
+sunkballoon|Khinh khí cầu chìm|shell|L|whoosh|float|h|x|2100
+locomotive|Đầu máy xe lửa|order|L|horn|wave|h|x|2400
+dinobones|Bộ xương khủng long|moss|L|deep|shake|h|x|2500
+dragonpalace|Cung điện Long Vương|none|L|gong|lid|t|g|7000
+lifecoral|Cây san hô đời|none|L|chime|glow|t|g|6000
+oceanhourglass|Đồng hồ cát đại dương|none|L|crystal|glow|t|x|5500
+godclam|Trai thần ngậm ngọc|none|L|clam|lid|t|x|6500
+oldlighthouse|Hải đăng nghìn năm|none|L|horn|blink|t|x|5000
+whalebones|Bộ xương cá voi cổ|none|L|deep|glow|t|g|8000`;
+// buff của 6 món Huyền thoại: chỉ tính cho bể đặt nó, mỗi bể 1 món, không tốn ô tác dụng
+export const LEG_BUFF = {
+  dragonpalace: 'Vỏ sò từ đua và đơn +50%', lifecoral: 'Cả bể lên cấp nhanh +40%', oceanhourglass: 'Ngày nuôi vào bộ sưu tầm tính ×1,5',
+  godclam: 'Mỗi ngày nhả 50–150 vỏ sò', oldlighthouse: '+15 mọi chỉ số khi đua', whalebones: 'Gặp Sử thi 8%, Huyền thoại 1,5% mỗi ngày',
+};
+
+const OLD = RAW.split('\n').map((l, i) => {
+  const [id, name, fx, size, sound, motion] = l.split('|'), big = fx !== 'none' && (size === 'L' || size === 'X');
+  return { id, name, fx: fx === 'none' ? null : fx, size, sound, motion, price: fx === 'none' ? PRETTY_PRICE : SIZE[size].price, pretty: fx === 'none', shell: fx === 'none', tier: big ? 'h' : 'c', sz: szOf(id, size), leg: false, conds: oldDecorConds(i, big) };
+});
+const EXTRA = RAW2.split('\n').map(l => {
+  const [id, name, fx, size, sound, motion, tier, sz, price] = l.split('|'), leg = tier === 't';
+  return { id, name, fx: fx === 'none' ? null : fx, size, sound, motion, price: +price, pretty: fx === 'none' && !leg, shell: false, tier, sz, leg, conds: DECOR_CONDS[id] || [] };
+});
+export const DECOR = [...OLD, ...EXTRA];
 export const DECOR_ID = Object.fromEntries(DECOR.map(d => [d.id, d]));
 
 // ---------- hình vẽ 32×32 ----------
@@ -105,7 +168,7 @@ const bush = (F, x, c, h = 20, f = 0) => { for (let i = 0; i < 3; i++) F(tube(cu
 const lamp = (F, c, f) => { F(rect(14, 12, 4, 18), ST2); F(ell(16, 30, 8, 2), ST); F(ell(16, 9, 7, 7), c); F(ell(16, 9, f % 2 ? 2 : 4, f % 2 ? 2 : 4), WH); F(rect(11, 2, 10, 2), ST2); };
 const house = (F, body, roof) => { F(rect(8, 16, 16, 14), body); F(tri(4, 17, 28, 17, 16, 4), roof); F(rect(13, 21, 6, 9), WD2); F(ell(20, 20, 2.5, 2.5), CY); };
 
-// ART[mã](F, f): f là số khung chuyển động 0..3
+// ART[mã](F, f): f là số khung chuyển động 0..3 (40 món thêm nằm ở decor-art2.js)
 export const ART = {
   glowlamp: (F, f) => lamp(F, '#58e8a8', f), whitelamp: (F, f) => lamp(F, '#fff4c0', f), uvlamp: (F, f) => lamp(F, '#c07aff', f),
   seasnow: (F, f) => { F(ell(16, 28, 13, 4), ST); [[8, 20], [15, 14], [22, 19], [11, 8], [24, 8], [18, 24]].forEach(([x, y], i) => F(ell(x, y + ((f + i) % 4), 1.6, 1.6), WH)); },
@@ -190,7 +253,7 @@ const cache = new Map();
 export function decorArt(id, f = 0) {
   const key = id + ':' + f;
   let cv = cache.get(key);
-  if (!cv) { const p = painter(32, 32, 2); (ART[id] || (F => F(ell(16, 20, 10, 10), ST)))(p.F, f); cache.set(key, cv = p.canvas({ shade: .2 })); }
+  if (!cv) { const n = GRID2[id] || 32, p = painter(n, n, 2); (ART[id] || ART2[id] || (F => F(ell(16, 20, 10, 10), ST)))(p.F, f); cache.set(key, cv = p.canvas({ shade: .2 })); }
   return cv;
 }
-export const effectText = d => (d.fx ? FX[d.fx][0] : 'Chỉ để đẹp');
+export const effectText = d => (d.leg ? LEG_BUFF[d.id] : d.fx ? FX[d.fx][0] : 'Chỉ để đẹp');

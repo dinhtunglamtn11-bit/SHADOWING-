@@ -31,8 +31,9 @@ export function toast(msg, ms = 2600) {
 // ---------- bus sự kiện ----------
 const et = new EventTarget();
 export const bus = {
-  emit: (n, d) => et.dispatchEvent(new CustomEvent(n, { detail: d })),
-  on: (n, f) => et.addEventListener(n, e => f(e.detail)),
+  // d2: dữ liệu kèm thứ hai (vd 'prefRemote' gửi mã tài liệu và bản vừa về từ mạng)
+  emit: (n, d, d2) => { const e = new CustomEvent(n, { detail: d }); e.d2 = d2; return et.dispatchEvent(e); },
+  on: (n, f) => et.addEventListener(n, e => f(e.detail, e.d2)),
 };
 
 // ---------- ngôn ngữ ----------

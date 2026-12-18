@@ -78,6 +78,7 @@ function bubble(text) {
   document.querySelectorAll('.lameBubble').forEach(b => b.remove());
   const r = o.rect(), b = document.createElement('div');
   b.className = 'lameBubble'; b.textContent = text; document.body.append(b);
+  layerDress?.(b); // khung thoại đã mua
   // câu dài thì xuống dòng và không được tràn ra ngoài màn hình; đuôi bong bóng vẫn chỉ vào Lame
   const w = b.offsetWidth, h = b.offsetHeight, vw = document.documentElement.clientWidth, cx = r.left + r.width / 2;
   const x = Math.min(Math.max(cx, w / 2 + 6), vw - w / 2 - 6);
@@ -86,6 +87,12 @@ function bubble(text) {
   const long = text.length > 12; if (long) b.style.animationDuration = '3.4s';
   setTimeout(() => b.remove(), long ? 3500 : 2300);
 }
+
+// đồ mới của Lame (style/lame-layer.js) dùng lại nét mặt và bong bóng chữ
+let layerDress = null;
+import('./style/lame-layer.js').then(m => { layerDress = m.dress; }).catch(() => {});
+export const say = text => bubble(text);
+export const face = (x, ms) => { if (o) setExpr(x, ms); };
 
 // ---------- câu thoại ----------
 const studied = () => { const d = byDate().get(vnDate()); return !!d && ['sec', 's', 'r', 'w', 'd', 'k', 'c', 'q', 'x', 'n', 't'].some(k => d[k]); };

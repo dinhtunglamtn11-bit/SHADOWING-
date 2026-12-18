@@ -265,6 +265,7 @@ const FX = {
     for (let i = 0; i < 16; i++) g({ f: 2000 + Math.random() * 2500, t: 0.6 + i * 0.06, d: 0.2, v: 0.05 });
   },
   chime({ chime }) { chime(0, [784, 1046.5, 1318.5]); },
+  meow({ g, TRI }) { for (const t of [0, 0.5]) { g({ f: 520, to: 920, t, a: 0.04, d: 0.16, v: 0.2, p: TRI }); g({ f: 900, to: 480, t: t + 0.15, d: 0.24, v: 0.18, p: TRI }); } }, // 
   medal_fall({ thock, n }) { n({ d: 0.45, f: 2200, to: 500, v: 0.14, q: 2, swell: true }); thock(0.49, 420, 0.34); thock(0.78, 400, 0.18); thock(0.9, 390, 0.1); }, // rơi vút rồi nảy
   spin({ g, n }) { n({ d: 0.12, f: 900, to: 2600, v: 0.4, q: 2, swell: true }); g({ f: 2350, d: 0.07, v: 0.11 }); }, // nửa vòng xoay: “vụt” kèm ánh kim
   reveal({ g, n, chime }) { // tô màu thẻ: chuỗi chuông leo dần, vệt sáng quét “vút”, rồi hợp âm
@@ -351,10 +352,14 @@ const FX = {
   jl_turb({ n }) { for (let i = 0; i < 5; i++) n({ t: i * 0.09, d: 0.12, f: 110 + i * 15, v: 0.42, q: 0.8, type: 'lowpass' }); n({ d: 0.6, f: 300, v: 0.15, q: 0.6, swell: true }); },
   jl_alarm({ g }) { for (let i = 0; i < 3; i++) { g({ f: 880, t: i * 0.36, d: 0.16, v: 0.13, p: [[1, 1, 'square']] }); g({ f: 660, t: i * 0.36 + 0.17, d: 0.16, v: 0.13, p: [[1, 1, 'square']] }); } },
 };
+// bộ tiếng của một mục nằm ở file riêng (HOME: js/home/sound.js) thì đăng ký vào đây
+export function addFx(map) { Object.assign(FX, map); }
 export function fx(name, opt, force = false) {
-  if ((!force && (muted() || !prefs.sfx)) || !FX[name] || !ctx()) return;
+  // tiếng HOME (hm_) có công tắc riêng, không theo tiếng nút bấm; tiếng nền (hm_amb_) thêm một công tắc nữa
+  const on = name.startsWith('hm_') ? prefs.hmSfx !== 0 && !(name.startsWith('hm_amb_') && prefs.hmAmb === 0) : !!prefs.sfx;
+  if ((!force && (muted() || !on)) || !FX[name] || !ctx()) return;
   if (ac.state === 'suspended') ac.resume();
-  const vol = Math.max(0, Math.min(1, +prefs.sfxVol)), cat = name.startsWith('jl_') ? 'jl' : 'fx';
+  const vol = Math.max(0, Math.min(1, +prefs.sfxVol)), cat = name.startsWith('jl_') ? 'jl' : name.startsWith('hm_') ? 'hm' : 'fx';
   if (!vol || !volOf(cat)) return;
   master.gain.value = 0.5 * Math.pow(vol, 1.5);
   FX[name](fxKit(catNode(cat, glassBus().input)), opt);
@@ -365,6 +370,7 @@ export function test(k) {
   else if (k === 'ans') { play('right', true); setTimeout(() => play('wrong', true), 600); }
   else if (k === 'fx') play('stamp1', true);
   else if (k === 'jl') fx('jl_ding', null, true);
+  else if (k === 'hm') import('./home/sound.js').then(m => m.preview());
   else if (k === 'aq') import('./aqua/sound.js').then(m => m.preview());
 }
 // Đầu ra cho tiếng AQUA (js/aqua/sound.js tự tổng hợp tiếng nước, tiếng cá): âm lượng loại 'aq', theo công tắc tiếng

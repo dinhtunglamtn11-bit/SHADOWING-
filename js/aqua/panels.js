@@ -4,7 +4,8 @@ import { WAY } from './doit.js';
 import { esc } from '../util.js';
 import { ask } from '../ask.js';
 import { BY_ID, SPECIES, RANKS, RANK_NAME, RANK_COLOR, STAT_NAME } from './species.js';
-import { DECOR, DECOR_ID, SIZE, FX, decorArt, effectText } from './decor.js';
+import { DECOR, DECOR_ID, SIZE, FX, decorArt, effectText, TIER_NAME } from './decor.js';
+import { TANK_CONDS, TRAIL_CONDS } from './cond.js';
 import * as C from './catalog.js';
 import * as R from './rules.js';
 import { fishThumb } from './art.js';
@@ -42,6 +43,13 @@ const btn = (a, label, x = {}, cls = '', off = false) => `<button class="btn ${c
 // luật chung: nút chỉ sáng khi bấm có tác dụng; không thì xám (disabled) kèm lý do nhỏ. off = false | true | chữ lý do
 const lack = (have, cost, unit = 'vỏ') => (have >= cost ? false : `Thiếu ${cost - have} ${unit}`);
 const tabs = (key, cur, list) => `<div class="aq-tabs">${list.map(([v, label]) => btn('ui', label, { k: key, v }, String(cur) === String(v) ? 'primary' : '')).join('')}</div>`;
+// danh sách điều kiện của một món (nút mở / đóng bằng ui.cOpen)
+const condRows = list => `<div class="aq-conds">${list.map(c => (c.ok ? `<small class="ok">✓ ${esc(c.text)}</small>` : c.go ? btn('go', '✗ ' + esc(c.text) + ' ›', { to: c.go, id: c.id || '', cc: c.cc || '' }, 'aq-link') : `<small class="no">✗ ${esc(c.text)}</small>`)).join('')}</div>`;
+function gate(G, key, name, conds) { // { tri, rows, miss }: nút tam giác, danh sách khi mở, số điều kiện còn thiếu
+  if (!conds.length) return { tri: '', rows: '', miss: 0 };
+  const miss = conds.filter(c => !c.ok).length, open = !!G.ui.cOpen?.[key];
+  return { miss, rows: open ? condRows(conds) : '', tri: `<button type="button" class="aq-tri ${miss ? 'miss' : 'ok'}${open ? ' open' : ''}" data-a="condOpen" data-id="${key}" aria-expanded="${open}" aria-label="Điều kiện mua ${esc(name)}: ${miss ? 'còn thiếu' : 'đủ'}" title="${miss ? 'Còn thiếu điều kiện' : 'Đủ điều kiện'}">${open ? '▴' : '▾'}</button>` };
+}
 const bar = (v, max, color) => `<span class="aq-meter"><i style="width:${Math.max(0, Math.min(100, v / max * 100))}%;background:${color}"></i></span>`;
 export const heartsHtml = n => `<span class="aq-hearts${n <= 1 ? ' low' : n >= 10 ? ' max' : ''}">${'♥'.repeat(Math.max(0, n))}<s>${'♥'.repeat(Math.max(0, 10 - n))}</s></span>`;
 const where = f => (f.tank === 'pond' ? 'Ao dự trữ' : f.tank === 'album' ? 'Bộ sưu tầm' : 'Bể ' + C.TANK[f.tank].name);
@@ -78,26 +86,32 @@ function shop(G) {
       }).join('') || EMPTY(G, 'buy')}</div>`);
   } else if (tab === 'decor') {
     const f = ui.fx || 'all';
-    const list = sfApply(G, 'decor', DECOR.filter(d => f === 'all' || (f === 'pretty' ? d.pretty : f === 'mine' ? S.decor[d.id] : d.fx === f)), { name: d => d.name, price: d => d.price, buy: d => !S.decor[d.id] && (d.pretty ? S.shell : E.coins()) >= d.price, own: d => !!S.decor[d.id] }, SF.decor);
+    const list = sfApply(G, 'decor', DECOR.filter(d => f === 'all' || (f === 'pretty' ? d.pretty : f === 'mine' ? S.decor[d.id] : d.fx === f)), { name: d => d.name, price: d => d.price, buy: d => !S.decor[d.id] && (d.shell ? S.shell : E.coins()) >= d.price && !R.missing(S, E, d.conds, tid).length, own: d => !!S.decor[d.id] }, SF.decor);
     body = `<div class="aq-row"><select data-sel="fx"><option value="all">Tất cả</option><option value="mine">Đồ đang có</option><option value="pretty">Chỉ để đẹp</option>${Object.entries(FX).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select>
       <small>Bể này: ${R.effectCount(S, tid)}/${C.decorSlots(t.lv)} ô tác dụng</small></div>
       <p class="aq-note">${Object.keys(R.fxPoints(S, tid).pts).map(k => `${FX[k][0]}: cấp ${R.fxLevel(S, tid, k)}`).join(' · ') || 'Chưa bật. Điểm cùng loại: 2 → cấp 1, 6 → cấp 2, 14 (có món Xịn) → cấp 3.'}</p>
       ${sfBar(G, 'decor', SF.decor)}<div class="aq-grid">${list.map(d => {
         const mine = S.decor[d.id], here = mine?.tank === tid;
-        return `<div class="aq-card" data-hl="${d.id}">${btn('tryDecor', decorPic(d.id), { id: d.id }, 'aq-picbtn')}<b>${d.name}</b><small>${effectText(d)}${d.fx ? ` · ${SIZE[d.size].name} ${SIZE[d.size].pts}đ` : ''}</small>
-        ${!mine ? btn('buyDecor', `Mua ${d.price} ${d.pretty ? 'vỏ sò' : 'xu'}`, { id: d.id }, 'primary', d.pretty ? lack(S.shell, d.price) : lack(E.coins(), d.price, 'xu')) : here ? btn('delDecor', 'Cất đi', { id: d.id }) : btn('putDecor', mine.tank ? 'Chuyển sang bể này' : 'Đặt vào bể', { id: d.id }, 'primary')}</div>`;
+        const g = gate(G, 'decor-' + d.id, d.name, mine ? [] : d.conds.map(c => R.checkCond(S, E, c, tid)));
+        const lacks = g.miss ? 'Chưa đủ điều kiện' : d.shell ? lack(S.shell, d.price) : lack(E.coins(), d.price, 'xu');
+        return `<div class="aq-card${g.miss ? ' locked' : ''}" data-hl="${d.id}">${btn('tryDecor', decorPic(d.id), { id: d.id }, 'aq-picbtn')}<b>${d.name}</b><div class="aq-pricerow"><small>${TIER_NAME[d.tier]} · ${effectText(d)}${d.fx ? ` · ${SIZE[d.size].pts}đ` : ''}</small>${g.tri}</div>${g.rows}
+        ${!mine ? btn('buyDecor', `Mua ${d.price} ${d.shell ? 'vỏ sò' : 'xu'}`, { id: d.id }, 'primary', lacks) : here ? btn('delDecor', 'Cất đi', { id: d.id }) : btn('putDecor', mine.tank ? 'Chuyển sang bể này' : 'Đặt vào bể', { id: d.id }, 'primary')}</div>`;
       }).join('') || EMPTY(G, 'decor')}</div>`;
   } else if (tab === 'tank') {
-    const look = (kind, names, prices, label) => `<h4>${label}</h4><div class="aq-row wrap">${names.map((n, i) => btn('look', `${n}${t[kind + 's'].includes(i) ? '' : ` · ${prices[i]} vỏ`}`, { kind, i }, t[kind] === i ? 'primary' : '', t[kind + 's'].includes(i) ? false : lack(S.shell, prices[i]))).join('')}</div>`;
+    const look = (kind, names, prices, label) => {
+      const next = names.findIndex((_, i) => !t[kind + 's'].includes(i) && !R.lookNeed(E, kind, i).ok), n = next < 0 ? null : R.lookNeed(E, kind, next);
+      return `<h4>${label}</h4><div class="aq-row wrap">${names.map((name, i) => { const own = t[kind + 's'].includes(i), q = R.lookNeed(E, kind, i);
+        return btn('look', `${name}${own ? '' : ` · ${prices[i]} vỏ`}`, { kind, i }, t[kind] === i ? 'primary' : '', own ? false : !q.ok ? `Cần ${q.want} món ${q.sub}` : lack(S.shell, prices[i])); }).join('')}</div>${n ? `<p class="aq-note">Mẫu “${names[next]}” cần ${n.want} món thường ở ngăn ${n.sub} của cửa hàng (đang có ${n.own}).</p>` : ''}`;
+    };
     const tk = C.TANK[tid];
-    body = `<h4>Các bể</h4><div class="aq-grid">${C.TANKS.map(x => `<div class="aq-card"><span class="aq-swatch" style="background:linear-gradient(${x.water[0]},${x.water[1]})"></span><b>${x.name}</b><small>${x.perk}</small>${S.tanks[x.id] ? btn('tank', x.id === tid ? 'Đang xem' : 'Xem bể', { id: x.id }, '', x.id === tid) : btn('buyTank', `Mở · ${x.price} xu`, { id: x.id }, 'primary', lack(E.coins(), x.price, 'xu'))}</div>`).join('')}</div>
+    body = `<h4>Các bể</h4><div class="aq-grid">${C.TANKS.map(x => `<div class="aq-card"><span class="aq-swatch" style="background:linear-gradient(${x.water[0]},${x.water[1]})"></span><b>${x.name}</b><small>${x.perk}</small>${S.tanks[x.id] ? btn('tank', x.id === tid ? 'Đang xem' : 'Xem bể', { id: x.id }, '', x.id === tid) : (() => { const g = gate(G, 'tank-' + x.id, x.name, (TANK_CONDS[x.id] || []).map(c => R.checkCond(S, E, c, tid))); return `<div class="aq-pricerow"><small>${x.price} xu</small>${g.tri}</div>${g.rows}` + btn('buyTank', 'Mở bể', { id: x.id }, 'primary', g.miss ? 'Chưa đủ điều kiện' : lack(E.coins(), x.price, 'xu')); })()}</div>`).join('')}</div>
       <h4>Sức chứa bể ${tk.name}: ${C.CAPS[t.cap]} con</h4>${t.cap < C.CAPS.length - 1 ? btn('upgrade', `Nới lên ${C.CAPS[t.cap + 1]} con · ${C.CAP_PRICE[t.cap + 1]} vỏ`, {}, 'primary', lack(S.shell, C.CAP_PRICE[t.cap + 1])) : '<small>Đã rộng nhất.</small>'}
       ${look('bg', tk.bg, C.BG_PRICE, 'Nền bể')}${look('sub', tk.sub, C.SUB_PRICE, 'Đáy bể')}${look('frame', tk.frame, C.FRAME_PRICE, 'Khung bể')}${t.lv >= 20 ? '<p class="aq-note">Bể cấp 20: khung vàng.</p>' : ''}`;
   } else if (tab === 'aid') {
     body = `<p class="aq-note">Đồ đua dùng một lần. Vé quay: thường ${S.tickets}, vé Ao làng ${S.common}.</p><div class="aq-grid">${C.AIDS.map(a => `<div class="aq-card"><b>${a.name}</b><small>${a.note}</small><small>đang có ${S.aids[a.id] || 0}</small>${btn('buyAid', `${a.price} vỏ`, { id: a.id }, 'primary', lack(S.shell, a.price))}</div>`).join('')}
       <div class="aq-card"><b>Vé quay Ao làng</b><small>quay buff cho cá Thường</small><small>đang có ${S.common}</small>${btn('buyTicket', `${C.POND_TICKET} vỏ`, {}, 'primary', lack(S.shell, C.POND_TICKET))}</div></div>`;
   } else {
-    body = `<p class="aq-note">Gắn đuôi ở thẻ cá. Bể này hiện ${C.trailSlots(t.lv)} con.</p><div class="aq-grid">${C.TRAILS.map(x => `<div class="aq-card"><span class="aq-swatch" style="background:${x.color}"></span><b>${x.name}</b>${S.trails[x.id] ? '<small class="ok">✓ đã có</small>' : btn('buyTrail', `${x.price} vỏ`, { id: x.id }, 'primary', lack(S.shell, x.price))}</div>`).join('')}</div>`;
+    body = `<p class="aq-note">Gắn đuôi ở thẻ cá. Bể này hiện ${C.trailSlots(t.lv)} con.</p><div class="aq-grid">${C.TRAILS.map(x => { const g = gate(G, 'trail-' + x.id, x.name, S.trails[x.id] ? [] : (TRAIL_CONDS[x.id] || []).map(c => R.checkCond(S, E, c, tid))); return `<div class="aq-card"><span class="aq-swatch" style="background:${x.color}"></span><b>${x.name}</b>${S.trails[x.id] ? '<small class="ok">✓ đã có</small>' : `<div class="aq-pricerow"><small>${x.price} vỏ</small>${g.tri}</div>${g.rows}` + btn('buyTrail', 'Mua', { id: x.id }, 'primary', g.miss ? 'Chưa đủ điều kiện' : lack(S.shell, x.price))}</div>`; }).join('')}</div>`;
   }
   return tabs('shop', tab, [['fish', 'Cá'], ['decor', 'Trang trí'], ['tank', 'Bể'], ['aid', 'Đồ đua'], ['trail', 'Đuôi']]) + body;
 }
@@ -211,7 +225,7 @@ function book(G) {
   let body = '';
   if (tab === 'fish') {
     const r = ui.rank || 'C';
-    body = `<p class="aq-note">${Object.keys(S.book).length}/150 loài. Cứ đủ 10 loài mở một nền bể.</p>` + tabs('rank', r, RANKS.map(x => [x, RANK_NAME[x]]))
+    body = `<p class="aq-note">${Object.keys(S.book).length}/${SPECIES.length} loài. Cứ đủ 10 loài mở một nền bể.</p>` + tabs('rank', r, RANKS.map(x => [x, RANK_NAME[x]]))
       + sfBar(G, 'book', SF.book) + `<div class="aq-grid">${sfApply(G, 'book', SPECIES.filter(s => s.rank === r), { name: s => s.name, own: s => !!S.book[s.id] }, SF.book).map(s => `<div class="aq-card">${pic(s.id, 0, !S.book[s.id])}<b>${S.book[s.id] ? s.name : '???'}</b><small>${S.book[s.id] ? S.book[s.id].split('-').reverse().join('/') : ''}</small></div>`).join('')}</div>`;
   } else if (tab === 'guest') {
     const rare = SPECIES.filter(s => s.rank === 'E' || s.rank === 'L');
@@ -267,10 +281,10 @@ export const ACTIONS = {
   buyTank(G, d) { const err = R.buyTank(G.S, G.env(), d.id); if (err) return err; G.switchTank(d.id); sfx('open'); G.close(); },
   tank(G, d) { G.switchTank(d.id); G.close(); },
   upgrade(G) { return ok(G, R.upgradeTank(G.S, G.S.cur), 'open'); },
-  look(G, d) { return ok(G, R.setLook(G.S, G.S.cur, d.kind, +d.i), 'scene'); },
+  look(G, d) { return ok(G, R.setLook(G.S, G.S.cur, d.kind, +d.i, G.env()), 'scene'); },
   buyAid(G, d) { return ok(G, R.buyAid(G.S, d.id)); },
   buyTicket(G) { if (!R.payShell(G.S, C.POND_TICKET)) return 'Chưa đủ vỏ sò'; G.S.common++; sfx('coin'); },
-  buyTrail(G, d) { return ok(G, R.buyTrail(G.S, d.id)); },
+  buyTrail(G, d) { return ok(G, R.buyTrail(G.S, d.id, G.env())); },
   fish(G, d) { G.ui.fish = d.id; G.ui.roll = null; G.ui.mate = G.ui.lockg = ''; G.show('fish'); },
   rename(G, d) { const err = R.rename(G.S, G.env(), d.id, G.field('.aq-name')); return ok(G, err, 'happy'); },
   callName(G, d) { const f = G.S.fish[d.id]; if (f.tank !== G.S.cur) G.switchTank(f.tank); G.close(); setTimeout(() => G.tank.callName(d.id), 200); },

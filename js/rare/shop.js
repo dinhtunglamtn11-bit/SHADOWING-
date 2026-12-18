@@ -22,8 +22,8 @@ export function state({ items, own, countries, P }) {
     if (!i.shop) continue;
     const has = own(i.id), r = BY_ID[i.id];
     if (has) shop++;
-    if (!r) { const c = (com[i.sub] ||= [0, 0]); c[1]++; if (has) c[0]++; }
-    else if (has && r.tier === 'h') { hiem[r.g] = (hiem[r.g] || 0) + 1; if (r.g === 'ride') rideRare++; }
+    if (!r && !i.sty) { const c = (com[i.sub] ||= [0, 0]); c[1]++; if (has) c[0]++; }
+    else if (has && r?.tier === 'h') { hiem[r.g] = (hiem[r.g] || 0) + 1; if (r.g === 'ride') rideRare++; }
   }
   Object.assign(st, { ccs: countries, com, hiem, rideRare, shop, has: own });
   return { st, grew };
@@ -65,8 +65,8 @@ export function section(tier, inner, n, total) {
   return `<h4 class="rr-h rr-${tier}">✦ ${tier === 't' ? t('Huyền thoại', 'Legendary') : t('Hiếm', 'Rare')} <small>${n}/${total}</small></h4><div class="pp-grid rr-grid">${inner}</div>`;
 }
 export function mount(root) {
-  for (const b of root.querySelectorAll('.pp-card.rr')) b.querySelector('.cv').replaceWith(Object.assign(art(b.dataset.id, 104, { locked: b.classList.contains('locked') }), { id: '' }));
-  root.querySelectorAll('.pp-card.rr canvas').forEach(c => c.classList.add('cv'));
+  for (const b of root.querySelectorAll('.pp-card.rr:not(.st)')) b.querySelector('.cv').replaceWith(Object.assign(art(b.dataset.id, 104, { locked: b.classList.contains('locked') }), { id: '' }));
+  root.querySelectorAll('.pp-card.rr:not(.st) canvas').forEach(c => c.classList.add('cv'));
 }
 // danh sách điều kiện trong hộp chi tiết
 export function condHtml(id, st, esc) {

@@ -54,7 +54,7 @@ export function makeRace(S, E, match, ids, tactic, aid) {
   const legs = ids.map(id => {
     R.refreshSta(S, id, E);
     const f = S.fish[id], stats = R.statsOf(S, id);
-    let bonus = R.fxValue(S, f.tank, 'race') + (f.hearts >= 10 ? 3 : 0) + (R.jobsIn(S, f.tank).cheer ? 2 : 0) - (R.hasBuff(f, 'lucky') ? 3 : 0);
+    let bonus = R.fxValue(S, f.tank, 'race') + (f.hearts >= 10 ? 3 : 0) + (R.jobsIn(S, f.tank).cheer ? 2 : 0) - (R.hasBuff(f, 'lucky') ? 3 : 0) + (R.legOf(S, f.tank) === 'oldlighthouse' ? 15 : 0);
     const st = stats.map(v => v + bonus);
     if (R.hasBuff(f, 'eyes')) st[0] -= 6;
     if (R.hasBuff(f, 'reckless')) st[2] += 14;
@@ -203,6 +203,7 @@ export function settle(S, E, race) {
   let pay = lg.pay * (won ? 1 : .2);
   if (lead) {
     pay *= 1 + R.fxValue(S, lead.tank, 'shell') / 100;
+    if (R.legOf(S, lead.tank) === 'dragonpalace') pay *= 1.5;
     if (won && R.hasBuff(lead, 'double')) pay *= 2;
   }
   if (won && aid === 'charm') pay *= 1.5;

@@ -418,6 +418,7 @@ function render() {
   habitSky();
   if (fl) { const days = streak(m); mountFlame(fl, days); $('#stkBtn').onclick = () => openGallery(days, longest(m)); if (active) setTimeout(() => checkMilestone(days), 300); if (active) stampNow(); }
   updateBadge();
+  if (!menu) import('./style/profile.js').then(m => m.mount($('#questBody .hero'))).catch(() => {});
 }
 
 export function init() {

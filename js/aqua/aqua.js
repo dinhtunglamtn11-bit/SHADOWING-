@@ -36,7 +36,7 @@ const G = {
     const back = { panel: G.ui.panel, shop: G.ui.shop, rank: G.ui.rank, fx: G.ui.fx };
     close();
     backBar(back);
-    import('../passport.js').then(m => (d.cc ? m.showCountry(d.cc) : m.showItem(d.id)));
+    import('../passport.js').then(m => (d.cc ? m.showCountry(d.cc) : d.id.startsWith('sub:') ? m.shopAt(d.id.slice(4)) : m.showItem(d.id)));
   },
   switchTank(id) {
     if (!state.S.tanks[id]) return;
@@ -74,7 +74,7 @@ const G = {
 // đủ ngày nuôi đúng hôm nay (cho ăn bằng bảng, đút tay hay rắc mồi): khoe một lần
 function fullDays() {
   const S = state.S, E = G.env();
-  for (const [id, f] of Object.entries(S.fish)) if (R.inTank(f) && f.fedDay === E.day && f.days === C.DAYS_NEED[BY_ID[f.sp].rank] && f.flashed !== E.day) { f.flashed = E.day; popQ.push({ k: 'days', id }); state.save(true); }
+  for (const [id, f] of Object.entries(S.fish)) if (R.inTank(f) && f.fedDay === E.day && f.ripe === E.day && f.flashed !== E.day) { f.flashed = E.day; popQ.push({ k: 'days', id }); state.save(true); }
   nextPop();
 }
 

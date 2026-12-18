@@ -110,6 +110,7 @@ export function init() {
   hit.addEventListener('click', e => fx.tap(e)); document.body.append(hit);
   addEventListener('resize', placeHit);
   fx.init({ edge, repaint: paintNow, eq: () => passport.getEq(), items: () => items, lib: () => L, rect, play: playAct, owned: () => passport.ownedIds().filter(isRare) });
+  import('./style/lame-layer.js').then(layer => layer.init({ edge, rect, eq: () => passport.getEq(), owned: () => passport.ownedIds(), deco: k => passport.decoId(k), face: fx.face, say: fx.say })).catch(() => {});
   bus.on('show', () => refresh());
   bus.on('lame', () => redrawAll());
   bus.on('settingsOpen', () => { drawPreview().catch(() => {}); drawSlots().catch(() => {}); drawSay(); });
