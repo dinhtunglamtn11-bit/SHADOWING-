@@ -37,6 +37,17 @@ export const CAGE = { 0: { x0: 55, x1: 150, y0: 140, y1: 156 }, 1: { x0: 50, x1:
 const COLORS = ['#ff8a3a', '#ffd04a', '#ff6aa0', '#f4f4ff', '#8ad07a', '#a07ae0', '#5cc0c4', '#e85a5a'];
 
 let root = null, cv, sayEl, panelEl, area = 0, timer = 0, sec = 0, game = null, sub = '', fert = false, arrange = false, film = null, dead = false, party = false;
+// biểu tượng pixel của 7 khu (cùng thứ tự AREAS), mỗi mảng là [màu, hình]
+const AREA_ICONS = [
+  [['#8a5a38', 'M1 3h2v9H1zM13 7h2v5h-2z'], ['#5b8fd9', 'M3 7h10v3H3z'], ['#fff', 'M3 5h3v2H3z']],
+  [['#c2456b', 'M3 4h10v4H3z'], ['#e2607f', 'M1 7h3v4h8V7h3v6H1z'], ['#5a3a2a', 'M2 13h2v1H2zM12 13h2v1h-2z']],
+  [['#4a5568', 'M2 7h12v6H3v-1H2zM1 7h1v2H1zM14 7h1v2h-1z'], ['#8d99ae', 'M3 5h10v2H3zM7 3h2v2H7z'], ['#e8eef7', 'M4 9h2v2H4z']],
+  [['#3f8f3a', 'M7 6h2v6H7z'], ['#6cc04a', 'M2 4h4v1h1v3H4V7H3V6H2zM14 2h-4v1H9v3h3V5h1V4h1z'], ['#8a5a38', 'M3 12h10v2H3z']],
+  [['#e2485a', 'M7 2h2v1h2v1h2v2h1v1H2V6h1V4h2V3h2z'], ['#ffe2b0', 'M3 7h10v7H3z'], ['#8a5a38', 'M7 10h3v4H7z'], ['#7cc4ff', 'M4 9h2v2H4z']],
+  [['#4a5568', 'M1 2h3v2h11v2h-1v4H5v1h9v1H4V4H1z'], ['#7cc4ff', 'M5 6h8v3H5z'], ['#241f33', 'M5 13h2v2H5zM11 13h2v2h-2z']],
+  [['#b7791f', 'M2 3h2v1h8V3h2v3h-2v2h-2v1H6V8H4V6H2z'], ['#ffd23e', 'M4 2h8v5h-2v1H6V7H4zM7 9h2v3H7z'], ['#8a5a38', 'M5 12h6v2H5z']],
+];
+const areaIcon = i => `<svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">${AREA_ICONS[i].map(([c, d]) => `<path fill="${c}" d="${d}"/>`).join('')}</svg>`;
 const pans = { 3: [230, 62], 4: [-60, 0] };
 let pan = {}, drag = null, petCache = new Map(), itemMap = {};
 
@@ -53,9 +64,9 @@ export async function open() {
   if (!document.querySelector('link[data-home]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = './home.css'; l.dataset.home = '1'; document.head.appendChild(l); await new Promise(r => { l.onload = l.onerror = r; }); }
   root = document.createElement('div'); root.id = 'home';
   root.innerHTML = `<div class="hm-top"><b class="hm-title">HOME</b><span class="hm-coin"></span><span class="hm-drop"></span><button class="btn hm-orders" data-a="orders" aria-label="Đơn hàng">📋</button><button class="btn" data-a="close" aria-label="Đóng">✕</button></div>
-    <div class="hm-nav"><button class="btn" data-a="prev" aria-label="Khu trước">‹</button><b class="hm-area"></b><button class="btn" data-a="next" aria-label="Khu sau">›</button></div>
+    <div class="hm-left"><div class="hm-nav"><nav class="hm-go" aria-label="Chuyển khu">${AREAS.map(([, n], i) => `<button class="btn" data-a="area" data-v="${i}" title="${n.slice(n.indexOf(' ') + 1)}" aria-label="${n.slice(n.indexOf(' ') + 1)}">${areaIcon(i)}</button>`).join('')}</nav></div>
     <div class="hm-stage"><canvas class="hm-cv" width="440" height="372"></canvas></div>
-    <div class="hm-say" role="status">Đang mở cửa…</div><div class="hm-panel"></div>`;
+    <div class="hm-say" role="status">Đang mở cửa…</div></div><div class="hm-panel"></div>`;
   document.body.appendChild(root); document.body.classList.add('hm-open');
   cv = root.querySelector('.hm-cv'); sayEl = root.querySelector('.hm-say'); panelEl = root.querySelector('.hm-panel');
   root.addEventListener('click', onClick);
@@ -74,7 +85,7 @@ export async function open() {
   const shot = R.snap(st.S, E().day, getEq());
   if (tip || news.length || shot) st.save();
   const ev = freshEvent(); if (ev) news.push(`✨ Hôm nay là ${world.EVENTS[ev][0]}: ra vườn chạm vào dấu ! để nhận quà.`);
-  goArea(0, news.join(' ') || 'Chào mừng về nhà. Bấm ‹ › để đi quanh.');
+  goArea(0, news.join(' ') || 'Chào mừng về nhà. Bấm biểu tượng phòng để đi quanh.');
   timer = setInterval(tickFrame, 90);
 }
 export function close() {
@@ -212,7 +223,7 @@ function header() {
   root.querySelector('.hm-coin').textContent = '● ' + e.coins() + ' xu';
   root.querySelector('.hm-drop').textContent = '◆ ' + R.drops(st.S, e) + ' giọt';
   root.querySelector('.hm-orders').textContent = '📋 ' + st.S.orders.length;
-  root.querySelector('.hm-area').textContent = AREAS[area][1] + (R.rainy(e.day) ? ' · 🌧' : '');
+  root.querySelectorAll('.hm-go .btn').forEach((b, i) => { b.classList.toggle('on', i === area); b.setAttribute('aria-current', i === area); });
 }
 const HINTS = ['Chạm Lame, đèn ngủ hoặc thú cưng.', 'Chạm bể cá, lò sưởi hoặc thú cưng.', 'Chạm “Nấu ăn” để vào bếp.', 'Chạm ô đất để gieo hoặc thu. Giữ và kéo để xem hết vườn.', 'Kéo ngang để đi dọc phố. Chạm hàng xóm để gọi sang cổng.', 'Chạm một quầy để mua, hoặc quầy thu mua để bán.', 'Chạm cúp, bảng hoặc tủ kính để xem.'];
 function goArea(n, msg) {
@@ -612,7 +623,8 @@ async function onClick(ev) {
   if (a === 'x') return closeModal();
   if (film) return endFilm(false);
   if (CLICK_SND[a]) snd(CLICK_SND[a], 90);
-  if (a === 'prev' || a === 'next') return goArea(area + (a === 'next' ? 1 : -1));
+
+  if (a === 'area') return +v === area ? go('') : goArea(+v);
   if (a === 'sub') return go(v);
   if (a === 'orders') return go(sub === 'orders' ? '' : 'orders');
   if (a === 'arrange') { arrange = !arrange; say(arrange ? 'Kéo món đồ tới chỗ mới. Đồ có sẵn của nhà đứng yên.' : 'Đã lưu chỗ đặt.'); return refresh(); }
