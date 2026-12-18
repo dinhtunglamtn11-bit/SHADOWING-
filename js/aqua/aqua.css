@@ -182,9 +182,15 @@ button.aq-card.aq-racer.off, button.aq-card.aq-racer:disabled { opacity: .55; fi
 
 /* thẻ cá ở Mua: chỉ tên, hình, giá; tam giác ▾ xổ điều kiện (xanh = đủ, cam = còn thiếu) */
 .aq-pricerow { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; }
-.aq-tri { min-width: 36px; min-height: 36px; padding: 0; border: 2px solid #241f33; border-radius: 8px; font: inherit; font-size: 16px; line-height: 1; cursor: pointer; color: #241f33; display: inline-flex; align-items: center; justify-content: center; transition: transform .15s; }
-.aq-tri.ok { background: #5fd08a; }
-.aq-tri.miss { background: #ff9a3a; }
+/* nút tam giác và nút mua chung một hàng, cạnh trên dưới bằng nhau */
+.aq-buyrow { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 8px; margin-top: auto; width: 100%; }
+.aq-root .aq-buyrow > .btn { min-height: 36px; font-size: 12px; padding: 3px 8px; }
+.aq-root .aq-buyrow > .aq-why { flex-basis: 100%; }
+/* thẻ hẹp (điện thoại): nút mua co lại, chữ tự xuống dòng trong nút chứ không rớt khỏi hàng */
+.aq-root .aq-buyrow > .aq-tri + .btn { flex: 1 1 0; min-width: 0; max-width: max-content; white-space: normal; line-height: 1.1; padding-left: 4px; padding-right: 4px; }
+.aq-root .aq-buyrow > .btn.aq-tri { width: 36px; min-width: 36px; padding: 0; font-size: 16px; line-height: 1; color: #241f33; display: inline-flex; align-items: center; justify-content: center; }
+.aq-root .btn.aq-tri.ok { --c: #5fd08a; --cl: #a6ecc0; --cd: #2f9a5a; background: #5fd08a; }
+.aq-root .btn.aq-tri.miss { --c: #ff9a3a; --cl: #ffc58a; --cd: #c4661a; background: #ff9a3a; }
 .aq-tri:focus-visible { outline: 3px solid #ffd84d; outline-offset: 1px; }
 .aq-conds { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin-top: 4px; text-align: left; }
 @media (prefers-reduced-motion: reduce) { .aq-tri { transition: none; } }
