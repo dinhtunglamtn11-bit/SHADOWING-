@@ -531,7 +531,7 @@ function gallery() {
 const lampIsOn = () => lampOn ?? TIMES[time].lamp > 0;
 function glow(x, y, k, rgb = '255,196,96') {
   g.globalCompositeOperation = 'lighter';
-  for (const [r, a] of [[58, .05], [40, .07], [24, .09], [12, .12]]) { g.fillStyle = `rgba(${rgb},${a * k})`; for (let i = -r; i <= r; i += 2) { const w = Math.round(Math.sqrt(r * r - i * i)); g.fillRect(Math.round(x - w), Math.round(y + i), w * 2, 2); } }
+  for (const [r, a] of [[58, .05], [40, .07], [24, .09], [12, .12]]) { g.fillStyle = `rgba(${rgb},${a * k})`; g.beginPath(); for (let i = -r; i <= r; i += 2) { const w = Math.round(Math.sqrt(r * r - i * i)); g.rect(Math.round(x - w), Math.round(y + i), w * 2, 2); } g.fill(); }
   g.globalCompositeOperation = 'source-over';
 }
 

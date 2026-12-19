@@ -26,12 +26,30 @@ export async function initStore() {
       r.onerror = () => rej(r.error);
     });
     const all = await req(os('docs').getAll());
-    for (const r of all) mem[r.c]?.set(r.id, r.data);
+    for (const r of all) {
+      if (r.c === '_mark') marks = r.data;
+      else if (r.c === '_dirty') unsent.add(r.id);
+      else mem[r.c]?.set(r.id, r.data);
+    }
   } catch (e) { console.warn('IndexedDB lỗi:', e); idb = null; }
   try { navigator.storage?.persist?.(); } catch {}
 }
 
 const saveLocal = (c, id, data) => { if (idb) os('docs', 'readwrite').put({ k: c + '/' + id, c, id, data }); };
+
+// ---------- chỉ tải phần mới ----------
+// Mỗi lần gửi, máy chủ đóng thêm giờ của nó vào trường _s. Máy nhớ đã nhận tới giờ nào (marks) và lần sau chỉ hỏi phần mới hơn,
+// thay vì đọc lại toàn bộ (gói miễn phí chỉ cho 50.000 lượt ĐỌC mỗi ngày). Vì không còn so cả kho với máy chủ mỗi lần mở,
+// mục nào sửa mà máy chủ chưa nhận thì được nhớ riêng (unsent) để gửi lại.
+const FULL = new Set(['prefs', 'cipher']); // có phần gộp riêng cần thấy đủ bản trên mạng, và rất ít mục
+const FULL_EVERY = 7 * 864e5, OVERLAP = 5 * 60000; // mỗi tuần vẫn tải đủ một lần, để nhận cả thay đổi từ máy chưa cập nhật app (không có _s)
+let marks = { uid: '', c: {} };
+const unsent = new Set();
+const meta = (c, id, data) => { if (idb) { const s = os('docs', 'readwrite'); data === undefined ? s.delete(c + '/' + id) : s.put({ k: c + '/' + id, c, id, data }); } };
+const saveMarks = () => meta('_mark', 'all', marks);
+const keep = k => { if (!unsent.has(k)) { unsent.add(k); meta('_dirty', k, 1); } };
+const sent = k => { if (unsent.delete(k)) meta('_dirty', k); };
+const clean = d => { const { _s, ...r } = d; return r; }; // _s chỉ dùng để hỏi máy chủ, không lưu vào máy
 
 // Gom thông báo “dữ liệu đổi”: nhập / xóa / khôi phục hàng trăm mục trong một vòng lặp chỉ vẽ lại màn hình MỘT lần
 // (trước đây mỗi lần ghi là một lần vẽ lại: 360 video mất gần 2 giây).
@@ -81,7 +99,7 @@ export function put(c, id, patch) {
 export function seed(c, id, data) {
   const d = { ...data, u: 1 }; note(c, id);
   mem[c].set(id, d); saveLocal(c, id, d);
-  if (sync?.ready.has(c)) push(c, id, d);
+  if (sync?.ready.has(c)) push(c, id, d); else keep(c + '/' + id);
   notify(c);
 }
 // Xóa mềm: giữ lại 30 ngày trong "Thùng rác" rồi mới dọn (purge) phần nội dung
@@ -169,8 +187,9 @@ function send(c, id, body, merge) {
   use('w', c);
   const { F, db, user } = sync, me = sync, ref = F.doc(db, 'users', user.uid, c, id);
   me.pending = (me.pending || 0) + 1;
-  (merge && sync.ready.has(c) ? F.setDoc(ref, body, { merge: true }) : F.setDoc(ref, merge ? { ...(mem[c].get(id) || {}), ...body } : body))
-    .then(() => { me.pending--; clearError(); if (sync === me && !me.pending) statusCb('✓ đã đồng bộ'); }) /* ghi được tức là hết lỗi */ // setDoc chỉ xong khi máy chủ đã nhận: chữ ✓ chỉ hiện khi thật sự đã lên mạng
+  const stamp = { _s: F.serverTimestamp() };
+  (merge && sync.ready.has(c) ? F.setDoc(ref, { ...body, ...stamp }, { merge: true }) : F.setDoc(ref, { ...(merge ? mem[c].get(id) : null), ...body, ...stamp }))
+    .then(() => { if (!queue.has(c + '/' + id) && (mem[c].get(id)?.u || 0) <= (body.u || 0)) sent(c + '/' + id); me.pending--; clearError(); if (sync === me && !me.pending) statusCb('✓ đã đồng bộ'); }) /* ghi được tức là hết lỗi */ // setDoc chỉ xong khi máy chủ đã nhận: chữ ✓ chỉ hiện khi thật sự đã lên mạng
     .catch(e => {
       me.pending--; noteErr(c, e);
       if (sync === me && ['resource-exhausted', 'unavailable', 'deadline-exceeded', 'aborted'].includes(e?.code)) { // giữ lại để thử lại, trường mới hơn đang chờ thì không bị đè
@@ -186,6 +205,7 @@ export function flushPush() {
   for (const e of items) send(e.c, e.id, e.body, true);
 }
 function push(c, id, data, merge = false) {
+  keep(c + '/' + id);
   if (!sync) return;
   const body = JSON.parse(JSON.stringify(data));
   if (!merge) { queue.delete(c + '/' + id); send(c, id, body, false); return; } // gửi cả tài liệu: gửi ngay
@@ -230,7 +250,7 @@ export async function diagnose(cols = ['topics', 'topiclogs', 'wwords', 'cards',
       if (row.cloud !== row.local) {
         const snap = await F.getDocs(col); use('r', c, snap.docs.length); let down = 0, up = 0; const seen = new Set();
         for (const d of snap.docs) {
-          const id = d.id, r = d.data(), l = mem[c].get(id); seen.add(id);
+          const id = d.id, r = clean(d.data()), l = mem[c].get(id); seen.add(id);
           if (c === 'prefs') { bus.emit('prefRemote', id, r); if (id === 'passport') bus.emit('passRemote', r); }
           if (!l || (r.u || 0) > (l.u || 0)) { if (c !== 'prefs' || !l) { mem[c].set(id, r); saveLocal(c, id, r); down++; } }
           else if ((l.u || 0) > (r.u || 0) && c !== 'prefs') { push(c, id, l); up++; }
@@ -251,6 +271,7 @@ export function resync() {
   if (!sync) return false;
   const { F, db, user } = sync;
   bus.emit('flush'); clearError();
+  marks.c = {}; saveMarks(); // bấm “Đồng bộ ngay” là tải đủ lại
   setUser(user, { F, db });
   return true;
 }
@@ -262,9 +283,13 @@ export function setUser(user, fb) {
   sync = { F, db, user, unsubs: [], ready: new Set(), pending: 0 }; clearError();
   statusCb('đang đồng bộ…');
   const cutoff = addDays(vnDate(), -120);
+  if (marks.uid !== user.uid) { marks = { uid: user.uid, c: {} }; saveMarks(); }
   for (const c of COLS) {
     let q = F.collection(db, 'users', user.uid, c);
-    if (c === 'days') q = F.query(q, F.where('date', '>=', cutoff));
+    const m = FULL.has(c) ? null : marks.c[c];
+    const delta = !!m && mem[c].size > 0 && Date.now() - m.full < FULL_EVERY;
+    if (delta) q = F.query(q, F.where('_s', '>', F.Timestamp.fromMillis(m.at - OVERLAP))); // không kèm lọc ngày: Firestore đòi chỉ mục riêng khi lọc hai trường
+    else if (c === 'days') q = F.query(q, F.where('date', '>=', cutoff));
     let first = true;
     const remote = new Map();
     sync.unsubs.push(F.onSnapshot(q, { includeMetadataChanges: true }, snap => {
@@ -272,7 +297,7 @@ export function setUser(user, fb) {
       snap.docChanges().forEach(ch => {
         if (ch.type === 'removed') return;
         if (!snap.metadata.fromCache && !ch.doc.metadata?.hasPendingWrites) use('r', c); // một lần đọc tính tiền: tài liệu máy chủ gửi về (không tính bản của chính mình vừa ghi)
-        const id = ch.doc.id, r = ch.doc.data();
+        const id = ch.doc.id, r = clean(ch.doc.data());
         remote.set(id, r.u || 0);
         const l = mem[c].get(id), f = c === 'prefs' && MERGE_MAP[id];
         if (c === 'prefs') bus.emit('prefRemote', id, r); /* mọi tài liệu cài đặt: cho từng mục tự gộp bản trên mạng (kể cả khi bản máy này mới hơn) */
@@ -304,13 +329,29 @@ export function setUser(user, fb) {
         for (const [id, l] of mem[c]) {
           if (c === 'days' && l.date < cutoff) continue;
           if (c === 'prefs' && id === 'passport' && remote.has(id)) continue; /* đã có bản trên mạng: Passport tự gộp rồi mới đẩy, không ghi đè cả bản */
-          if ((l.u || 0) > (remote.get(id) || 0)) push(c, id, l);
+          if (!delta && (l.u || 0) > (remote.get(id) || 0)) push(c, id, l);
         }
+        // phần máy chủ chưa nhận (sửa lúc mất mạng, chưa đăng nhập, app tắt giữa chừng)
+        for (const k of [...unsent]) {
+          if (!k.startsWith(c + '/')) continue;
+          const id = k.slice(c.length + 1), l = mem[c].get(id);
+          if (!l || (l.u || 0) <= (remote.get(id) || 0)) sent(k);
+          else if (delta) push(c, id, l);
+        }
+        if (!delta && !FULL.has(c)) marks.c[c] = { at: Date.now() - 864e5, full: Date.now() };
+      }
+      // nhớ đã nhận tới giờ nào của máy chủ (chỉ tin bản máy chủ, không tin bộ nhớ đệm)
+      const mk = !first && !snap.metadata.fromCache && marks.c[c];
+      if (mk) {
+        let top = 0;
+        for (const d of snap.docs) if (!d.metadata?.hasPendingWrites) top = Math.max(top, d.data()._s?.toMillis() || 0);
+        if (top && (top > mk.at || !mk.real)) { mk.at = top; mk.real = true; }
+        saveMarks();
       }
       if (changed) bus.emit('store', c);
       if (snap.metadata.fromCache) statusCb('đang chờ mạng…'); // dữ liệu lấy từ bộ nhớ đệm, chưa hỏi được máy chủ
       else if (!errs.last && !sync?.pending) statusCb('✓ đã đồng bộ');
-    }, err => { noteErr(c, err); }));
+    }, err => { if (delta) { delete marks.c[c]; saveMarks(); } noteErr(c, err); }));
   }
 }
 
@@ -349,4 +390,5 @@ export async function usage() {
 export function _resetForTests() {
   if (idb || sync) throw new Error('_resetForTests chỉ chạy được ở trang kiểm tra (không mở kho trong máy, không đồng bộ)');
   for (const c of COLS) mem[c].clear();
+  marks = { uid: '', c: {} }; unsent.clear(); queue.clear(); clearTimeout(queueT); queueT = 0;
 }

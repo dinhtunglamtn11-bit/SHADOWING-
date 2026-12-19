@@ -774,8 +774,11 @@ function move(ev) {
     const [x0, x1, y0, y1] = area === 3 ? [0, 380, -40, 150] : [-900, 60, 0, 0];
     pan[area] = [Math.round(Math.max(x0, Math.min(x1, drag.origin[0] + dx))), Math.round(Math.max(y0, Math.min(y1, drag.origin[1] + dy)))];
   }
-  paint();
+  paintSoon();
 }
+// kéo tay: sự kiện tới dồn dập hơn nhịp màn hình, vẽ mỗi khung hình một lần là đủ
+let queued = 0;
+const paintSoon = () => { queued ||= requestAnimationFrame(() => { queued = 0; if (has()) paint(); }); };
 function up(ev) {
   if (!drag) return;
   const d = drag; drag = null;

@@ -3,12 +3,18 @@ let g, OX = 50, OY = 66;
 const P = (x, y, z = 0) => [OX + x - y, OY + (x + y) / 2 - z];
 const INK = '#2a1c2e';
 const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
-const shade = (c, k) => '#' + hex(c).map(v => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))).toString(16).padStart(2, '0')).join('');
+const shaded = new Map(); // màu đậm nhạt được hỏi lại hàng nghìn lần mỗi khung nên nhớ sẵn
+const shade = (c, k) => {
+  const key = c + k; let v = shaded.get(key);
+  if (v === undefined) { v = '#' + hex(c).map(v => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))).toString(16).padStart(2, '0')).join(''); if (shaded.size > 4000) shaded.clear(); shaded.set(key, v); }
+  return v;
+};
 function px(x, y, w, h, c) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }
 // tô đa giác theo từng hàng điểm ảnh, không làm mờ viền
 function poly(pts, c) {
   g.fillStyle = c;
   const ys = pts.map(p => p[1]);
+  g.beginPath(); // gom mọi dải của hình vào một lần tô: tô từng dải một thì một khung tốn hàng chục nghìn lệnh, máy giật
   for (let y = Math.floor(Math.min(...ys)); y < Math.max(...ys); y++) {
     const m = y + .5, xs = [];
     for (let i = 0; i < pts.length; i++) {
@@ -16,14 +22,16 @@ function poly(pts, c) {
       if ((ay <= m && by > m) || (by <= m && ay > m)) xs.push(ax + (m - ay) / (by - ay) * (bx - ax));
     }
     xs.sort((a, b) => a - b);
-    for (let i = 0; i + 1 < xs.length; i += 2) g.fillRect(Math.round(xs[i]), y, Math.round(xs[i + 1]) - Math.round(xs[i]), 1);
+    for (let i = 0; i + 1 < xs.length; i += 2) g.rect(Math.round(xs[i]), y, Math.round(xs[i + 1]) - Math.round(xs[i]), 1);
   }
+  g.fill();
 }
 function line(a, b, c) {
   let [x, y] = a.map(Math.round); const [X, Y] = b.map(Math.round);
   const dx = Math.abs(X - x), dy = -Math.abs(Y - y), sx = x < X ? 1 : -1, sy = y < Y ? 1 : -1; let e = dx + dy;
-  g.fillStyle = c;
-  for (;;) { g.fillRect(x, y, 1, 1); if (x === X && y === Y) break; const f = 2 * e; if (f >= dy) { e += dy; x += sx; } if (f <= dx) { e += dx; y += sy; } }
+  g.fillStyle = c; g.beginPath();
+  for (;;) { g.rect(x, y, 1, 1); if (x === X && y === Y) break; const f = 2 * e; if (f >= dy) { e += dy; x += sx; } if (f <= dx) { e += dx; y += sy; } }
+  g.fill();
 }
 const loop = (pts, c) => pts.forEach((p, i) => line(p, pts[(i + 1) % pts.length], c));
 function face(pts, c, edge = shade(c, -.5)) { poly(pts, c); loop(pts, edge); }
@@ -40,7 +48,7 @@ const floorRect = (x, y, w, d, c, z = 0) => face([P(x, y, z), P(x + w, y, z), P(
 function oval(x, y, z, r, c) { const pts = Array.from({ length: 28 }, (_, i) => { const a = i / 28 * Math.PI * 2; return P(x + Math.cos(a) * r, y + Math.sin(a) * r, z); }); poly(pts, c); }
 
 // ---------- khối isometric dùng chung: trụ, cầu, lá, cây trồng, thú ----------
-function ell(sx, sy, rx, ry, c) { g.fillStyle = c; for (let i = -ry; i < ry; i++) { const w = Math.round(rx * Math.sqrt(1 - ((i + .5) / ry) ** 2)); g.fillRect(Math.round(sx) - w, Math.round(sy) + i, w * 2, 1); } }
+function ell(sx, sy, rx, ry, c) { g.fillStyle = c; g.beginPath(); for (let i = -ry; i < ry; i++) { const w = Math.round(rx * Math.sqrt(1 - ((i + .5) / ry) ** 2)); g.rect(Math.round(sx) - w, Math.round(sy) + i, w * 2, 1); } g.fill(); }
 // khối trụ đứng: r là bán kính trên mặt đất, mặt tròn thành elip 2:1
 function cyl(x, y, z, r, h, c, top) {
   const [a, b] = P(x, y, z), rx = Math.max(1, Math.round(r * 1.41)), ry = Math.max(1, Math.round(r * .71)), H = Math.round(h);
